@@ -204,13 +204,13 @@ h1,h2,h3,p{margin:0}
 .passage s{text-decoration:none;color:var(--faint);transition:color 1.1s var(--ease)}
 .passage s.on{color:var(--ink)}
 .passage s.past{color:var(--mute)}
-.recrow{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 10px 8px 8px;border:1px solid var(--line);border-radius:999px}
-.recbtn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--btn);color:var(--btnink)}
-.recbtn svg{width:20px;height:20px}
+.recrow{display:flex;align-items:center;gap:10px;align-self:center;max-width:100%;min-height:44px;padding:4px 16px 4px 4px;border:1px solid var(--line);border-radius:999px}
+.recbtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--btn);color:var(--btnink)}
+.recbtn svg{width:16px;height:16px}
 .recbtn.live{background:#b8452f;color:#fff}
-.reclbl{flex:1;font-size:15px;font-weight:600;line-height:1.3}
+.reclbl{font-size:14px;font-weight:600;line-height:1.25}
 .reclbl small{display:block;font-weight:500;color:var(--mute);font-size:13px}
-.meter{flex:1;display:flex;align-items:center;gap:3px;height:34px}
+.meter{width:120px;flex:none;display:flex;align-items:center;gap:3px;height:26px}
 .meter i{flex:1;max-width:5px;border-radius:3px;background:var(--sage);height:12%;transition:height .08s linear}
 .rectime{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);padding-right:8px}
 .linkbtn{font-size:14px;font-weight:600;color:var(--mute);padding:10px 12px;border-radius:999px}
@@ -754,10 +754,10 @@ let recs=[];
 const recReady=rdb.open().then(()=>rdb.all()).then(r=>{recs=r.sort((a,b)=>b.id-a.id)});
 const lastToday=()=>recs.find(r=>r.date===today());
 
-let mr=null,mstream=null,an=null,abuf=null,recT0=0,hist=new Array(28).fill(0),recMode='idle';
+let mr=null,mstream=null,an=null,abuf=null,recT0=0,hist=new Array(20).fill(0),recMode='idle';
 function recUI(m){recMode=m;const row=$('#recrow');
- if(m==='idle')row.innerHTML=`<button class="recbtn" id="rgo" aria-label="Record">${IC.mic}</button><div class="reclbl">Record your reading<small>Listen back after the routine</small></div>`;
- else if(m==='rec')row.innerHTML=`<button class="recbtn live" id="rstop" aria-label="Stop recording">${IC.stop}</button><div class="meter" id="meter">${'<i></i>'.repeat(28)}</div><span class="rectime" id="rtime">0:00</span>`;
+ if(m==='idle')row.innerHTML=`<button class="recbtn" id="rgo" aria-label="Record">${IC.mic}</button><div class="reclbl">Record your reading</div>`;
+ else if(m==='rec')row.innerHTML=`<button class="recbtn live" id="rstop" aria-label="Stop recording">${IC.stop}</button><div class="meter" id="meter">${'<i></i>'.repeat(20)}</div><span class="rectime" id="rtime">0:00</span>`;
  else if(m==='done'){const r=lastToday();row.innerHTML=`<button class="recbtn" id="rplay" aria-label="Play recording">${IC.play}</button><div class="reclbl">Today’s reading<small>${r?fmt(r.dur):''} recorded</small></div><button class="linkbtn" id="rgo">Record again</button>`}
  else if(m==='file')row.innerHTML=`<label class="recbtn" for="filein" aria-label="Record with your device">${IC.mic}</label><div class="reclbl"><label for="filein" style="cursor:pointer">Record with your device</label><small>Live recording isn’t available here</small></div>`}
 $('#recrow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
