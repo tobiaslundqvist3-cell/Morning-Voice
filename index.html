@@ -92,7 +92,26 @@ h1,h2,h3,p{margin:0}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
 .pill i{width:8px;height:8px;border-radius:50%;background:var(--amber)}
 .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0 4px}
-.hero .orbwrap{width:min(74vw,40vh,330px)}
+.hero .sun{position:relative;width:min(64vw,35vh,290px);aspect-ratio:1;margin:4% 0;transition:transform 2.8s var(--ease),filter 2.8s var(--ease)}
+.sun .orbwrap{position:absolute;inset:0}
+.sun.dawn{transform:translateY(9%) scale(.84);filter:saturate(.72) brightness(.9)}
+.sun.dim .orb{filter:brightness(.9) saturate(.82)}
+.sun.lv1 .halo,.sun.lv2 .halo,.sun.lv3 .halo{inset:-26%}
+.corona{position:absolute;inset:-32%;border-radius:50%;background:radial-gradient(circle,transparent 40%,rgba(240,128,36,.2) 46%,rgba(240,128,36,.06) 58%,transparent 70%);opacity:0;transition:opacity 1.6s}
+.sun.lv2 .corona,.sun.lv3 .corona{opacity:1;animation:cor 12s ease-in-out infinite}
+@keyframes cor{50%{transform:scale(1.05)}}
+.rays{position:absolute;inset:-34%;width:168%;height:168%;opacity:0;transition:opacity 1.6s;stroke:var(--amber);stroke-width:.7;stroke-linecap:round}
+.sun.lv3 .rays{opacity:.75;animation:spin 160s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.calm .corona,.calm .rays{animation:none!important}
+.sunnote{font-size:13px;color:var(--mute);text-align:center;margin-top:14px}
+#sky{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s}
+body.home #sky{opacity:1}
+#sky i{position:absolute;inset:0;transition:opacity 2.8s var(--ease)}
+#sky .sd{background:linear-gradient(180deg,light-dark(#dfe1e3,#0e1116) 0%,light-dark(#eee2d8,#18141a) 42%,transparent 78%)}
+#sky .sy{background:radial-gradient(ellipse 85% 50% at 50% 36%,var(--glow) 0%,transparent 70%);opacity:0}
+#sky.up .sd{opacity:0}
+#sky.up .sy{opacity:.6}
 .hcopy{text-align:center;margin:14px 0 22px}
 .hcopy h2{font-size:clamp(24px,6.4vw,30px);font-weight:600;letter-spacing:-.02em;line-height:1.15}
 .hcopy p{color:var(--mute);margin-top:6px;font-size:15px}
@@ -220,10 +239,12 @@ h1,h2,h3,p{margin:0}
 #v-done{justify-content:space-between;text-align:center}
 .dhero{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px}
 .dhero .orbwrap{width:min(46vw,24vh,220px)}
-#dring{position:absolute;inset:-4%;width:108%;height:108%;transform:rotate(-90deg)}
-#dring circle{fill:none;stroke:var(--amber);stroke-width:.8;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2.6s var(--ease) .4s}
-#dring.on circle{stroke-dashoffset:0}
-.dcheck{position:absolute;width:24%;height:24%;color:#f4f2ec;opacity:0;transform:scale(.8);transition:all 1.2s var(--ease) 1.8s}
+#dring{position:absolute;inset:-6%;width:112%;height:112%;overflow:visible}
+#dring circle{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:var(--L) 1}
+#dring .trk{stroke:var(--line)}
+#dring .seg{stroke:var(--amber);stroke-dashoffset:var(--L);transition:stroke-dashoffset .5s var(--ease) var(--d)}
+#dring.on .seg{stroke-dashoffset:0}
+.dcheck{position:absolute;width:24%;height:24%;color:#f4f2ec;opacity:0;transform:scale(.8);transition:all 1.1s var(--ease) 2.9s}
 .dcheck.on{opacity:1;transform:none}
 .dhero h1{font-size:clamp(30px,8.4vw,40px);font-weight:600;letter-spacing:-.025em;line-height:1.12}
 .dhero h1 span{display:block;color:var(--mute)}
@@ -283,7 +304,8 @@ h1,h2,h3,p{margin:0}
 @media (prefers-reduced-motion:reduce){
  .view.on,.sbody.swap,.tip.in{animation:none}
  .idle .orb,.idle .halo{animation:none}
- .trans,#dring circle,.dcheck,.passage s{transition-duration:.01s;transition-delay:0s}
+ .trans,#dring circle,.dcheck,.passage s,.sun,#sky i{transition-duration:.01s!important;transition-delay:0s!important}
+ .corona,.rays{animation:none!important}
 }
 @media (min-width:700px){
  #app{padding-top:24px}
@@ -292,6 +314,7 @@ h1,h2,h3,p{margin:0}
 </style>
 </head>
 <body>
+<div id="sky" aria-hidden="true"><i class="sd"></i><i class="sy"></i></div>
 <div id="app">
 
 <!-- Onboarding -->
@@ -308,7 +331,7 @@ h1,h2,h3,p{margin:0}
     <span class="pill" id="hstreak"><i></i><span></span></span>
   </div>
   <div class="hero">
-    <div class="orbwrap idle" aria-hidden="true"><div class="halo"></div><div class="orb"></div></div>
+    <div class="sun lv0" id="hsun" aria-hidden="true"><svg class="rays" viewBox="0 0 100 100"><line x1="77.00" y1="50.00" x2="85.50" y2="50.00"/><line x1="76.08" y1="56.99" x2="80.91" y2="58.28"/><line x1="73.38" y1="63.50" x2="80.74" y2="67.75"/><line x1="69.09" y1="69.09" x2="72.63" y2="72.63"/><line x1="63.50" y1="73.38" x2="67.75" y2="80.74"/><line x1="56.99" y1="76.08" x2="58.28" y2="80.91"/><line x1="50.00" y1="77.00" x2="50.00" y2="85.50"/><line x1="43.01" y1="76.08" x2="41.72" y2="80.91"/><line x1="36.50" y1="73.38" x2="32.25" y2="80.74"/><line x1="30.91" y1="69.09" x2="27.37" y2="72.63"/><line x1="26.62" y1="63.50" x2="19.26" y2="67.75"/><line x1="23.92" y1="56.99" x2="19.09" y2="58.28"/><line x1="23.00" y1="50.00" x2="14.50" y2="50.00"/><line x1="23.92" y1="43.01" x2="19.09" y2="41.72"/><line x1="26.62" y1="36.50" x2="19.26" y2="32.25"/><line x1="30.91" y1="30.91" x2="27.37" y2="27.37"/><line x1="36.50" y1="26.62" x2="32.25" y2="19.26"/><line x1="43.01" y1="23.92" x2="41.72" y2="19.09"/><line x1="50.00" y1="23.00" x2="50.00" y2="14.50"/><line x1="56.99" y1="23.92" x2="58.28" y2="19.09"/><line x1="63.50" y1="26.62" x2="67.75" y2="19.26"/><line x1="69.09" y1="30.91" x2="72.63" y2="27.37"/><line x1="73.38" y1="36.50" x2="80.74" y2="32.25"/><line x1="76.08" y1="43.01" x2="80.91" y2="41.72"/></svg><div class="corona"></div><div class="orbwrap idle"><div class="halo"></div><div class="orb"></div></div></div>
     <div class="hcopy">
       <h2>Your morning voice routine</h2>
       <div class="seg lens" id="hlen" role="group" aria-label="Routine length"></div>
@@ -317,6 +340,7 @@ h1,h2,h3,p{margin:0}
     </div>
     <button class="btn" id="start">Start routine</button>
     <div class="week" id="hweek" aria-label="This week"></div>
+    <p class="sunnote" id="hsunnote"></p>
   </div>
 </section>
 
@@ -382,7 +406,7 @@ h1,h2,h3,p{margin:0}
   <div class="dhero">
     <div class="orbwrap" style="position:relative">
       <div class="halo" style="opacity:.8"></div><div class="orb"></div>
-      <svg id="dring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" pathLength="1"/></svg>
+      <svg id="dring" viewBox="0 0 100 100" aria-hidden="true"></svg>
       <svg class="dcheck" id="dcheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>
     <h1>Your voice is ready.<span>Make today count.</span></h1>
@@ -582,7 +606,7 @@ function chime(){tone(523,2.2,.04);tone(659,2.4,.035,.18)}
 
 /* ---------- views ---------- */
 let view='';
-function show(v){view=v;
+function show(v){view=v;document.body.classList.toggle('home',v==='home');
  for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id==='v-'+v);
  $('#tabs').hidden=!(v==='home'||v==='prog');
  $('#t-home').setAttribute('aria-current',v==='home'?'page':'false');
@@ -619,7 +643,17 @@ function renderHome(){const h=new Date().getHours();
  const done=!!S.days[today()]?.done;$('#hdone').hidden=!done;$('#start').textContent=done?'Train again':'Start routine';
  $('#hweek').innerHTML=weekHTML();
  $('#hlen').innerHTML=LENS.map(([id,t])=>`<button data-len="${id}" aria-pressed="${S.len===id}">${t}</button>`).join('');
- $('#hmeta').textContent='About '+totalMin()+' minutes · six guided steps'}
+ $('#hmeta').textContent='About '+totalMin()+' minutes · six guided steps';
+ /* growing sun: fuller glow at 7 days, corona at 21, rays at 60 */
+ const lv=s.streak>=60?3:s.streak>=21?2:s.streak>=7?1:0,sun=$('#hsun'),sky=$('#sky');
+ sun.className='sun lv'+lv+(s.streak===0&&s.routines>0?' dim':'');
+ const nx=[[7,'until your sun glows fuller'],[21,'until your sun gains a corona'],[60,'until your sun shines with rays']].find(([n])=>s.streak<n);
+ $('#hsunnote').textContent=nx?(nx[0]-s.streak)+(nx[0]-s.streak===1?' more morning ':' more mornings ')+nx[1]:'Your sun is at full strength';
+ /* sunrise: low and dim until today's routine is done, then it rises */
+ if(rising){rising=false;sun.classList.add('dawn');sky.classList.remove('up');void sun.offsetWidth;
+  setTimeout(()=>{sun.classList.remove('dawn');sky.classList.add('up')},350)}
+ else{sun.classList.toggle('dawn',!done);sky.classList.toggle('up',done)}}
+let rising=false;
 $('#hlen').addEventListener('click',e=>{const b=e.target.closest('[data-len]');if(!b)return;S.len=b.dataset.len;applyLen();save();renderHome()});
 
 /* ---------- session ---------- */
@@ -647,7 +681,7 @@ function phaseOf(m,t){let p;
  default:return{c:sess&&sess.sk==='lines'?'Say each line twice':'Read aloud, slowly',k:'speak',f:0}}}
 
 function startSession(){actx();
- applyLen();sess={i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
+ applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
  show('sess');setupStep();wake()}
 function setupStep(){const st=STEPS[sess.i];
  $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=(sess.i+1)+'/'+STEPS.length;
@@ -662,7 +696,7 @@ function setupStep(){const st=STEPS[sess.i];
  setPlay()}
 function setPlay(){const p=$('#play');p.innerHTML=sess&&sess.run?IC.pause:IC.play;p.setAttribute('aria-label',sess&&sess.run?'Pause':'Resume');$('#v-sess').classList.toggle('paused',!!sess&&!sess.run)}
 function goStep(i,short){sess.i=i;sess.t=0;sess.ph='tr';sess.trT=0;sess.trDur=short?3:5;setupStep()}
-function next(auto){stopRec();if(sess.i>=STEPS.length-1){endSession(true);return}if(auto)chime();goStep(sess.i+1,!auto)}
+function next(auto){stopRec();if(auto)sess.ok.add(sess.i);if(sess.i>=STEPS.length-1){endSession(true);return}if(auto)chime();goStep(sess.i+1,!auto)}
 function beginAct(){sess.ph='act';sess.t=0;$('#trans').classList.remove('on');chime()}
 
 function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.mode,t),calm=isCalm();
@@ -718,9 +752,9 @@ document.addEventListener('keydown',e=>{if(view!=='sess'||!sess||$('#scrim').cla
 async function wake(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sess)wake()});
 
-function endSession(done){stopRec();const p=sess.prac;sess=null;try{wl?.release()}catch(e){}wl=null;
+function endSession(done){stopRec();const p=sess.prac,okSteps=[...sess.ok];sess=null;try{wl?.release()}catch(e){}wl=null;
  if(done||p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);if(done)d.done++;save()}
- if(done){show('done');renderDone()}else show('home')}
+ if(done){show('done');renderDone(okSteps)}else show('home')}
 
 /* ---------- speaking + recording ---------- */
 let sents=[],stimes=[],stotal=1,pIdx=0,lIdx=0;
@@ -791,22 +825,28 @@ function playRec(r,btn){if(playing===r.id){player.pause();playing=null;resetPB()
 player.addEventListener('ended',()=>{playing=null;resetPB()});
 
 /* ---------- done ---------- */
-function renderDone(){const s=stats();
+function renderDone(okSteps){const s=stats();
  $('#denc').textContent=encourage();
  $('#dstreak').textContent=s.streak>1?'Day '+s.streak+' of your streak':'Your streak starts today';
  $('#dweekd').innerHTML=weekHTML();
  const lt=lastToday(),cmp=!!lt&&lt.p==='b'&&benches().length>=2;
  $('#dlisten').hidden=!lt||cmp;$('#dcmp').hidden=!cmp;
  renderFeel();
- const r=$('#dring'),c=$('#dcheck');r.classList.remove('on');c.classList.remove('on');void r.getBoundingClientRect();
- requestAnimationFrame(()=>{r.classList.add('on');c.classList.add('on')});
- tone(392,3,.035);tone(523,3,.03,.25);tone(659,3.2,.025,.5)}
+ if(!okSteps)return;
+ /* finish rings: one arc per exercise, filling in order; skipped exercises stay as a faint track */
+ const r=$('#dring'),c=$('#dcheck'),L=(1/6-.03).toFixed(4);
+ r.innerHTML=STEPS.map((_,i)=>{const rot=`transform="rotate(${-90+i*60+5.4} 50 50)"`;
+  return`<circle class="trk" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L}"/>`+(okSteps.includes(i)?`<circle class="seg" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L};--d:${(.35+i*.42).toFixed(2)}s"/>`:'')}).join('');
+ r.classList.remove('on');c.classList.remove('on');void r.getBoundingClientRect();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{r.classList.add('on');c.classList.add('on')}));
+ const sc=[392,440,494,523,587,659];okSteps.forEach(i=>tone(sc[i],.9,.022,.45+i*.42));
+ tone(392,3,.03,3);tone(523,3,.026,3.15);tone(659,3.2,.022,3.3)}
 function renderFeel(){const f=S.days[today()]?.feel||0;
  $('#dfeel').innerHTML=FEELS.map((t,i)=>`<button class="chip" role="radio" data-f="${i+1}" aria-checked="${f===i+1}">${t}</button>`).join('');
  $('#dfeell').textContent=f?'Noted. Watch the trend in Progress.':'How does your voice feel?'}
 $('#dfeel').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.feel=+b.dataset.f;save();renderFeel()});
 $('#dcmp').addEventListener('click',()=>{player.pause();resetPB();playing=null;show('prog');setTimeout(()=>$('#pcmp').scrollIntoView({behavior:isCalm()?'auto':'smooth',block:'center'}),120)});
-$('#dok').addEventListener('click',()=>{player.pause();resetPB();playing=null;show('home')});
+$('#dok').addEventListener('click',()=>{player.pause();resetPB();playing=null;rising=true;show('home')});
 $('#dlisten').addEventListener('click',e=>{const r=lastToday();if(r){playRec(r,{innerHTML:'',classList:{add(){},remove(){}},setAttribute(){}});
  e.currentTarget.textContent=playing?'Playing…':"Hear today's reading"}});
 player.addEventListener('ended',()=>{$('#dlisten').textContent="Hear today's reading"});
