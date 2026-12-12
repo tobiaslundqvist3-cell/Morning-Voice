@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Morning Voice</title>
 <meta name="claude:search" content="A mobile-first morning voice training app with a guided ten-minute routine: diaphragmatic breathing, humming, pitch slides, yawn-sighs and slow reading practice, finished with a calm breathing session. A glowing sphere expands and contracts to guide each breath, with timers, pause and skip controls, voice recording, streaks and a simple progress view. Similar to a meditation or breathing app, applied to vocal warm-ups and speaking practice.">
-<meta name="theme-color" content="#131416">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6efe4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Morning Voice">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -409,6 +416,7 @@ h1,h2,h3,p{margin:0}
     <h3>Settings</h3>
     <div class="row" style="display:block;border-top:1px solid var(--line);margin-top:12px">Voice today<small>Shapes your feedback — never a pitch target.</small>
       <div class="seg" id="plevel"></div></div>
+    <div class="row" id="pinst" hidden><div>Install as an app<small id="pinsts"></small></div><button class="pill" id="pinstb" hidden>Install</button></div>
     <div class="row"><div>Sound cues<small>Soft tones when phases change</small></div><button class="sw" role="switch" id="psound" aria-label="Sound cues"></button></div>
     <div class="row"><div>Reduce motion<small>Calmer, still visuals</small></div><button class="sw" role="switch" id="pcalm" aria-label="Reduce motion"></button></div>
     <button class="danger" id="preset">Reset all progress</button>
@@ -804,7 +812,7 @@ function renderProg(){const s=stats();
  $('#pfeeln').textContent=fk.length?'Your last '+last.length+' check-ins. Taller bars mean your voice felt more open and resonant; amber marks open or resonant days.':'After each routine, tap how your voice feels. Over a few weeks you’ll see how it is changing.';
  $('#plevel').innerHTML=LEVELS.map(([id,t])=>`<button data-l="${id}" aria-pressed="${S.level===id}">${{high:'Higher',avg:'Average',deep:'Deeper'}[id]}</button>`).join('');
  $('#psound').setAttribute('aria-checked',!!S.sound);$('#pcalm').setAttribute('aria-checked',isCalm());
- renderRecs()}
+ renderInstall();renderRecs()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function renderCmp(){const B=benches(),el=$('#pcmp');
@@ -824,6 +832,20 @@ $('#plevel').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('#psound').addEventListener('click',()=>{S.sound=!S.sound;save();renderProg();if(S.sound)tone(523,1,.04)});
 $('#pcalm').addEventListener('click',()=>{S.calm=!isCalm();if(!S.calm&&mq.matches)S.calm=false;save();applyCalm();renderProg()});
 $('#preset').addEventListener('click',async()=>{if(await ask('Reset all progress?','Your streak, routine history and training time will be cleared. Recordings stay until you delete them.','Reset progress','Cancel')){S.days={};save();renderProg()}});
+
+/* ---------- install ---------- */
+let framed=true;try{framed=window.top!==window}catch(e){}
+let bip=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function renderInstall(){const el=$('#pinst');
+ if(framed||standalone()||!(bip||isIOS)){el.hidden=true;return}
+ el.hidden=false;$('#pinstb').hidden=!bip;
+ $('#pinsts').textContent=bip?'Home-screen icon, full screen, works offline':'In Safari, tap Share, then Add to Home Screen'}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(view==='prog')renderInstall()});
+addEventListener('appinstalled',()=>{bip=null;if(view==='prog')renderInstall()});
+$('#pinstb').addEventListener('click',async()=>{if(!bip)return;bip.prompt();try{await bip.userChoice}catch(e){}bip=null;renderInstall()});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!framed)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---------- sheet ---------- */
 let sheetRes=null;
