@@ -117,6 +117,11 @@ h1,h2,h3,p{margin:0}
 .ptog button[aria-pressed=true]{color:var(--ink);background:var(--bg)}
 .passage s.ln{display:block;margin:4px 0}
 .ptitle{margin-bottom:6px}
+.cmp{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 16px 6px;margin-top:12px}
+.cmp b{font-weight:600;font-size:16px}
+.cmp .recs{margin-top:6px}
+.cmp .recs li{border-top:1px solid var(--line)}
+.cmp .note{margin:4px 0 10px}
 
 /* tabs */
 #tabs{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;padding:6px 22px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
@@ -375,6 +380,7 @@ h1,h2,h3,p{margin:0}
   </div>
   <div class="dfoot">
     <button class="btn ghost" id="dlisten" hidden>Hear today's reading</button>
+    <button class="btn ghost" id="dcmp" hidden>Compare with your first benchmark</button>
     <button class="btn" id="dok">Done</button>
   </div>
 </section>
@@ -396,6 +402,7 @@ h1,h2,h3,p{margin:0}
   </div>
   <div class="sec">
     <h3>Your recordings <small id="prc"></small></h3>
+    <div id="pcmp"></div>
     <ul class="recs" id="precs"></ul>
   </div>
   <div class="sec">
@@ -469,6 +476,7 @@ const LINES=[
  {t:'Presenting',l:['Thanks for joining. I’ll keep this short.','The key point is simple.','Let me show you what that means in practice.','Any questions before we move on?','Thanks, everyone. Let’s make it happen.']},
  {t:'Everyday',l:['A black coffee, please. Thank you.','Excuse me, could you help me with something?','That sounds great. Count me in.','Leave it with me. I’ll take care of it.','Good to see you. How have you been?']}
 ];
+const BENCH='My voice is steady, clear and calm. I breathe low, and every word has room to land. I speak a little slower than I think, and I finish each sentence with intent. This is how I sound when I am at ease, and it gets easier every week.';
 const LENS=[['quick','Quick'],['std','Standard'],['deep','Deep']];
 const FEELS=['Tight','Okay','Open','Resonant'];
 const LEVELS=[['high','Relatively high','Lighter, brighter voice'],['avg','Average','Somewhere in the middle'],['deep','Already quite deep','Low and full already']];
@@ -615,7 +623,7 @@ function phaseOf(m,t){let p;
  default:return{c:sess&&sess.sk==='lines'?'Say each line twice':'Read aloud, slowly',k:'speak',f:0}}}
 
 function startSession(){actx();
- applyLen();sess={i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:dayOfYear()%2?'lines':'read'};
+ applyLen();sess={i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
  show('sess');setupStep();wake()}
 function setupStep(){const st=STEPS[sess.i];
  $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=(sess.i+1)+'/'+STEPS.length;
@@ -694,13 +702,15 @@ function endSession(done){stopRec();const p=sess.prac;sess=null;try{wl?.release(
 let sents=[],stimes=[],stotal=1,pIdx=0,lIdx=0;
 function dayOfYear(){const d=new Date();return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)}
 function setupSpeak(){const d=dayOfYear();pIdx=d%PASSAGES.length;lIdx=Math.floor(d/2)%LINES.length;loadPassage();recUI(lastToday()?'done':'idle')}
-function loadPassage(){const ln=sess.sk==='lines';
- sents=ln?LINES[lIdx].l.slice():PASSAGES[pIdx].match(/[^.!?]+[.!?]+/g).map(s=>s.trim());
+const daysAgo=k=>Math.round((new Date(today()+'T12:00')-new Date(k+'T12:00'))/864e5);
+function wantBench(){if(S.bo===today())return true;if(recs.some(r=>r.p==='b'&&daysAgo(r.date)<7))return false;return!S.bo||daysAgo(S.bo)>=7}
+function loadPassage(){const ln=sess.sk==='lines',bn=sess.sk==='bench';
+ sents=ln?LINES[lIdx].l.slice():(bn?BENCH:PASSAGES[pIdx]).match(/[^.!?]+[.!?]+/g).map(s=>s.trim());
  let acc=0;stimes=sents.map(s=>{const st=acc;const w=s.split(/\s+/).length/2.1;acc+=ln?w*2+3.2:w+1.6;return st});stotal=acc;
  sess.st0=sess.ph==='act'?sess.t:0;sess.si=-1;const T=STEPS[4].tgt[lenIdx()];
  STEPS[4].dur=sess.st0+Math.max(1,Math.round((T-sess.st0)/stotal))*stotal;
- $('#passage').innerHTML='<div class="phd"><div class="ptog" role="group" aria-label="Text type"><button data-k="read" aria-pressed="'+!ln+'">Reading</button><button data-k="lines" aria-pressed="'+ln+'">Real life</button></div><button class="swapb" id="pswap" aria-label="Show another text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg>Another</button></div>'
-  +(ln?'<small class="ptitle">'+LINES[lIdx].t+' · say each line twice</small>'+sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' '));
+ $('#passage').innerHTML='<div class="phd"><div class="ptog" role="group" aria-label="Text type"><button data-k="read" aria-pressed="'+(sess.sk==='read')+'">Reading</button><button data-k="lines" aria-pressed="'+ln+'">Real life</button></div><button class="swapb" id="pswap"'+(bn?' hidden':'')+' aria-label="Show another text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg>Another</button></div>'
+  +(bn?'<small class="ptitle">Weekly benchmark · the same text each week, so you can compare</small>':'')+(ln?'<small class="ptitle">'+LINES[lIdx].t+' · say each line twice</small>'+sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' '));
  if(view==='sess'&&sess.ph==='act')sess.lc=''}
 $('#passage').addEventListener('click',e=>{if(!sess)return;const k=e.target.closest('[data-k]');
  if(k){if(k.dataset.k===sess.sk)return;sess.sk=k.dataset.k}
@@ -738,7 +748,7 @@ async function startRec(){actx();
  try{const c=actx();if(c){an=c.createAnalyser();an.fftSize=512;abuf=new Float32Array(an.fftSize);c.createMediaStreamSource(mstream).connect(an)}}catch(e){an=null}
  rec.start();recT0=Date.now();hist.fill(0);recUI('rec')}
 function stopRec(){if(mr&&mr.state!=='inactive'){try{mr.stop()}catch(e){}}mr=null}
-async function saveRec(blob,dur){const r={id:Date.now(),date:today(),dur:Math.max(1,dur),blob,type:blob.type,p:sess&&sess.sk==='lines'?'l'+lIdx:pIdx};await rdb.add(r);recs.unshift(r);if(view==='done')renderDone()}
+async function saveRec(blob,dur){const r={id:Date.now(),date:today(),dur:Math.max(1,dur),blob,type:blob.type,p:!sess?pIdx:sess.sk==='bench'?'b':sess.sk==='lines'?'l'+lIdx:pIdx};await rdb.add(r);recs.unshift(r);if(view==='done')renderDone()}
 $('#filein').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  const a=new Audio(),u=URL.createObjectURL(f);a.preload='metadata';
  const fin=async d=>{URL.revokeObjectURL(u);await saveRec(f,isFinite(d)&&d>0?d:0);if(view==='sess')recUI('done')};
@@ -760,7 +770,8 @@ function renderDone(){const s=stats();
  $('#denc').textContent=encourage();
  $('#dstreak').textContent=s.streak>1?'Day '+s.streak+' of your streak':'Your streak starts today';
  $('#dweekd').innerHTML=weekHTML();
- $('#dlisten').hidden=!lastToday();
+ const lt=lastToday(),cmp=!!lt&&lt.p==='b'&&benches().length>=2;
+ $('#dlisten').hidden=!lt||cmp;$('#dcmp').hidden=!cmp;
  renderFeel();
  const r=$('#dring'),c=$('#dcheck');r.classList.remove('on');c.classList.remove('on');void r.getBoundingClientRect();
  requestAnimationFrame(()=>{r.classList.add('on');c.classList.add('on')});
@@ -769,6 +780,7 @@ function renderFeel(){const f=S.days[today()]?.feel||0;
  $('#dfeel').innerHTML=FEELS.map((t,i)=>`<button class="chip" role="radio" data-f="${i+1}" aria-checked="${f===i+1}">${t}</button>`).join('');
  $('#dfeell').textContent=f?'Noted. Watch the trend in Progress.':'How does your voice feel?'}
 $('#dfeel').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.feel=+b.dataset.f;save();renderFeel()});
+$('#dcmp').addEventListener('click',()=>{player.pause();resetPB();playing=null;show('prog');setTimeout(()=>$('#pcmp').scrollIntoView({behavior:isCalm()?'auto':'smooth',block:'center'}),120)});
 $('#dok').addEventListener('click',()=>{player.pause();resetPB();playing=null;show('home')});
 $('#dlisten').addEventListener('click',e=>{const r=lastToday();if(r){playRec(r,{innerHTML:'',classList:{add(){},remove(){}},setAttribute(){}});
  e.currentTarget.textContent=playing?'Playing…':"Hear today's reading"}});
@@ -793,9 +805,17 @@ function renderProg(){const s=stats();
  $('#plevel').innerHTML=LEVELS.map(([id,t])=>`<button data-l="${id}" aria-pressed="${S.level===id}">${{high:'Higher',avg:'Average',deep:'Deeper'}[id]}</button>`).join('');
  $('#psound').setAttribute('aria-checked',!!S.sound);$('#pcalm').setAttribute('aria-checked',isCalm());
  renderRecs()}
-function renderRecs(){$('#prc').textContent=recs.length?recs.length+' saved on this device':'';
+const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
+const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+function renderCmp(){const B=benches(),el=$('#pcmp');
+ if(B.length<2){el.innerHTML='<p class="note" style="margin-top:8px">'+(B.length?'Your first benchmark is saved. Record it again next week to hear the difference.':'Once a week the speaking step offers a benchmark text. Record it, and you can compare your first and latest takes here.')+'</p>';return}
+ const f=B[0],l=B[B.length-1],d=daysAgo(f.date)-daysAgo(l.date),gap=d>=14?Math.round(d/7)+' weeks apart':d+(d===1?' day apart':' days apart');
+ const row=(r,t)=>`<li><button class="pb${playing===r.id?' on':''}" data-p="${r.id}" aria-label="Play ${t.toLowerCase()} benchmark">${playing===r.id?IC.pause:IC.play}</button><div>${t}<small>${fdate(r.date)} · ${fmt(r.dur)}</small></div></li>`;
+ el.innerHTML=`<div class="cmp"><b>Before &amp; after</b><p class="note">Same text, ${gap}. Listen for pace, ease and fullness — not just pitch.</p><ul class="recs">${row(f,'First')}${row(l,'Latest')}</ul></div>`}
+$('#pcmp').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(!p)return;const r=recs.find(x=>x.id===+p.dataset.p);if(r)playRec(r,p)});
+function renderRecs(){renderCmp();$('#prc').textContent=recs.length?recs.length+' saved on this device':'';
  $('#precs').innerHTML=recs.length?recs.map(r=>{const[a,b,c]=r.date.split('-').map(Number);const d=new Date(a,b-1,c);
-  return`<li><button class="pb${playing===r.id?' on':''}" data-p="${r.id}" aria-label="Play recording">${playing===r.id?IC.pause:IC.play}</button><div>${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}<small>Slow speaking · ${fmt(r.dur)}</small></div><button class="icon del" data-d="${r.id}" aria-label="Delete recording">${IC.trash}</button></li>`}).join('')
+  return`<li><button class="pb${playing===r.id?' on':''}" data-p="${r.id}" aria-label="Play recording">${playing===r.id?IC.pause:IC.play}</button><div>${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}<small>${r.p==='b'?'Benchmark':'Slow speaking'} · ${fmt(r.dur)}</small></div><button class="icon del" data-d="${r.id}" aria-label="Delete recording">${IC.trash}</button></li>`}).join('')
   :'<li class="empty">Record the reading during the slow-speaking step to hear your progress over time.</li>'}
 $('#precs').addEventListener('click',async e=>{const p=e.target.closest('[data-p]'),d=e.target.closest('[data-d]');
  if(p){const r=recs.find(x=>x.id===+p.dataset.p);if(r)playRec(r,p)}
