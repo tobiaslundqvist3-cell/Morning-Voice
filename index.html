@@ -647,8 +647,8 @@ function renderHome(){const h=new Date().getHours();
  /* growing sun: fuller glow at 7 days, corona at 21, rays at 60 */
  const lv=s.streak>=60?3:s.streak>=21?2:s.streak>=7?1:0,sun=$('#hsun'),sky=$('#sky');
  sun.className='sun lv'+lv+(s.streak===0&&s.routines>0?' dim':'');
- const nx=[[7,'until your sun glows fuller'],[21,'until your sun gains a corona'],[60,'until your sun shines with rays']].find(([n])=>s.streak<n);
- $('#hsunnote').textContent=nx?(nx[0]-s.streak)+(nx[0]-s.streak===1?' more morning ':' more mornings ')+nx[1]:'Your sun is at full strength';
+ const nx=[[7,'until your voice grows fuller'],[21,'until your voice grows more resonant'],[60,'until your voice reaches full strength']].find(([n])=>s.streak<n);
+ $('#hsunnote').textContent=nx?(nx[0]-s.streak)+(nx[0]-s.streak===1?' more morning ':' more mornings ')+nx[1]:'Your voice is at full strength';
  /* sunrise: low and dim until today's routine is done, then it rises */
  if(rising){rising=false;sun.classList.add('dawn');sky.classList.remove('up');void sun.offsetWidth;
   setTimeout(()=>{sun.classList.remove('dawn');sky.classList.add('up')},350)}
