@@ -124,6 +124,9 @@ h1,h2,h3,p{margin:0}
 .ptog button[aria-pressed=true]{color:var(--ink);background:var(--bg)}
 .passage s.ln{display:block;margin:4px 0}
 .ptitle{margin-bottom:6px}
+.remrow{display:flex;gap:10px;align-items:center;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.remrow input{font:inherit;font-size:16px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);flex:none}
+.remrow .btn{min-height:48px;font-size:15px;flex:1}
 .cmp{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 16px 6px;margin-top:12px}
 .cmp b{font-weight:600;font-size:16px}
 .cmp .recs{margin-top:6px}
@@ -417,6 +420,8 @@ h1,h2,h3,p{margin:0}
     <div class="row" style="display:block;border-top:1px solid var(--line);margin-top:12px">Voice today<small>Shapes your feedback — never a pitch target.</small>
       <div class="seg" id="plevel"></div></div>
     <div class="row" id="pinst" hidden><div>Install as an app<small id="pinsts"></small></div><button class="pill" id="pinstb" hidden>Install</button></div>
+    <div class="row" style="border-bottom:0"><div>Morning reminder<small id="prems"></small></div></div>
+    <div class="remrow" id="premr"><input type="time" id="premt" value="07:00" aria-label="Reminder time"><button class="btn ghost" id="premb">Add to calendar</button></div>
     <div class="row"><div>Sound cues<small>Soft tones when phases change</small></div><button class="sw" role="switch" id="psound" aria-label="Sound cues"></button></div>
     <div class="row"><div>Reduce motion<small>Calmer, still visuals</small></div><button class="sw" role="switch" id="pcalm" aria-label="Reduce motion"></button></div>
     <button class="danger" id="preset">Reset all progress</button>
@@ -812,7 +817,7 @@ function renderProg(){const s=stats();
  $('#pfeeln').textContent=fk.length?'Your last '+last.length+' check-ins. Taller bars mean your voice felt more open and resonant; amber marks open or resonant days.':'After each routine, tap how your voice feels. Over a few weeks you’ll see how it is changing.';
  $('#plevel').innerHTML=LEVELS.map(([id,t])=>`<button data-l="${id}" aria-pressed="${S.level===id}">${{high:'Higher',avg:'Average',deep:'Deeper'}[id]}</button>`).join('');
  $('#psound').setAttribute('aria-checked',!!S.sound);$('#pcalm').setAttribute('aria-checked',isCalm());
- renderInstall();renderRecs()}
+ renderInstall();renderRem();renderRecs()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function renderCmp(){const B=benches(),el=$('#pcmp');
@@ -846,6 +851,26 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(view==='p
 addEventListener('appinstalled',()=>{bip=null;if(view==='prog')renderInstall()});
 $('#pinstb').addEventListener('click',async()=>{if(!bip)return;bip.prompt();try{await bip.userChoice}catch(e){}bip=null;renderInstall()});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!framed)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- reminder (daily calendar event with an alert) ---------- */
+function renderRem(){$('#premt').value=S.rt||'07:00';
+ $('#premr').hidden=framed;
+ $('#prems').textContent=framed?'Open the app from GitHub Pages to add a daily reminder.':S.rset?'Added for '+S.rset+'. To change it, delete the old event in your calendar and add a new one.':'A daily calendar alert — it works even when the app is closed.'}
+$('#premt').addEventListener('change',e=>{S.rt=e.target.value||'07:00';saveLocal()});
+$('#premb').addEventListener('click',()=>{const t=(S.rt=$('#premt').value||'07:00'),[h,m]=t.split(':').map(Number),d=new Date();
+ if(d.getHours()*60+d.getMinutes()>=h*60+m)d.setDate(d.getDate()+1);
+ const z=n=>String(n).padStart(2,'0'),u=new Date(),stamp=u.getUTCFullYear()+z(u.getUTCMonth()+1)+z(u.getUTCDate())+'T'+z(u.getUTCHours())+z(u.getUTCMinutes())+z(u.getUTCSeconds())+'Z';
+ const url=location.href.split('#')[0];
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Morning Voice//Reminder//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+  'UID:morning-voice-'+Date.now()+'@morning-voice','DTSTAMP:'+stamp,
+  'DTSTART:'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'T'+z(h)+z(m)+'00','DURATION:PT10M','RRULE:FREQ=DAILY',
+  'SUMMARY:Morning voice routine','DESCRIPTION:Ten calm minutes. Train your voice.\\n'+url,'URL:'+url,
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Time for your morning voice routine','TRIGGER:PT0M','END:VALARM',
+  'END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+ if(isIOS)location.href=href;else{const a=document.createElement('a');a.href=href;a.download='morning-voice-reminder.ics';document.body.appendChild(a);a.click();a.remove()}
+ setTimeout(()=>URL.revokeObjectURL(href),60000);
+ S.rset=t;saveLocal();renderRem()});
 
 /* ---------- sheet ---------- */
 let sheetRes=null;
