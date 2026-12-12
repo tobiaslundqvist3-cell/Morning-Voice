@@ -894,7 +894,11 @@ $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet(fal
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#scrim').classList.contains('on'))closeSheet(false)});
 
 /* ---------- boot ---------- */
-$('#start').addEventListener('click',startSession);
+$('#start').addEventListener('click',async()=>{
+ if((S.days[today()]?.done||0)>=2){actx();
+  const rest=await ask('Time for a vocal rest','You have already trained twice today. Your voice gets stronger while it rests, not while it works, much like any muscle. Extra rounds today won’t speed up progress, and too much use can leave your voice tired or hoarse. Come back tomorrow morning, fresh.','Rest until tomorrow','Train gently anyway');
+  if(rest)return}
+ startSession()});
 $('#t-home').addEventListener('click',()=>show('home'));
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
