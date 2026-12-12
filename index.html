@@ -337,12 +337,12 @@ h1,h2,h3,p{margin:0}
           <circle class="ring" cx="50" cy="50" r="38" opacity="0"/>
           <circle class="ring" cx="50" cy="50" r="38" opacity="0"/>
           <g class="sl">
-            <line class="guide" x1="4" y1="24" x2="96" y2="24"/>
-            <line class="guide" x1="4" y1="76" x2="96" y2="76"/>
-            <path id="track" d="M8,24 C46,24 54,76 92,76"/>
-            <path id="trail" d="M8,24 C46,24 54,76 92,76" pathLength="1" stroke-dasharray="0 1"/>
-            <circle id="sdotg" cx="8" cy="24" r="7"/>
-            <circle id="sdot" cx="8" cy="24" r="3"/>
+            <line class="guide" x1="4" y1="25.3" x2="96" y2="25.3"/>
+            <line class="guide" x1="4" y1="74.7" x2="96" y2="74.7"/>
+            <path id="track" d=""/>
+            <path id="trail" d=""/>
+            <circle id="sdotg" cx="23" cy="25.3" r="7"/>
+            <circle id="sdot" cx="23" cy="25.3" r="3"/>
           </g>
         </svg>
       </div>
@@ -454,8 +454,8 @@ const STEPS=[
   tips:['Breathe slowly through your nose','Let your belly expand — not your shoulders','Exhale slowly and naturally','Neck and shoulders soft']},
  {name:'Deep humming',purpose:'Feel resonance and vibration.',dur:121,cyc:11,n:[5,11,14],mode:'hum',why:'Humming lets you feel resonance — the vibration that makes a voice sound full. Learning where you feel it, on the lips, face and chest, helps you find that fullness when you speak.',how:'Lips gently closed. Hum at an easy pitch and feel the buzz.',
   tips:['Lips gently closed, teeth apart','Hum at an easy, comfortable pitch','Feel the vibration on your lips and face','Explore a little lower — only while it stays easy']},
- {name:'Descending pitch slides',purpose:'Easy control of your lower range.',dur:112,cyc:14,n:[4,8,11],mode:'slide',why:'Gliding down and back trains easy control of the lower part of your range without pushing. Flexibility, not force, is what makes lower notes sound natural and relaxed.',how:'Hum, glide your pitch down, then glide back. Never strain.',
-  tips:['Start on your comfortable hum','Glide down slowly, like a gentle sigh','Return to where you began','Stop before anything strains — lower isn’t better']},
+ {name:'Descending pitch slides',purpose:'Easy control of your lower range.',dur:112,cyc:14,n:[4,8,12],mode:'slide',why:'Gliding down and back trains easy control of the lower part of your range without pushing. Flexibility, not force, is what makes lower notes sound natural and relaxed.',how:'Hum and follow the dot along the infinity: glide down, stay low, climb back. Never strain.',
+  tips:['Start on your comfortable hum','Glide down as the dot slides down','Stay easy and low along the bottom','Climb back up with the dot — never strain']},
  {name:'Yawn-sigh',purpose:'Release tension in the jaw and throat.',dur:121,cyc:11,n:[5,11,14],mode:'yawn',why:'A yawn gently opens the throat and lets the larynx settle. The sigh releases sound with no effort. Together they undo the tension that makes a voice sound tight or thin.',how:'Open into a gentle yawn, then let out a soft sigh.',
   tips:['Begin a slow, natural yawn','Let the jaw drop and the throat open','Release a soft, easy sigh','Let the sound fall away on its own']},
  {name:'Slow speaking',purpose:'A calm, clear, grounded delivery.',dur:120,tgt:[60,120,150],mode:'speak',why:'Slowing down gives your breath time to support each phrase and lets your words land. Pace and clarity are what listeners hear as calm and confidence.',how:'Read the passage aloud, a little slower than usual.',
@@ -626,12 +626,21 @@ $('#segs').innerHTML=STEPS.map(()=>'<b><i></i></b>').join('');
 const segs=[...$('#segs').children];
 let sess=null,wl=null;
 const ease=x=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,x))))/2;
+/* infinity track: Bernoulli lemniscate, starting at the top of the left loop and moving right through the centre */
+const INF0=Math.PI-Math.asin(Math.sqrt(1/3));
+function infPt(u){const a=INF0-u*2*Math.PI,s=Math.sin(a),c=Math.cos(a),k=1+s*s;return[50+44*c/k,50+70*s*c/k]}
+function infD(u){let d='';const N=Math.max(2,Math.round(160*u));for(let i=0;i<=N;i++){const[x,y]=infPt(u*i/N);d+=(i?'L':'M')+x.toFixed(2)+','+y.toFixed(2)}return d}
+/* movement over one half (11.5 s): smooth start, slow along the bottom, smooth stop. Hermite keyframes (time, position, speed). */
+const INFK=[[0,0,0],[4.5,.5,.06],[7.5,.68,.06],[11.5,1,0]];
+function infMove(m){for(let i=0;i<3;i++){const[t0,p0,v0]=INFK[i],[t1,p1,v1]=INFK[i+1];if(m<=t1||i===2){const h=t1-t0,x=Math.min(1,Math.max(0,(m-t0)/h)),x2=x*x,x3=x2*x;
+ return(2*x3-3*x2+1)*p0+(x3-2*x2+x)*h*v0+(-2*x3+3*x2)*p1+(x3-x2)*h*v1}}return 1}
+track.setAttribute('d',infD(1)+'Z');
 function phaseOf(m,t){let p;
  switch(m){
  case'breath':p=t%10;return p<4?{c:'Inhale',n:4-p,s:ease(p/4),k:'in',f:p/4}:{c:'Exhale',n:10-p,s:1-ease((p-4)/6),k:'out',f:(p-4)/6};
  case'final':p=t%14;if(p<4)return{c:'Inhale',n:4-p,s:ease(p/4),k:'in',f:p/4};if(p<8)return{c:'Hold',n:8-p,s:1,k:'hold',f:(p-4)/4};return{c:'Exhale',n:14-p,s:1-ease((p-8)/6),k:'out',f:(p-8)/6};
  case'hum':p=t%11;return p<3?{c:'Breathe in',n:3-p,s:ease(p/3),k:'in',f:p/3}:{c:'Hum',n:11-p,s:1-ease((p-3)/8),k:'hum',f:(p-3)/8,h:p-3};
- case'slide':p=t%14;if(p<2.5)return{c:'Breathe in',n:2.5-p,k:'in',d:0,f:p/2.5};if(p<8)return{c:'Glide down',n:8-p,k:'down',d:ease((p-2.5)/5.5),f:(p-2.5)/5.5};if(p<12.5)return{c:'Glide back',n:12.5-p,k:'up',d:1-ease((p-8)/4.5),f:(p-8)/4.5};return{c:'Rest',n:14-p,k:'rest',d:0,f:(p-12.5)/1.5};
+ case'slide':{p=t%28;const hf=p>=14?1:0,q=p%14,o={u:hf/2};if(q<2.5)return Object.assign(o,{c:'Breathe in',n:2.5-q,k:'in',f:q/2.5});const m=q-2.5,pp=infMove(m);o.u=(hf+pp)/2;if(m<4.5)return Object.assign(o,{c:'Glide down',n:4.5-m,k:'down',f:m/4.5});if(m<7.5)return Object.assign(o,{c:'Stay low',n:7.5-m,k:'low',f:(m-4.5)/3});return Object.assign(o,{c:'Climb back up',n:11.5-m,k:'up',f:(m-7.5)/4})}
  case'yawn':p=t%11;if(p<3.5)return{c:'Yawn open',n:3.5-p,s:ease(p/3.5),k:'in',f:p/3.5};if(p<8.5)return{c:'Sigh out',n:8.5-p,s:1-ease((p-3.5)/5),k:'out',f:(p-3.5)/5,g:(p-3.5)/5};return{c:'Rest',n:11-p,s:0,k:'rest',f:(p-8.5)/2.5};
  default:return{c:sess&&sess.sk==='lines'?'Say each line twice':'Read aloud, slowly',k:'speak',f:0}}}
 
@@ -667,9 +676,9 @@ function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.
   if(!calm&&st.mode==='hum'&&ph.k==='hum'){const fr=(ph.h*.2+i/3)%1;rad=36+fr*15;op=(1-fr)*(1-fr)*.32*Math.min(1,ph.h/1.2)*Math.min(1,(8-ph.h)/1.2)}
   else if(!calm&&st.mode==='yawn'&&ph.k==='out'&&i===0){rad=38*(1.02-.1*ph.g)+ph.g*12;op=(1-ph.g)*Math.min(1,ph.g/.18)*.5}
   r.setAttribute('r',rad.toFixed(2));r.setAttribute('opacity',op.toFixed(3))});
- if(st.mode==='slide'){const d=ph.d||0,L=track.getTotalLength(),pt=track.getPointAtLength(d*L);
-  sdot.setAttribute('cx',pt.x);sdot.setAttribute('cy',pt.y);sdotg.setAttribute('cx',pt.x);sdotg.setAttribute('cy',pt.y);
-  trail.setAttribute('stroke-dasharray',d.toFixed(4)+' 1')}
+ if(st.mode==='slide'){const u=ph.u||0,[x,y]=infPt(u);
+  sdot.setAttribute('cx',x.toFixed(2));sdot.setAttribute('cy',y.toFixed(2));sdotg.setAttribute('cx',x.toFixed(2));sdotg.setAttribute('cy',y.toFixed(2));
+  trail.setAttribute('d',u>.002?infD(u):'')}
  if(ph.c!==sess.lc){$('#cue').textContent=ph.c;if(sess.lc&&sess.ph==='act')cueSound(ph.k);sess.lc=ph.c}
  const n=ph.n!=null&&st.mode!=='speak'?String(Math.max(1,Math.ceil(ph.n-1e-3))):'';if($('#cnum').textContent!==n)$('#cnum').textContent=n;
  $('#phfill').style.width=(Math.min(1,ph.f||0)*100).toFixed(1)+'%';
