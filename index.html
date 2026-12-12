@@ -706,7 +706,7 @@ function setupStep(){const st=STEPS[sess.i];
  setPlay()}
 function setPlay(){const p=$('#play');p.innerHTML=sess&&sess.run?IC.pause:IC.play;p.setAttribute('aria-label',sess&&sess.run?'Pause':'Resume');$('#v-sess').classList.toggle('paused',!!sess&&!sess.run)}
 function goStep(i,short){sess.i=i;sess.t=0;sess.ph='tr';sess.trT=0;sess.trDur=short?3:5;setupStep()}
-function next(auto){stopRec();if(auto)sess.ok.add(sess.i);if(sess.i>=STEPS.length-1){endSession(true);return}if(auto)chime();goStep(sess.i+1,!auto)}
+function next(auto){stopRec();if(auto||(sess.ph==='act'&&sess.t>=.8*STEPS[sess.i].dur))sess.ok.add(sess.i);if(sess.i>=STEPS.length-1){endSession(true);return}if(auto)chime();goStep(sess.i+1,!auto)}
 function beginAct(){sess.ph='act';sess.t=0;$('#trans').classList.remove('on');chime()}
 
 function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.mode,t),calm=isCalm();
