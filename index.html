@@ -526,7 +526,7 @@ const STEPS=[
   tips:['Lips gently closed, teeth apart','Hum at an easy, comfortable pitch','Feel the vibration on your lips and face','Explore a little lower — only while it stays easy']},
  {name:'Descending pitch slides',purpose:'Easy control of your lower range.',dur:112,cyc:14,n:[4,8,12],mode:'slide',why:'Gliding down and back trains easy control of the lower part of your range without pushing. Flexibility, not force, is what makes lower notes sound natural and relaxed.',how:'Hum and follow the dot along the infinity: glide down, stay low, climb back. Never strain.',
   tips:['Start on your comfortable hum','Glide down as the dot slides down','Stay easy and low along the bottom','Climb back up with the dot — never strain']},
- {name:'Yawn-sigh',purpose:'Release tension in the jaw and throat.',dur:121,cyc:11,n:[5,11,14],mode:'yawn',why:'A yawn gently opens the throat and lets the larynx settle. The sigh releases sound with no effort. Together they undo the tension that makes a voice sound tight or thin.',how:'Open into a gentle yawn, then let out a soft sigh.',
+ {name:'Yawn-sigh',purpose:'Release tension in the jaw and throat.',dur:126.5,cyc:11.5,n:[5,11,14],mode:'yawn',why:'A yawn gently opens the throat and lets the larynx settle. The sigh releases sound with no effort. Together they undo the tension that makes a voice sound tight or thin.',how:'Open into a gentle yawn, then let out a soft sigh.',
   tips:['Begin a slow, natural yawn','Let the jaw drop and the throat open','Release a soft, easy sigh','Let the sound fall away on its own']},
  {name:'Slow speaking',purpose:'A calm, clear, grounded delivery.',dur:120,tgt:[60,120,150],mode:'speak',why:'Slowing down gives your breath time to support each phrase and lets your words land. Pace and clarity are what listeners hear as calm and confidence.',how:'Read the passage aloud, a little slower than usual.',
   tips:['A little slower than feels normal','Jaw relaxed, shoulders down','Your natural pitch — no pushing','Pause at every full stop','Let each sentence land']},
@@ -730,7 +730,7 @@ function phaseOf(m,t){let p;
   p=t%12;if(p<4)return{c:'Inhale',n:4-p,s:ease(p/4),k:'in',f:p/4,ti:0};if(p<8)return{c:'Hold',n:8-p,s:1,k:'hold',f:(p-4)/4,ti:1};return{c:'Blow out',n:12-p,s:1-ease((p-8)/4),k:'blow',f:(p-8)/4,ti:2,bq:p-8}}
  case'hum':p=t%11;return p<3?{c:'Breathe in',n:3-p,s:ease(p/3),k:'in',f:p/3}:{c:'Hum',n:11-p,s:1-ease((p-3)/8),k:'hum',f:(p-3)/8,h:p-3};
  case'slide':{p=t%28;const hf=p>=14?1:0,q=p%14,o={u:hf/2};if(q<2.5)return Object.assign(o,{c:'Breathe in',n:2.5-q,k:'in',f:q/2.5});const m=q-2.5,pp=infMove(m);o.u=(hf+pp)/2;if(m<4.5)return Object.assign(o,{c:'Glide down',n:4.5-m,k:'down',f:m/4.5});if(m<7.5)return Object.assign(o,{c:'Stay low',n:7.5-m,k:'low',f:(m-4.5)/3});return Object.assign(o,{c:'Climb back up',n:11.5-m,k:'up',f:(m-7.5)/4})}
- case'yawn':p=t%11;if(p<3.5)return{c:'Yawn open',n:3.5-p,s:ease(p/3.5),k:'in',f:p/3.5};if(p<8.5)return{c:'Sigh out',n:8.5-p,s:1-ease((p-3.5)/5),k:'out',f:(p-3.5)/5,g:(p-3.5)/5};return{c:'Rest',n:11-p,s:0,k:'rest',f:(p-8.5)/2.5};
+ case'yawn':p=t%11.5;if(p<3)return{c:'Breathe in',n:3-p,s:.3*ease(p/3),k:'in',f:p/3};if(p<6.5)return{c:'Yawn open',n:6.5-p,s:.3+.7*ease((p-3)/3.5),k:'in',f:(p-3)/3.5};return{c:'Sigh out',n:11.5-p,s:1-ease((p-6.5)/5),k:'out',f:(p-6.5)/5,g:(p-6.5)/5};
  default:return{c:sess&&sess.sk==='lines'?'Say each line twice':'Read aloud, slowly',k:'speak',f:0}}}
 
 function startSession(){actx();
