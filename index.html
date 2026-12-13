@@ -659,7 +659,7 @@ $('#onext').addEventListener('click',()=>{if(ostep<2){ostep++;renderOnb();return
 /* home */
 function renderHome(){const h=new Date().getHours();
  $('#greet').textContent=h<5?'Good evening':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
- $('#htitle').textContent=h<5||h>=18?'Your evening routine':'Your morning voice routine';
+ $('#htitle').textContent=h<5||h>=18?'Your evening voice routine':'Your morning voice routine';
  $('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const s=stats();$('#hstreak span').textContent=s.streak?s.streak+'-day streak':'Day one';
  const done=!!S.days[today()]?.done;$('#hdone').hidden=!done;$('#start').textContent=done?'Train again':'Start routine';
