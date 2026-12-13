@@ -865,7 +865,7 @@ $('#hsun').addEventListener('pointerdown',e=>{if(isCalm())return;const g=lvGeo()
  lv.rings.push({x,y,age:0});lv.pv-=.55;lv.drag={id:e.pointerId,x,y,sx:x,sy:y,moved:false};
  lv.tip.x=x*.9;lv.tip.y=y*.9;lv.tip.vx=lv.tip.vy=0;lv.ch.forEach((c,j)=>{c.x=x*.9*(j+1)/5;c.y=y*.9*(j+1)/5});lv.gl=false;try{navigator.vibrate?.(8)}catch(_){}});
 $('#hsun').addEventListener('pointermove',e=>{const d=lv.drag;if(!d||d.id!==e.pointerId)return;const g=lvGeo();d.x=(e.clientX-g.cx)/g.R;d.y=(e.clientY-g.cy)/g.R;if(Math.hypot(d.x-d.sx,d.y-d.sy)>.08)d.moved=true});
-function lvUp(e){const d=lv.drag;if(!d||d.id!==e.pointerId)return;lv.drag=null;const L=Math.hypot(lv.tip.x,lv.tip.y);lv.gl=L>1.05;if(!d.moved)lv.rings.push({x:d.x,y:d.y,age:-.12})}
+function lvUp(e){const d=lv.drag;if(!d||d.id!==e.pointerId)return;lv.drag=null;const L=Math.hypot(lv.tip.x,lv.tip.y);lv.gl=L>1.05;if(lv.gl)lv.pv+=.25;if(!d.moved)lv.rings.push({x:d.x,y:d.y,age:-.12})}
 $('#hsun').addEventListener('pointerup',lvUp);$('#hsun').addEventListener('pointercancel',lvUp);
 function lvTick(dt){if(!lv.on)return;const n=lv.NR,t=lv.tip,d=lv.drag;lv.T+=dt;
  // edge waves
@@ -873,7 +873,7 @@ function lvTick(dt){if(!lv.on)return;const n=lv.NR,t=lv.tip,d=lv.drag;lv.T+=dt;
  // jelly scale
  lv.pv+=(-140*lv.ps-7*lv.pv)*dt;lv.ps+=lv.pv*dt;
  // lava tip: heavy, viscous follow; slow ooze back
- let tx=0,ty=0,k=16,c=6.5;if(d){const L=Math.hypot(d.x,d.y),m=L>1?(1+1.25*Math.tanh((L-1)/1.25))/L:1;tx=d.x*m;ty=d.y*m;k=38;c=11.5}
+ let tx=0,ty=0,k=58,c=6;if(d){const L=Math.hypot(d.x,d.y),m=L>1?(1+.78*Math.tanh((L-1)/1.15))/L:1;tx=d.x*m;ty=d.y*m;k=62;c=10}
  t.vx+=(k*(tx-t.x)-c*t.vx)*dt;t.vy+=(k*(ty-t.y)-c*t.vy)*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;
  const L=Math.hypot(t.x,t.y);lv.ch.forEach((p,j)=>{const f=(j+1)/5,rate=d?5+3*f:7;p.x+=(t.x*f-p.x)*Math.min(1,dt*rate);p.y+=(t.y*f-p.y)*Math.min(1,dt*rate)});
  if(lv.gl&&!d&&L<.75){lv.gl=false;lvKick(Math.atan2(t.y,t.x),1.5,6);lv.pv+=.35;lv.rings.push({x:t.x*.9,y:t.y*.9,age:0});try{navigator.vibrate?.(6)}catch(_){}}
