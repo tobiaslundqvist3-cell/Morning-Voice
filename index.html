@@ -864,9 +864,7 @@ function blowDraw(sc,E,calm,relT){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr
 
 /* ---------- Home sun: touch ripples and lava stretch ---------- */
 const lv={on:false,N:300,NR:128,h:new Float32Array(128),v:new Float32Array(128),tip:{x:0,y:0,vx:0,vy:0},ch:Array.from({length:10},()=>({x:0,y:0})),w:0,drag:null,pr:0,ps:0,pv:0,rings:[],T:0,gl:false,sc:1};
-const scv=$('#scv'),sctx=scv.getContext('2d'),lvOff=document.createElement('canvas');lvOff.width=lvOff.height=lv.N;const lvx=lvOff.getContext('2d'),lvImg=lvx.createImageData(lv.N,lv.N);
-const LUT=(()=>{const st=[[0,[236,125,12]],[.28,[217,97,10]],[.55,[191,63,8]],[.8,[165,34,6]],[1,[140,11,2]]],o=new Uint8Array(256*3);
- for(let i=0;i<256;i++){const v=i/255;let k=0;while(k<st.length-2&&v>st[k+1][0])k++;const [a,A]=st[k],[b,B]=st[k+1],f=(v-a)/(b-a);for(let c=0;c<3;c++)o[i*3+c]=A[c]+(B[c]-A[c])*f}return o})();
+const scv=$('#scv'),sctx=scv.getContext('2d'),lL=document.createElement('canvas'),lLx=lL.getContext('2d'),lM=document.createElement('canvas'),lMx=lM.getContext('2d'),lBlur='filter' in lMx;
 new ResizeObserver(()=>{const d=Math.min(2.5,devicePixelRatio||1);scv.width=Math.round(scv.clientWidth*d);scv.height=Math.round(scv.clientHeight*d)}).observe(scv);
 function lvGeo(){const sun=$('#hsun'),r=sun.getBoundingClientRect(),m=getComputedStyle(sun.querySelector('.orb')).transform,k=m&&m!=='none'?Math.hypot(...m.slice(7,-1).split(',').slice(0,2).map(Number)):1;return{cx:r.left+r.width/2,cy:r.top+r.height/2,R:.38*r.width*k,k}}
 function lvKick(a,amt,sig){const n=lv.NR,i0=((a/(2*Math.PI))*n+n)%n;for(let i=0;i<n;i++){let d=Math.abs(i-i0);d=Math.min(d,n-d);lv.v[i]+=amt*Math.exp(-d*d/(2*sig*sig))}}
@@ -885,7 +883,7 @@ function lvTick(dt){if(!lv.on)return;const n=lv.NR,t=lv.tip,d=lv.drag;lv.T+=dt;
  // jelly scale
  lv.pv+=(-140*lv.ps-7*lv.pv)*dt;lv.ps+=lv.pv*dt;
  // lava tip: heavy, viscous follow; slow ooze back
- let tx=0,ty=0,k=58,c=6;if(d){const L=Math.hypot(d.x,d.y),m=L>1?(1+.6*Math.tanh((L-1)/1.3))/L:1;tx=d.x*m;ty=d.y*m;k=62;c=10}
+ let tx=0,ty=0,k=58,c=6;if(d){const L=Math.hypot(d.x,d.y),m=L>1?(1+.52*Math.tanh((L-1)/.9))/L:1;tx=d.x*m;ty=d.y*m;k=62;c=10}
  t.vx+=(k*(tx-t.x)-c*t.vx)*dt;t.vy+=(k*(ty-t.y)-c*t.vy)*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;
  const L=Math.hypot(t.x,t.y);lv.ch.forEach((p,j)=>{const f=(j+1)/11,rate=d?5+3*f:7;p.x+=(t.x*f-p.x)*Math.min(1,dt*rate);p.y+=(t.y*f-p.y)*Math.min(1,dt*rate)});
  if(lv.gl&&!d&&L<.75){lv.gl=false;lvKick(Math.atan2(t.y,t.x),1.5,6);lv.pv+=.35;lv.rings.push({x:t.x*.9,y:t.y*.9,age:0});try{navigator.vibrate?.(6)}catch(_){}}
@@ -894,26 +892,26 @@ function lvTick(dt){if(!lv.on)return;const n=lv.NR,t=lv.tip,d=lv.drag;lv.T+=dt;
  let e=0;for(let i=0;i<n;i++)e=Math.max(e,Math.abs(lv.h[i]),Math.abs(lv.v[i])*.05);
  if(!d&&lv.w<.01&&L<.03&&e<.0015&&!lv.rings.length&&Math.abs(lv.ps)<.002&&lv.pr<.02){lv.on=false;$('#hsun').classList.remove('live');return}
  lvRender(L)}
-function lvRender(L){const g=lvGeo(),N=lv.N,D=lvImg.data,n=lv.NR,h=lv.h,sc=1+lv.ps,span=1.8*(g.R/.38/g.k)/g.R,t=lv.tip,w=lv.w,T=lv.T;
- const st=Math.min(1,Math.max(0,(L-.6)/1.1)),thin=1-.5*st*st*(3-2*st),rt=.2-.035*Math.min(1,L/1.6),mx=t.x*.04*w,my=t.y*.04*w;
- const balls=[...lv.ch.map((p,j)=>{const f=(j+1)/11,r=(.36+(rt-.36)*f)*(f<.9?thin:1);return[p.x,p.y,r]}),[t.x,t.y,rt]].map(([x,y,r])=>[x,y,(r*2.5)**2]);
- const ax=L>.01?t.x/L:0,ay=L>.01?t.y/L:0,rings=lv.rings.map(r=>[r.x,r.y,Math.max(0,r.age)*2.6,.38*Math.exp(-2.6*Math.max(0,r.age))*Math.min(1,(r.age+.12)/.12)]);
- const hx0=mx-.28*sc,hy0=my-.52*sc,hR=.83*sc,TAU=Math.PI*2,pr=lv.pr;
- for(let j=0,o=0;j<N;j++){const y=((j+.5)/N-.5)*span;for(let i=0;i<N;i++,o+=4){const x=((i+.5)/N-.5)*span,dx=x-mx,dy=y-my,d2=dx*dx+dy*dy+1e-6;
-  let ai=(Math.atan2(dy,dx)/TAU)*n;if(ai<0)ai+=n;const i0=ai|0,fr=ai-i0,hh=h[i0%n]*(1-fr)+h[(i0+1)%n]*fr,Rm=sc*(1+hh);let F=Rm*Rm/d2,fc=0;
-  if(w>.002)for(const b of balls){const ex=x-b[0],ey=y-b[1],q=1-(ex*ex+ey*ey)/b[2];if(q>0)fc+=1.1*w*q*q*q}
-  F+=fc;if(F<1){D[o+3]=0;continue}
-  const u=1/Math.sqrt(F),al=u<=.72?1:u<=.88?1-.4*(u-.72)/.16:.6*(1-(u-.88)/.12);
-  let vy=(y-my)/(2*sc)+.5;vy=vy<0?0:vy>1?1:vy;const li=(vy*255|0)*3;let R=LUT[li],G=LUT[li+1],B=LUT[li+2];
-  const hx=(x-hx0)/hR,hy=(y-hy0)/hR,hd=Math.sqrt(hx*hx+hy*hy);if(hd<1){const a=.5*(1-hd);R+=(255-R)*a;G+=(178-G)*a;B+=(90-B)*a}
-  const ra=u<.66?0:u<.9?.85*(u-.66)/.24:.85+.15*(u-.9)/.1;R+=(232-R)*ra;G+=(104-G)*ra;B+=(16-B)*ra;
-  if(fc>.02){const out=Math.min(1,Math.max(0,(Math.sqrt(d2)/sc-.78)/.5)),wt=fc/F*out;if(wt>.01){const a=Math.min(.7,wt*(.35+.45*st)),warm=Math.max(0,u-.82)*1.6*wt;
-   R+=(252-R)*a;G+=(152-G)*a;B+=(48-B)*a;R+=(214-R)*warm;G+=(84-G)*warm;B+=(14-B)*warm}}
-  let br=pr*.08;for(const r of rings){const ex=x-r[0],ey=y-r[1],k=(Math.sqrt(ex*ex+ey*ey)-r[2])/.16;br+=r[3]*Math.min(1,r[2]/.45)*(Math.exp(-k*k)-.7*Math.exp(-(k+1.6)*(k+1.6))+.45*Math.exp(-(k+3.4)*(k+3.4)))}
-  if(br<-.003){br=Math.max(-.3,br);R*=1+br;G*=1+br*1.2;B*=1+br*1.2}
-  else if(br>.003){br=Math.min(.6,br);R+=(255-R)*br;G+=(204-G)*br;B+=(128-B)*br}
-  D[o]=R;D[o+1]=G;D[o+2]=B;D[o+3]=al*255}}
- lvx.putImageData(lvImg,0,0);sctx.setTransform(1,0,0,1,0,0);sctx.clearRect(0,0,scv.width,scv.height);sctx.imageSmoothingEnabled=true;sctx.imageSmoothingQuality='high';sctx.drawImage(lvOff,0,0,scv.width,scv.height)}
+function lvRender(L){const S=scv.width;if(!S)return;const g=lvGeo(),n=lv.NR,h=lv.h,sc=1+lv.ps,t=lv.tip,T=lv.T,R=S/1.8*.38*g.k*sc,cx=S/2,cy=S/2,TAU=Math.PI*2;
+ // the pulled peak: a wide base that flows out of the sun and tapers to a fine point (exponential flank = concave, Eiffel-like sides)
+ const phi=Math.atan2(t.y,t.x),A=L>1?L-1+.1:.1*Math.min(1,Math.max(0,(L-.6)/.4)),wd=.15-.04*Math.min(1,A/.5);
+ const edge=a=>{let ai=(a/TAU)*n%n;if(ai<0)ai+=n;const i0=ai|0,fr=ai-i0;let d=a-phi;d=Math.atan2(Math.sin(d),Math.cos(d));return 1+h[i0%n]*(1-fr)+h[(i0+1)%n]*fr+A*(.58*Math.exp(-Math.abs(d)/wd)+.42*Math.exp(-Math.abs(d)/(wd*2.7)))};
+ const path=(c,k,off,sh)=>{c.beginPath();const N=360;for(let j=0;j<=N;j++){const a=phi+j/N*TAU,r=R*(edge(a)-off)*k;const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);j?c.lineTo(x,y):c.moveTo(x,y)}c.closePath()};
+ if(lL.width!==S){lL.width=lL.height=S}const c=lLx;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,S,S);
+ path(c,1,0);const gr=c.createLinearGradient(0,cy-R,0,cy+R);[['#ec7d0c',0],['#d9610a',.28],['#bf3f08',.55],['#a52206',.8],['#8c0b02',1]].forEach(([k,o])=>gr.addColorStop(o,k));c.fillStyle=gr;c.fill();
+ c.save();c.clip();
+ const hl=c.createRadialGradient(cx-.28*R,cy-.52*R,0,cx-.28*R,cy-.52*R,R*.83);hl.addColorStop(0,'rgba(255,178,90,.5)');hl.addColorStop(1,'rgba(255,150,60,0)');c.fillStyle=hl;c.fillRect(0,0,S,S);
+ const rm=c.createRadialGradient(cx,cy,R*.56,cx,cy,R*1.7);rm.addColorStop(0,'rgba(232,104,16,0)');rm.addColorStop(.26,'rgba(236,112,18,.6)');rm.addColorStop(.35,'rgba(240,120,24,.82)');rm.addColorStop(.47,'rgba(238,116,22,.7)');rm.addColorStop(1,'rgba(232,108,18,.55)');c.fillStyle=rm;c.fillRect(0,0,S,S);
+ for(const r of lv.rings){const age=Math.max(0,r.age),rr=age*2.6*R,am=.38*Math.exp(-2.6*age)*Math.min(1,(r.age+.12)/.12)*Math.min(1,age*2.6/.45);if(am<.004)continue;const x=cx+r.x*R,y=cy+r.y*R,wv=.16*R,r0=Math.max(0,rr-2.2*wv),r1=rr+wv;
+  const rg=c.createRadialGradient(x,y,r0,x,y,r1),st=v=>Math.min(1,Math.max(0,(v-r0)/(r1-r0)));rg.addColorStop(0,'rgba(255,204,128,0)');rg.addColorStop(st(rr-1.6*wv),`rgba(120,30,6,${(am*.35).toFixed(3)})`);rg.addColorStop(st(rr-.8*wv),'rgba(255,204,128,0)');rg.addColorStop(st(rr),`rgba(255,204,128,${am.toFixed(3)})`);rg.addColorStop(1,'rgba(255,204,128,0)');c.fillStyle=rg;c.fillRect(0,0,S,S)}
+ if(lv.pr>.01){c.fillStyle=`rgba(255,170,80,${(lv.pr*.08).toFixed(3)})`;c.fillRect(0,0,S,S)}
+ c.restore();
+ // soft edge, same as the sun everywhere else, following the whole shape including the peak
+ const q=4,ms=Math.ceil(S/q);if(lM.width!==ms){lM.width=lM.height=ms}const M=lMx;M.setTransform(1,0,0,1,0,0);M.clearRect(0,0,ms,ms);
+ if(lBlur){M.filter=`blur(${(R*.085/q).toFixed(2)}px)`;M.setTransform(1/q,0,0,1/q,0,0);path(M,1,.1);M.fillStyle='#000';M.fill();M.filter='none'}
+ else{M.setTransform(1/q,0,0,1/q,0,0);path(M,1,.06);M.fillStyle='#000';M.fill()}
+ c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';c.imageSmoothingEnabled=true;c.drawImage(lM,0,0,ms,ms,0,0,S,S);c.globalCompositeOperation='source-over';
+ sctx.setTransform(1,0,0,1,0,0);sctx.clearRect(0,0,S,scv.height);sctx.drawImage(lL,0,0)}
 
 let last=0,fdt=0;
 function frame(now){const dt=Math.min(.25,Math.max(0,(now-(last||now))/1000));last=now;fdt=dt;
