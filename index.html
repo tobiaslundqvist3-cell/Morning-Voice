@@ -88,6 +88,13 @@ h1,h2,h3,p{margin:0}
 
 /* home */
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.topr{display:flex;align-items:center;gap:2px;margin-right:-10px}
+#hset{width:44px;height:44px;color:var(--mute)}#hset svg{width:21px;height:21px}
+.sethead{display:flex;align-items:center;gap:6px;margin-left:-10px}
+.sethead .ph{font-size:clamp(24px,6.4vw,30px)}
+.setlist{margin-top:14px}
+.setlist>.row:first-child{border-top:0!important;margin-top:0!important}
+
 .top h1{font-size:clamp(28px,7.6vw,36px);font-weight:600;letter-spacing:-.025em;line-height:1.1}
 .top p{color:var(--mute);font-size:15px;margin-top:2px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
@@ -376,6 +383,21 @@ body.home #sky{opacity:1}
  #app{padding-top:24px}
  .view{padding-left:28px;padding-right:28px}
 }
+/* progress, minimal: no cards, quiet labels, round orange day marks, fewer notes */
+#penc{display:none}
+.stats{gap:6px;margin-top:20px}
+.stat{background:none;border:0;border-radius:0;padding:4px 0}
+.stat b{font-size:clamp(24px,6.6vw,30px)}
+.sec{margin-top:36px}
+.sec h3{font-size:15px}
+#pgrid+.note{display:none}
+.grid4{gap:12px 6px}
+.grid4 .dot{width:14px;height:14px;border-radius:50%;border-width:1.2px}
+.dot.d{background:light-dark(#d9610a,#ec7d0c);border-color:light-dark(#d9610a,#ec7d0c)}
+/* settings: outline selection instead of a heavy fill */
+.setlist .seg{border-color:transparent;gap:6px;padding:0}
+.setlist .seg button{border:1px solid transparent;font-weight:500}
+.setlist .seg button[aria-pressed=true]{background:none;color:var(--ink);border-color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -394,7 +416,7 @@ body.home #sky{opacity:1}
 <section class="view" id="v-home" aria-label="Today">
   <div class="top">
     <div><h1 id="greet">Good morning</h1><p id="hdate"></p></div>
-    <span class="pill" id="hstreak"><i></i><span></span></span>
+    <div class="topr"><span class="pill" id="hstreak"><i></i><span></span></span><button class="icon" id="hset" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <div class="hero">
     <div class="sun lv0" id="hsun" aria-hidden="true"><svg class="rays" viewBox="0 0 100 100"><line x1="77.00" y1="50.00" x2="85.50" y2="50.00"/><line x1="76.08" y1="56.99" x2="80.91" y2="58.28"/><line x1="73.38" y1="63.50" x2="80.74" y2="67.75"/><line x1="69.09" y1="69.09" x2="72.63" y2="72.63"/><line x1="63.50" y1="73.38" x2="67.75" y2="80.74"/><line x1="56.99" y1="76.08" x2="58.28" y2="80.91"/><line x1="50.00" y1="77.00" x2="50.00" y2="85.50"/><line x1="43.01" y1="76.08" x2="41.72" y2="80.91"/><line x1="36.50" y1="73.38" x2="32.25" y2="80.74"/><line x1="30.91" y1="69.09" x2="27.37" y2="72.63"/><line x1="26.62" y1="63.50" x2="19.26" y2="67.75"/><line x1="23.92" y1="56.99" x2="19.09" y2="58.28"/><line x1="23.00" y1="50.00" x2="14.50" y2="50.00"/><line x1="23.92" y1="43.01" x2="19.09" y2="41.72"/><line x1="26.62" y1="36.50" x2="19.26" y2="32.25"/><line x1="30.91" y1="30.91" x2="27.37" y2="27.37"/><line x1="36.50" y1="26.62" x2="32.25" y2="19.26"/><line x1="43.01" y1="23.92" x2="41.72" y2="19.09"/><line x1="50.00" y1="23.00" x2="50.00" y2="14.50"/><line x1="56.99" y1="23.92" x2="58.28" y2="19.09"/><line x1="63.50" y1="26.62" x2="67.75" y2="19.26"/><line x1="69.09" y1="30.91" x2="72.63" y2="27.37"/><line x1="73.38" y1="36.50" x2="80.74" y2="32.25"/><line x1="76.08" y1="43.01" x2="80.91" y2="41.72"/></svg><div class="corona"></div><div class="rglow"></div><div class="orbwrap idle"><div class="halo"></div><div class="orb"></div></div><canvas id="scv"></canvas></div>
@@ -510,8 +532,11 @@ body.home #sky{opacity:1}
     <div id="pcmp"></div>
     <ul class="recs" id="precs"></ul>
   </div>
-  <div class="sec">
-    <h3>Settings</h3>
+</section>
+
+<section class="view" id="v-set" aria-label="Settings">
+  <div class="sethead"><button class="icon" id="setback" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="ph">Settings</h1></div>
+  <div class="setlist">
     <div class="row" style="display:block;border-top:1px solid var(--line);margin-top:12px">Voice today<small>Shapes your feedback — never a pitch target.</small>
       <div class="seg" id="plevel"></div></div>
     <div class="row" id="pinst" hidden><div>Install as an app<small id="pinsts"></small></div><button class="pill" id="pinstb" hidden>Install</button></div>
@@ -682,9 +707,9 @@ function show(v){if(view!==v)$('#v-home').style.animation='';view=v;document.bod
  $('#tabs').hidden=!(v==='home'||v==='prog');
  $('#t-home').setAttribute('aria-current',v==='home'?'page':'false');
  $('#t-prog').setAttribute('aria-current',v==='prog'?'page':'false');
- if(v==='home')renderHome();if(v==='prog')renderProg();
+ if(v==='home')renderHome();if(v==='prog')renderProg();if(v==='set')renderSet();
  window.scrollTo(0,0)}
-function refresh(){if(view==='home')renderHome();if(view==='prog')renderProg()}
+function refresh(){if(view==='home')renderHome();if(view==='prog')renderProg();if(view==='set')renderSet()}
 
 /* onboarding */
 let ostep=0,pick=S.level;
@@ -1139,14 +1164,17 @@ function renderProg(){const s=stats();
  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,r7=fv.slice(-7),p7=fv.slice(-14,-7);
  $('#pfeels').textContent=r7.length&&p7.length?(avg(r7)-avg(p7)>.25?'Opening up':avg(r7)-avg(p7)<-.25?'A little tighter lately':'Holding steady'):'';
  $('#pfeeln').textContent=fk.length?'Your last '+last.length+' check-ins. Taller bars mean your voice felt more open and resonant; amber marks open or resonant days.':'After each routine, tap how your voice feels. Over a few weeks you’ll see how it is changing.';
+ renderRecs()}
+function renderSet(){
  $('#plevel').innerHTML=LEVELS.map(([id,t])=>`<button data-l="${id}" aria-pressed="${S.level===id}">${{high:'Higher',avg:'Average',deep:'Deeper'}[id]}</button>`).join('');
  $('#pcalm').setAttribute('aria-checked',isCalm());
  const th=S.theme||'time';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
  $('#pthemes').textContent={time:'Light by day, dark from 6 pm to 5 am',system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
- renderInstall();renderRem();renderRecs()}
+ renderInstall();renderRem()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function renderCmp(){const B=benches(),el=$('#pcmp');
+ if(!recs.length){el.innerHTML='';return}
  if(B.length<2){el.innerHTML='<p class="note" style="margin-top:8px">'+(B.length?'Your first benchmark is saved. Record it again next week to hear the difference.':'Once a week the speaking step offers a benchmark text. Record it, and you can compare your first and latest takes here.')+'</p>';return}
  const f=B[0],l=B[B.length-1],d=daysAgo(f.date)-daysAgo(l.date),gap=d>=14?Math.round(d/7)+' weeks apart':d+(d===1?' day apart':' days apart');
  const row=(r,t)=>`<li><button class="pb${playing===r.id?' on':''}" data-p="${r.id}" aria-label="Play ${t.toLowerCase()} benchmark">${playing===r.id?IC.pause:IC.play}</button><div>${t}<small>${fdate(r.date)} · ${fmt(r.dur)}</small></div></li>`;
@@ -1159,10 +1187,11 @@ function renderRecs(){renderCmp();$('#prc').textContent=recs.length?recs.length+
 $('#precs').addEventListener('click',async e=>{const p=e.target.closest('[data-p]'),d=e.target.closest('[data-d]');
  if(p){const r=recs.find(x=>x.id===+p.dataset.p);if(r)playRec(r,p)}
  if(d&&await ask('Delete this recording?','It will be removed from this device.','Delete','Cancel')){const id=+d.dataset.d;if(playing===id){player.pause();playing=null;pbtn=null}await rdb.del(id);recs=recs.filter(x=>x.id!==id);renderRecs()}});
-$('#plevel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=b.dataset.l;save();renderProg()});
-$('#ptheme').addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;S.theme=b.dataset.theme;save();applyTheme();renderProg()});
-$('#pcalm').addEventListener('click',()=>{S.calm=!isCalm();if(!S.calm&&mq.matches)S.calm=false;save();applyCalm();renderProg()});
-$('#preset').addEventListener('click',async()=>{if(await ask('Reset all progress?','Your streak, routine history and training time will be cleared. Recordings stay until you delete them.','Reset progress','Cancel')){S.days={};save();renderProg()}});
+$('#hset').addEventListener('click',()=>show('set'));$('#setback').addEventListener('click',()=>show('home'));
+$('#plevel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=b.dataset.l;save();renderSet()});
+$('#ptheme').addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;S.theme=b.dataset.theme;save();applyTheme();renderSet()});
+$('#pcalm').addEventListener('click',()=>{S.calm=!isCalm();if(!S.calm&&mq.matches)S.calm=false;save();applyCalm();renderSet()});
+$('#preset').addEventListener('click',async()=>{if(await ask('Reset all progress?','Your streak, routine history and training time will be cleared. Recordings stay until you delete them.','Reset progress','Cancel')){S.days={};save();refresh()}});
 
 /* ---------- install ---------- */
 let framed=true;try{framed=window.top!==window}catch(e){}
@@ -1217,7 +1246,7 @@ $('#t-home').addEventListener('click',()=>show('home'));
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
 applyLen();applyCalm();applyTheme();
-if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#hdate','#hstreak','#htitle','#hlen','#hmeta','#hdone','#start','#hweek','#hsunnote','#tabs'];
+if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#hdate','#hstreak','#hset','#htitle','#hlen','#hmeta','#hdone','#start','#hweek','#hsunnote','#tabs'];
   renderHome();
   /* the UI settles in slowly: long, soft fades in an overlapping wave */
   const els=ui.map(q=>$(q)).filter((e,k)=>e&&!(ui[k]==='#hdone'&&e.hidden)),F=[];let at=3.3;
