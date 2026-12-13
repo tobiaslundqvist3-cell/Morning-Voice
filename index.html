@@ -505,7 +505,7 @@ const STEPS=[
   tips:['Begin a slow, natural yawn','Let the jaw drop and the throat open','Release a soft, easy sigh','Let the sound fall away on its own']},
  {name:'Slow speaking',purpose:'A calm, clear, grounded delivery.',dur:120,tgt:[60,120,150],mode:'speak',why:'Slowing down gives your breath time to support each phrase and lets your words land. Pace and clarity are what listeners hear as calm and confidence.',how:'Read the passage aloud, a little slower than usual.',
   tips:['A little slower than feels normal','Jaw relaxed, shoulders down','Your natural pitch — no pushing','Pause at every full stop','Let each sentence land']},
- {name:'Breath work',purpose:'An energizing finish to start strong.',dur:83.92,mode:'final',why:'Slow nose breaths with a candle-style blow settle you and lengthen the exhale. Short, sharp sniffs and a strong breath out then wake up the breathing muscles and lift your energy. A full breath and a comfortable hold finish the routine alert and ready to speak. If you ever feel light-headed, stop and breathe normally.',how:'Three slow breaths: in through the nose, hold, then blow out through the mouth like a candle. Rest, then 30 seconds of two quick sniffs in and one strong breath out. Finish with a big breath and hold — tap the sun when you let go.',
+ {name:'Breath work',purpose:'An energizing finish to start strong.',dur:84.52,mode:'final',why:'Slow nose breaths with a candle-style blow settle you and lengthen the exhale. Short, sharp sniffs and a strong breath out then wake up the breathing muscles and lift your energy. A full breath and a comfortable hold finish the routine alert and ready to speak. If you ever feel light-headed, stop and breathe normally.',how:'Three slow breaths: in through the nose, hold, then blow out through the mouth like a candle. Rest, then 30 seconds of two quick sniffs in and one strong breath out. Finish with a big breath and hold — tap the sun when you let go.',
   tips:['In through the nose','Hold it — shoulders soft','Out through the mouth, like blowing out a candle','Rest · breathe normally','Two sharp sniffs in, one strong breath out','Fill up completely — belly, then chest','Hold while it’s comfortable · tap the sun','Let it all go. You’re ready.']}
 ];
 const PASSAGES=[
@@ -610,7 +610,7 @@ function encourage(){const s=stats();
  return base}
 
 const lenIdx=()=>Math.max(0,LENS.findIndex(x=>x[0]===S.len));
-function applyLen(){const L=lenIdx();for(const st of STEPS)st.dur=st.mode==='final'?83.92:st.cyc?st.cyc*st.n[L]:st.tgt[L]}
+function applyLen(){const L=lenIdx();for(const st of STEPS)st.dur=st.mode==='final'?84.52:st.cyc?st.cyc*st.n[L]:st.tgt[L]}
 function finMarks(){return{A:36,R:44,B:74,H:78}}
 const totalMin=()=>Math.round(STEPS.reduce((a,st)=>a+st.dur,0)/60);
 
@@ -689,7 +689,7 @@ function phaseOf(m,t){let p;
  switch(m){
  case'breath':p=t%10;return p<4?{c:'Inhale',n:4-p,s:ease(p/4),k:'in',f:p/4}:{c:'Exhale',n:10-p,s:1-ease((p-4)/6),k:'out',f:(p-4)/6};
  case'final':{const M=finMarks();
-  if(t>=M.H){if(!sess||!sess.rel)return{c:'Hold',n:(sess?sess.hold:0)+.01,s:1,k:'holdx',f:0,ti:6};const q=t-M.H;return{c:'Let it go',n:null,s:1,k:'out',f:q/5.92,ti:7,rq:q}}
+  if(t>=M.H){if(!sess||!sess.rel)return{c:'Hold',n:(sess?sess.hold:0)+.01,s:1,k:'holdx',f:0,ti:6};const q=t-M.H;return{c:'Let it go',n:null,s:1,k:'out',f:q/6.52,ti:7,rq:q}}
   if(t>=M.B){const q=t-M.B;return{c:'Big breath in',n:4-q,s:ease(q/4),k:'in',f:q/4,ti:5}}
   if(t>=M.R){const r=t-M.R,q=r%2.5,n=M.B-t,f=r/30;
    if(q<.5)return{c:'In',n,s:.55*ease(q/.4),k:'sniff',f,ti:4,pq:q};if(q<1)return{c:'In, in',n,s:.55+.45*ease(Math.min(1,(q-.5)/.4)),k:'sniff2',f,ti:4,pq:q};
@@ -727,14 +727,15 @@ function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.
   if(st.mode==='hum'){const E=humEnergy(ph,t);sc=.74+.16*s;gl=Math.min(1,.2+.4*s+.55*E);humDraw(calm?.84:sc,E,calm)}
   else if(st.mode==='yawn'){sc=.6+.42*s;gl=.12+.6*s}
   else if(st.mode==='final'){sc=.58+.42*s;gl=.15+.85*s;if(ph.k==='hold')gl=1-.08*Math.sin((t%12-4)/4*Math.PI);if(ph.k==='holdx'){gl=1-.1*Math.sin(sess.hold*2.2);if(!calm)sc*=1+.012*Math.sin(sess.hold*2.2)}
-   if(sess.relT!=null&&!calm){const r=sess.relT,im=Math.min(1,r/2.4);sc*=(1+.06*Math.exp(-3.2*r)*Math.sin(r*17))*(1-.8*Math.pow(im,1.7));gl=Math.min(1,gl+.4*Math.exp(-2*r)+.5*im);
+   if(sess.relT!=null&&!calm){const r=sess.relT,im=Math.min(1,Math.max(0,(r-1.4)/1.6));sc*=(1+.06*Math.exp(-3.2*r)*Math.sin(r*17))*(1-.8*Math.pow(im,1.7));gl=Math.min(1,gl+.4*Math.exp(-2*r)+.5*im);
     hcv.style.filter=`brightness(${(1+.9*im*im).toFixed(3)}) saturate(${(1-.25*im*im).toFixed(3)})`;sess.isc=sc;burstTick(r,sc)}
    const E=blowEnergy(ph);if(!calm)gl*=1-.22*E*(.5+.5*Math.sin(bw.T*23)*Math.sin(bw.T*7.3));blowDraw(calm?.84:sc,E,calm,sess.relT)}
   else{sc=.58+.42*s;gl=.12+.6*s}
   orb.style.transform=`scale(${calm?.84:sc})`;halo.style.opacity=gl.toFixed(3);halo.style.transform=`scale(${calm?1:(.72+.32*s).toFixed(3)})`}
  rings.forEach((r_,i)=>{const r=r_;let rad=38,op=0;r_.removeAttribute('stroke-width');
-  if(!calm&&st.mode==='final'&&sess.relT!=null){const r=sess.relT,d=i*.2,pr=Math.min(1,Math.max(0,(r-d)/(2.4-d))),e=pr*pr*(3-2*pr),tg=38*(sess.isc||1);
-   if(r<2.4){rad=(66+i*9)+(tg-(66+i*9))*e;op=.85*Math.min(1,pr*3.5)*(.55+.45*pr);r_.setAttribute('stroke-width',(.5+1.1*pr).toFixed(2))}else{op=0}}
+  if(!calm&&st.mode==='final'&&sess.relT!=null){const r=sess.relT,tg=38*(sess.isc||1),far=64;
+   if(i===0&&r<3){const o=Math.min(1,r/1.2),eo=1-Math.pow(1-o,3),n=Math.min(1,Math.max(0,(r-1.4)/1.6)),en=n*n*(3-2*n),out=38+(far-38)*eo;
+    rad=r<1.4?out:far+(tg-far)*en;op=.8*Math.min(1,r/.25)*(1-.15*Math.sin(Math.PI*Math.min(1,r/1.4)));r_.setAttribute('stroke-width',(.55+.85*en).toFixed(2))}else{op=0}}
   else if(!calm&&st.mode==='yawn'&&ph.k==='out'&&i===0){rad=38*(1.02-.1*ph.g)+ph.g*12;op=(1-ph.g)*Math.min(1,ph.g/.18)*.5}
   r.setAttribute('r',rad.toFixed(2));r.setAttribute('opacity',op.toFixed(3))});
  if(st.mode==='slide'){const u=ph.u||0,[x,y]=infPt(u);
@@ -916,9 +917,9 @@ const bctx=bur.getContext('2d');let bnoise=null;
 function burstNoise(){const n=document.createElement('canvas');n.width=n.height=192;const x=n.getContext('2d'),im=x.createImageData(192,192),d=im.data;
  for(let i=0;i<d.length;i+=4){const w=Math.random()<.5?255:0;d[i]=d[i+1]=d[i+2]=w;d[i+3]=Math.random()*7}x.putImageData(im,0,0);return bctx.createPattern(n,'repeat')}
 const BST=[[0,'255,252,248',1],[.34,'255,251,246',1],[.44,'255,250,243',.985],[.52,'255,248,239',.93],[.6,'255,246,235',.8],[.68,'255,244,232',.6],[.76,'255,243,230',.38],[.84,'255,243,230',.19],[.92,'255,243,230',.06],[1,'255,243,230',0]];
-function burstTick(r,sc){if(r<2.4){if(bur.classList.contains('on')&&!bur.classList.contains('fade'))bur.classList.remove('on');return}
+function burstTick(r,sc){if(r<3){if(bur.classList.contains('on')&&!bur.classList.contains('fade'))bur.classList.remove('on');return}
  const b=$('#stage').getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,W=innerWidth,H=innerHeight,far=Math.max(Math.hypot(x,y),Math.hypot(W-x,y),Math.hypot(x,H-y),Math.hypot(W-x,H-y)),
-  R1=far/.42,R0=Math.max(4,b.width*.38*sc*3.2),q=Math.min(1,(r-2.4)/3.12),e=.5-.5*Math.cos(Math.PI*q),Rr=Math.exp(Math.log(R0)+(Math.log(R1)-Math.log(R0))*e),D=Math.min(2,devicePixelRatio||1);
+  R1=far/.42,R0=Math.max(4,b.width*.38*sc*3.2),q=Math.min(1,(r-3)/3.12),e=.5-.5*Math.cos(Math.PI*q),Rr=Math.exp(Math.log(R0)+(Math.log(R1)-Math.log(R0))*e),D=Math.min(2,devicePixelRatio||1);
  if(!sess.bst){sess.bst=1;try{navigator.vibrate?.(14)}catch(_){}}
  const cw=Math.round(W*D),ch=Math.round(H*D);if(bur.width!==cw||bur.height!==ch){bur.width=cw;bur.height=ch}
  const c=bctx;c.setTransform(D,0,0,D,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);
