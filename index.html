@@ -29,7 +29,7 @@
 --amber:light-dark(#b5772c,#dba35b);
 --glow:light-dark(rgba(226,98,14,.48),rgba(230,100,16,.42));
 --btn:light-dark(#1f2224,#eeece7);--btnink:light-dark(#f5f3ee,#141517);
---o1:#ec7d0c;--o2:#d9610a;--o3:#bf3f08;--o4:#a52206;--o5:#8c0b02;
+--o1:#ef861a;--o2:#e7721a;--o3:#dc6218;--o4:#cf5316;--o5:#c04614;
 --oshadow:light-dark(rgba(150,30,5,.42),rgba(200,60,10,.3));
 --ease:cubic-bezier(.4,0,.2,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -109,7 +109,7 @@ h1,h2,h3,p{margin:0}
 .sun .orb{transition:opacity 0s}
 .sun.live .orb{opacity:0;transition:opacity 0s .2s}
 .sun.dim #scv{filter:brightness(.9) saturate(.82)}
-.sun.dawn{transform:translateY(9%) scale(.84);filter:saturate(.72) brightness(.9)}
+.sun.dawn{transform:translateY(9%) scale(.84);filter:saturate(.9) brightness(.97)}
 .sun.dim .orb{filter:brightness(.9) saturate(.82)}
 .sun.lv1 .halo,.sun.lv2 .halo,.sun.lv3 .halo{inset:-26%}
 .corona{position:absolute;inset:-32%;border-radius:50%;background:radial-gradient(circle,transparent 40%,rgba(240,128,36,.2) 46%,rgba(240,128,36,.06) 58%,transparent 70%);opacity:0;transition:opacity 1.6s}
@@ -872,6 +872,8 @@ function humEnergy(ph,t){const dt=fdt||1/60,hum=ph.k==='hum',run=sess.run&&sess.
  hs.E+=(L-hs.E)*Math.min(1,dt/(L>hs.E?.12:.7));hcv.dataset.e=hs.E.toFixed(3);return hs.E}
 function hEdge(a){let r=1;for(let m=0;m<HM.length;m++)r+=hs.A[m]*Math.sin(HM[m][0]*a+hs.ph[m]);
  for(const p of hs.pk){let d=a-p.c;d=Math.atan2(Math.sin(d),Math.cos(d));if(d*d>.9)continue;r+=p.a*p.w*Math.exp(-d*d/.12)*Math.cos(13*d)}return r}
+/* the sun's body colours: one smooth, even palette shared by every sun (matches --o1..--o5) */
+const SUNG=[['#ef861a',0],['#e7721a',.28],['#dc6218',.55],['#cf5316',.8],['#c04614',1]];
 function edgeFade(c,S){c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';const g=c.createRadialGradient(S/2,S/2,S*.34,S/2,S/2,S*.5);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.55,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,S,S);c.globalCompositeOperation='source-over'}
 function hPath(c,cx,cy,R,k){const fn=k===1||k===true?hEdge:k||null;c.beginPath();for(let j=0;j<=180;j++){const a=j/180*Math.PI*2,r=R*(fn?fn(a):1);j?c.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):c.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}c.closePath()}
 function humDraw(sc,E,calm){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr,S=hW*D,cx=S/2,cy=S/2,W=S/1.4,R=W*.38*sc*(1+.03*E);
@@ -891,7 +893,7 @@ function humDraw(sc,E,calm){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr,S=hW*
  // body, drawn on its own layer and given the same soft, faded edge as the sun everywhere else; the fade follows the rippling outline
  if(hL.width!==S){hL.width=hL.height=S}const L=hLx;L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';L.clearRect(0,0,S,S);
  hPath(L,cx,cy,R,live);const g=L.createLinearGradient(0,cy-R*1.05,0,cy+R*1.05);
- [['#ec7d0c',0],['#d9610a',.28],['#bf3f08',.55],['#a52206',.8],['#8c0b02',1]].forEach(([k,o])=>g.addColorStop(o,k));
+ SUNG.forEach(([k,o])=>g.addColorStop(o,k));
  L.fillStyle=g;L.fill();L.shadowBlur=0;L.shadowColor='transparent';
  L.save();L.clip();
  const hl=L.createRadialGradient(cx-.28*R,cy-.52*R,0,cx-.28*R,cy-.52*R,R*.9);hl.addColorStop(0,'rgba(255,178,90,.5)');hl.addColorStop(1,'rgba(255,150,60,0)');L.fillStyle=hl;L.fillRect(0,0,S,S);
@@ -941,7 +943,7 @@ function blowDraw(sc,E,calm,relT){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr
  // the sun: drawn on its own layer and given the same soft, faded edge as everywhere else; the fade follows the blown outline
  if(hL.width!==S){hL.width=hL.height=S}const L=hLx,fe=live?bEdge:null;L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';L.clearRect(0,0,S,S);
  hPath(L,cx,cy,R,fe);const g=L.createLinearGradient(0,cy-R*1.05,0,cy+R*1.05);
- [['#ec7d0c',0],['#d9610a',.28],['#bf3f08',.55],['#a52206',.8],['#8c0b02',1]].forEach(([k,o])=>g.addColorStop(o,k));
+ SUNG.forEach(([k,o])=>g.addColorStop(o,k));
  L.fillStyle=g;L.fill();
  L.save();L.clip();
  const hl=L.createRadialGradient(cx-.28*R,cy-.52*R,0,cx-.28*R,cy-.52*R,R*.9);hl.addColorStop(0,'rgba(255,178,90,.5)');hl.addColorStop(1,'rgba(255,150,60,0)');L.fillStyle=hl;L.fillRect(0,0,S,S);
@@ -999,7 +1001,7 @@ function lvRender(L){const S=scv.width;if(!S)return;const g=lvGeo(),n=lv.NR,h=lv
  const edge=a=>{let ai=(a/TAU)*n%n;if(ai<0)ai+=n;const i0=ai|0,fr=ai-i0;let d=a-phi;d=Math.atan2(Math.sin(d),Math.cos(d));return 1+h[i0%n]*(1-fr)+h[(i0+1)%n]*fr+A*(.58*Math.exp(-Math.abs(d)/wd)+.42*Math.exp(-Math.abs(d)/(wd*2.7)))};
  const path=(c,k,off,sh)=>{c.beginPath();const N=360;for(let j=0;j<=N;j++){const a=phi+j/N*TAU,r=R*(edge(a)-off)*k;const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);j?c.lineTo(x,y):c.moveTo(x,y)}c.closePath()};
  if(lL.width!==S){lL.width=lL.height=S}const c=lLx;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,S,S);
- path(c,1,0);const gr=c.createLinearGradient(0,cy-R,0,cy+R);[['#ec7d0c',0],['#d9610a',.28],['#bf3f08',.55],['#a52206',.8],['#8c0b02',1]].forEach(([k,o])=>gr.addColorStop(o,k));c.fillStyle=gr;c.fill();
+ path(c,1,0);const gr=c.createLinearGradient(0,cy-R,0,cy+R);SUNG.forEach(([k,o])=>gr.addColorStop(o,k));c.fillStyle=gr;c.fill();
  c.save();c.clip();
  const hl=c.createRadialGradient(cx-.28*R,cy-.52*R,0,cx-.28*R,cy-.52*R,R*.83);hl.addColorStop(0,'rgba(255,178,90,.5)');hl.addColorStop(1,'rgba(255,150,60,0)');c.fillStyle=hl;c.fillRect(0,0,S,S);
  const rm=c.createRadialGradient(cx,cy,R*.56,cx,cy,R*1.7);rm.addColorStop(0,'rgba(232,104,16,0)');rm.addColorStop(.26,'rgba(236,112,18,.6)');rm.addColorStop(.35,'rgba(240,120,24,.82)');rm.addColorStop(.47,'rgba(238,116,22,.7)');rm.addColorStop(1,'rgba(232,108,18,.55)');c.fillStyle=rm;c.fillRect(0,0,S,S);
