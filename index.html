@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f6efe4,#121315);
@@ -35,7 +35,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,label:focus-within,a:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:12px}
 h1,h2,h3,p{margin:0}
@@ -239,6 +239,23 @@ body.home #sky{opacity:1}
 .play:active{transform:scale(.96)}
 .play svg{width:26px;height:26px}
 .paused .stage .orb{filter:saturate(.55) brightness(.92)}
+/* exercise screen, minimal: thin progress, no step count, quiet title, time only when paused, light controls */
+.stepn{display:none}
+.segs{gap:4px}.segs b{height:2px}
+.stitle{padding-top:18px}
+.stitle h2{font-size:clamp(19px,5.2vw,22px);font-weight:600;letter-spacing:0}
+.sname svg{width:16px;height:16px;opacity:.6}
+.stitle p{display:none}
+.sbody:has(#speak:not([hidden])) .stitle p{display:block;font-size:14px}
+.cue{font-weight:600;letter-spacing:-.01em}.cue b{font-weight:600}
+.cue span{font-size:16px;opacity:.7}
+.tip{font-size:15px;opacity:.85}
+.time{visibility:hidden;font-size:14px;margin-bottom:8px}
+.paused .time{visibility:visible}
+.ctrls .icon{width:48px;height:48px;opacity:.55}
+.ctrls .icon svg{width:20px;height:20px}
+.play{width:60px;height:60px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.play svg{width:20px;height:20px}
 .trans{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px 34px;gap:12px;opacity:0;pointer-events:none;transition:opacity 1.4s var(--ease);z-index:3}
 .trans.on{opacity:1;pointer-events:auto;cursor:pointer}
 .trans small{font-size:14px;color:var(--mute);font-weight:600}
