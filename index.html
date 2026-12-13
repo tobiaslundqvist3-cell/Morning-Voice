@@ -618,12 +618,45 @@ const totalMin=()=>Math.round(STEPS.reduce((a,st)=>a+st.dur,0)/60);
 /* ---------- audio cues ---------- */
 let ac=null;
 function actx(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
-function tone(f,dur=1.4,vol=.045,delay=0){if(!S.sound)return;const c=actx();if(!c)return;
- const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
- o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.05)}
-function cueSound(k){({in:()=>tone(392,1.6,.04),out:()=>tone(294,1.8,.04),hold:()=>tone(523,.9,.022),blow:()=>tone(294,1.4,.04),holdx:()=>tone(523,.9,.022),sniff:()=>tone(659,.16,.03),sniff2:()=>tone(784,.16,.03),push:()=>tone(330,.4,.045),hum:()=>tone(784,.5,.018),down:()=>tone(784,.5,.018),up:()=>tone(784,.4,.014)}[k]||(()=>{}))()}
-function chime(){tone(523,2.2,.04);tone(659,2.4,.035,.18)}
+/* Sound: deep, warm singing-bowl tones with a soft room around them */
+let sfx=null,nbuf=null;
+function bus(){const c=actx();if(!c)return null;if(sfx&&sfx.c===c)return sfx;
+ const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;comp.attack.value=.01;comp.release.value=.3;
+ const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.Q.value=.5;
+ const dry=c.createGain();dry.gain.value=.85;const wet=c.createGain();wet.gain.value=.38;const cv=c.createConvolver();
+ const n=Math.round(c.sampleRate*3.2),ir=c.createBuffer(2,n,c.sampleRate);
+ for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lpv=0;for(let i=0;i<n;i++){const t=i/n;lpv+=((Math.random()*2-1)-lpv)*.35;d[i]=lpv*Math.pow(1-t,3)*(i<c.sampleRate*.012?i/(c.sampleRate*.012):1)}}
+ cv.buffer=ir;const mg=c.createGain();mg.gain.value=2.2;mg.connect(lp);lp.connect(dry).connect(comp);lp.connect(cv).connect(wet).connect(comp);comp.connect(c.destination);sfx={c,in:mg};return sfx}
+function gEnv(g,t,a,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),t+a);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+// singing bowl: soft strike, slow beating partials, long calm decay
+function bowl(f,dur=3.5,vol=.05,delay=0){if(!S.sound)return;const b=bus();if(!b)return;const c=b.c,t=c.currentTime+delay;
+ [[1,1,1],[2,.2,.7],[2.76,.3,.55],[5.4,.06,.35],[8.9,.015,.22]].forEach(([r,a,dl])=>{[1,1.0028].forEach((dt,k)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f*r*dt;
+  gEnv(g,t,.05+.03*r/9,vol*a*(k?.55:1),dur*dl);o.connect(g).connect(b.in);o.start(t);o.stop(t+dur*dl+.1)})})}
+const tone=bowl;
+// a breath-like swell that glides between two low notes
+function swell(f1,f2,dur,vol=.04,delay=0){if(!S.sound)return;const b=bus();if(!b)return;const c=b.c,t=c.currentTime+delay,g=c.createGain(),lp=c.createBiquadFilter();
+ lp.type='lowpass';lp.Q.value=.7;lp.frequency.setValueAtTime(260,t);lp.frequency.exponentialRampToValueAtTime(900,t+dur*.5);lp.frequency.exponentialRampToValueAtTime(300,t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.42);g.gain.exponentialRampToValueAtTime(.0001,t+dur);lp.connect(g).connect(b.in);
+ [[1,'triangle',1],[1.004,'triangle',.8],[.5,'sine',.9],[1.5,'sine',.25]].forEach(([r,ty,a])=>{const o=c.createOscillator(),og=c.createGain();o.type=ty;og.gain.value=a;
+  o.frequency.setValueAtTime(f1*r,t);o.frequency.exponentialRampToValueAtTime(f2*r,t+dur*.8);o.connect(og).connect(lp);o.start(t);o.stop(t+dur+.05)})}
+// soft air: filtered noise that sweeps like a breath
+function air(dur,vol,f1,f2,delay=0){if(!S.sound)return;const b=bus();if(!b)return;const c=b.c,t=c.currentTime+delay;
+ if(!nbuf||nbuf.sampleRate!==c.sampleRate){nbuf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const src=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();src.buffer=nbuf;src.loop=true;bp.type='bandpass';bp.Q.value=.9;
+ bp.frequency.setValueAtTime(f1,t);bp.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.18,dur*.2));g.gain.setValueAtTime(vol,t+dur*.45);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ src.connect(bp).connect(g).connect(b.in);src.start(t);src.stop(t+dur+.05)}
+// a soft, low, padded drum tap
+function thump(f,vol=.08,delay=0){if(!S.sound)return;const b=bus();if(!b)return;const c=b.c,t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain(),o2=c.createOscillator(),g2=c.createGain();
+ o.type='sine';o.frequency.setValueAtTime(f*1.7,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);gEnv(g,t,.006,vol,.42);o.connect(g).connect(b.in);o.start(t);o.stop(t+.5);
+ o2.type='triangle';o2.frequency.setValueAtTime(f*2.02,t);gEnv(g2,t,.006,vol*.28,.2);o2.connect(g2).connect(b.in);o2.start(t);o2.stop(t+.3)}
+const A2=110,B2=123.47,D3=146.83,E3=164.81,G2=98,E2=82.41;
+function cueSound(k){({
+ in:()=>swell(A2,E3,2.6,.045),out:()=>swell(E3,G2,3,.045),hold:()=>bowl(D3*2,2.6,.016),holdx:()=>{bowl(A2,5,.05);bowl(E3,4.5,.02,.08)},
+ hum:()=>bowl(A2,3,.035),down:()=>bowl(D3,2,.026),up:()=>bowl(E3,1.8,.022),
+ blow:()=>{air(3.2,.05,520,240);bowl(G2,3,.028)},sniff:()=>{thump(A2,.11);air(.22,.03,1500,2200)},sniff2:()=>{thump(B2,.11);air(.22,.03,1600,2400)},push:()=>{thump(E2,.15);air(.7,.055,900,300)}
+}[k]||(()=>{}))()}
+function chime(){bowl(A2,4.5,.05);bowl(E3,4.2,.03,.14)}
+function finale(){bowl(E2,7,.07);bowl(B2,6,.045,.06);bowl(E3,6,.035,.12);bowl(E3*2,5,.015,.2);swell(E2,B2,2.8,.035)}
 
 /* ---------- views ---------- */
 let view='';
@@ -923,7 +956,7 @@ const bur=$('#burst');
 function burstTick(r,sc){if(r<2.4){if(bur.classList.contains('on')&&!bur.classList.contains('fade'))bur.classList.remove('on');sess.bst=0;return}
  const b=$('#stage').getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,r0=b.width*.38*sc*1.25,far=Math.max(Math.hypot(x,y),Math.hypot(innerWidth-x,y),Math.hypot(x,innerHeight-y),Math.hypot(innerWidth-x,innerHeight-y))/.8,
   q=Math.min(1,(r-2.4)/.9),e=1-Math.pow(1-q,3);
- if(!sess.bst){sess.bst=1;chime();try{navigator.vibrate?.([18,40,12])}catch(_){}}
+ if(!sess.bst){sess.bst=1;finale();try{navigator.vibrate?.([18,40,12])}catch(_){}}
  bur.style.setProperty('--x',x.toFixed(1)+'px');bur.style.setProperty('--y',y.toFixed(1)+'px');bur.style.setProperty('--r',(r0+(far-r0)*e).toFixed(1)+'px');bur.classList.remove('fade');bur.classList.add('on')}
 function burstOut(){if(!bur.classList.contains('on'))return false;bur.classList.add('fade');setTimeout(()=>{if(bur.classList.contains('fade'))bur.classList.remove('on','fade')},1300);return true}
 function releaseHold(){if(!sess||sess.rel)return;sess.rel=true;sess.relT=0;sess.held=sess.hold;try{navigator.vibrate?.(30)}catch(e){}}
@@ -1029,8 +1062,8 @@ function renderDone(okSteps,late){const s=stats();
   return`<circle class="trk" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L}"/>`+(okSteps.includes(i)?`<circle class="seg" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L};--d:${(.35+i*.42+(late?.9:0)).toFixed(2)}s"/>`:'')}).join('');
  r.classList.remove('on');c.classList.remove('on');void r.getBoundingClientRect();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{r.classList.add('on');c.classList.add('on')}));
- const sc=[392,440,494,523,587,659];okSteps.forEach(i=>tone(sc[i],.9,.022,.45+i*.42));
- tone(392,3,.03,3);tone(523,3,.026,3.15);tone(659,3.2,.022,3.3)}
+ const sc=[A2,B2,D3,E3,G2*2,A2*2],o=late?.9:0;okSteps.forEach(i=>bowl(sc[i],2.6,.03,o+.45+i*.42));
+ bowl(A2,6,.05,o+3);bowl(E3,5.5,.032,o+3.12);bowl(A2*2,5,.02,o+3.24)}
 function renderFeel(){const f=S.days[today()]?.feel||0;
  $('#dfeel').innerHTML=FEELS.map((t,i)=>`<button class="chip" role="radio" data-f="${i+1}" aria-checked="${f===i+1}">${t}</button>`).join('');
  $('#dfeell').textContent=f?'Noted. Watch the trend in Progress.':'How does your voice feel?'}
@@ -1076,7 +1109,7 @@ $('#precs').addEventListener('click',async e=>{const p=e.target.closest('[data-p
  if(p){const r=recs.find(x=>x.id===+p.dataset.p);if(r)playRec(r,p)}
  if(d&&await ask('Delete this recording?','It will be removed from this device.','Delete','Cancel')){const id=+d.dataset.d;if(playing===id){player.pause();playing=null;pbtn=null}await rdb.del(id);recs=recs.filter(x=>x.id!==id);renderRecs()}});
 $('#plevel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=b.dataset.l;save();renderProg()});
-$('#psound').addEventListener('click',()=>{S.sound=!S.sound;save();renderProg();if(S.sound)tone(523,1,.04)});
+$('#psound').addEventListener('click',()=>{S.sound=!S.sound;save();renderProg();if(S.sound)chime()});
 $('#pcalm').addEventListener('click',()=>{S.calm=!isCalm();if(!S.calm&&mq.matches)S.calm=false;save();applyCalm();renderProg()});
 $('#preset').addEventListener('click',async()=>{if(await ask('Reset all progress?','Your streak, routine history and training time will be cleared. Recordings stay until you delete them.','Reset progress','Cancel')){S.days={};save();renderProg()}});
 
