@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=(JSON.parse(localStorage.getItem('mvr.v1'))||{}).theme||'time',h=new Date().getHours();if(t==='time')t=h>=5&&h<18?'light':'dark';if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Morning Voice</title>
 <meta name="claude:search" content="A mobile-first morning voice training app with a guided ten-minute routine: diaphragmatic breathing, humming, pitch slides, yawn-sighs and slow reading practice, finished with a calm breathing session. A glowing sphere expands and contracts to guide each breath, with timers, pause and skip controls, voice recording, streaks and a simple progress view. Similar to a meditation or breathing app, applied to vocal warm-ups and speaking practice.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6efe4">
@@ -468,6 +469,8 @@ body.home #sky{opacity:1}
     <div class="row" id="pinst" hidden><div>Install as an app<small id="pinsts"></small></div><button class="pill" id="pinstb" hidden>Install</button></div>
     <div class="row" style="border-bottom:0"><div>Morning reminder<small id="prems"></small></div></div>
     <div class="remrow" id="premr"><input type="time" id="premt" value="07:00" aria-label="Reminder time"><button class="btn ghost" id="premb">Add to calendar</button></div>
+    <div class="row" style="display:block">Appearance<small id="pthemes"></small>
+      <div class="seg" id="ptheme" role="group" aria-label="Appearance"></div></div>
     <div class="row"><div>Reduce motion<small>Calmer, still visuals</small></div><button class="sw" role="switch" id="pcalm" aria-label="Reduce motion"></button></div>
     <button class="danger" id="preset">Reset all progress</button>
     <p class="note">Train gently. If your throat feels tight, sore or hoarse, stop and rest. Persistent voice problems deserve a visit to a voice professional.</p>
@@ -543,7 +546,7 @@ const LEVELS=[['high','Relatively high','Lighter, brighter voice'],['avg','Avera
 const KEY='mvr.v1';
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>dkey(new Date());
-let S={v:1,level:null,onboarded:false,sound:true,calm:false,len:'std',days:{}};
+let S={v:1,level:null,onboarded:false,sound:true,calm:false,len:'std',theme:'time',days:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)S=Object.assign(S,r)}catch(e){}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function save(){saveLocal();sync.push()}
@@ -598,6 +601,13 @@ const fmtDur=s=>s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+'h '+Math.roun
 const mq=matchMedia('(prefers-reduced-motion: reduce)');
 const isCalm=()=>S.calm||mq.matches;
 function applyCalm(){document.documentElement.classList.toggle('calm',isCalm())}
+const THEMES=[['time','Auto'],['system','Phone'],['light','Light'],['dark','Dark']];
+const isDayTime=()=>{const h=new Date().getHours();return h>=5&&h<18};
+function applyTheme(){const t=S.theme||'time',m=t==='time'?(isDayTime()?'light':'dark'):t==='system'?null:t,de=document.documentElement;
+ if(m){if(de.dataset.theme!==m)de.dataset.theme=m}else delete de.dataset.theme;
+ const sys=matchMedia('(prefers-color-scheme: dark)').matches,dark=m?m==='dark':sys;
+ document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.setAttribute('content',m?(dark?'#121315':'#f6efe4'):(e.media.includes('dark')?'#121315':'#f6efe4')))}
+setInterval(applyTheme,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});
 mq.addEventListener?.('change',applyCalm);
 
 function encourage(){const s=stats();
@@ -1061,6 +1071,8 @@ function renderProg(){const s=stats();
  $('#pfeeln').textContent=fk.length?'Your last '+last.length+' check-ins. Taller bars mean your voice felt more open and resonant; amber marks open or resonant days.':'After each routine, tap how your voice feels. Over a few weeks you’ll see how it is changing.';
  $('#plevel').innerHTML=LEVELS.map(([id,t])=>`<button data-l="${id}" aria-pressed="${S.level===id}">${{high:'Higher',avg:'Average',deep:'Deeper'}[id]}</button>`).join('');
  $('#pcalm').setAttribute('aria-checked',isCalm());
+ const th=S.theme||'time';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
+ $('#pthemes').textContent={time:'Light by day, dark from 6 pm to 5 am',system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
  renderInstall();renderRem();renderRecs()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
@@ -1078,6 +1090,7 @@ $('#precs').addEventListener('click',async e=>{const p=e.target.closest('[data-p
  if(p){const r=recs.find(x=>x.id===+p.dataset.p);if(r)playRec(r,p)}
  if(d&&await ask('Delete this recording?','It will be removed from this device.','Delete','Cancel')){const id=+d.dataset.d;if(playing===id){player.pause();playing=null;pbtn=null}await rdb.del(id);recs=recs.filter(x=>x.id!==id);renderRecs()}});
 $('#plevel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=b.dataset.l;save();renderProg()});
+$('#ptheme').addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;S.theme=b.dataset.theme;save();applyTheme();renderProg()});
 $('#pcalm').addEventListener('click',()=>{S.calm=!isCalm();if(!S.calm&&mq.matches)S.calm=false;save();applyCalm();renderProg()});
 $('#preset').addEventListener('click',async()=>{if(await ask('Reset all progress?','Your streak, routine history and training time will be cleared. Recordings stay until you delete them.','Reset progress','Cancel')){S.days={};save();renderProg()}});
 
@@ -1133,7 +1146,7 @@ $('#start').addEventListener('click',async()=>{
 $('#t-home').addEventListener('click',()=>show('home'));
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
-applyLen();applyCalm();
+applyLen();applyCalm();applyTheme();
 if(S.onboarded)show('home');else{show('onb');renderOnb()}
 recReady.then(()=>{if(view==='prog')renderRecs()});
 sync.init();
