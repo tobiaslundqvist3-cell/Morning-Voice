@@ -1,6 +1,6 @@
 // Offline support: the page itself is fetched network-first (so updates arrive),
 // everything else (icons, fonts) is served from cache first.
-const C = 'mv-v52';
+const C = 'mv-v53';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

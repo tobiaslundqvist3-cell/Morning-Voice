@@ -871,9 +871,11 @@ function blowDraw(sc,E,calm,relT){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr
   bw.air=bw.air.filter(p=>{for(let k=0;k<2;k++){let lx=-(p.y-cy),ly=p.x-cx,r2=lx*lx+ly*ly;if(r2<a2){const m=Math.sqrt(a2/r2);lx*=m;ly*=m;p.x=cx+ly;p.y=cy-lx;r2=a2}
     const ux=p.U*(1-a2*(lx*lx-ly*ly)/(r2*r2)),uy=-p.U*2*a2*lx*ly/(r2*r2);p.x+=uy*dt/2;p.y-=ux*dt/2}
    p.tr.push(p.x,p.y);if(p.tr.length>28)p.tr.splice(0,2);p.age+=dt;return p.y>-S*.1&&p.age<3});
-  bw.ss+=70*E*dt;while(bw.ss>=1){bw.ss--;const a=-Math.PI/2+(Math.random()+Math.random()+Math.random()-1.5)*1.1,rr=R*bEdge(a),sp=.6+.8*E;
-   bw.sp.push({x:cx+rr*Math.cos(a),y:cy+rr*Math.sin(a),vx:Math.cos(a)*R*.35+(Math.random()-.5)*R*.45,vy:Math.sin(a)*R*.3-R*(.8+.9*Math.random())*sp,age:0,life:.55+.9*Math.random(),sz:R*(.012+.02*Math.random()),sd:Math.random()*9})}
-  bw.sp=bw.sp.filter(p=>{p.vy-=R*.9*(.4+E)*dt;p.vx+=Math.sin(bw.T*7+p.sd)*R*1.3*dt;p.vx*=.985;p.x+=p.vx*dt;p.y+=p.vy*dt;return(p.age+=dt)<p.life})}
+  bw.ss+=35*E*dt;while(bw.ss>=1){bw.ss--;const a=-Math.PI/2+(Math.random()+Math.random()+Math.random()-1.5)*1.1,rr=R*bEdge(a),sp=.6+.8*E;
+   bw.sp.push({x:cx+rr*Math.cos(a),y:cy+rr*Math.sin(a),vx:Math.cos(a)*R*.35+(Math.random()-.5)*R*.45,vy:Math.sin(a)*R*.3-R*(.8+.9*Math.random())*sp,age:0,life:.55+.9*Math.random(),sz:R*(.012+.02*Math.random()),sd:Math.random()*9});
+   /* about a third linger: they slow, hover and fade out after the blow */
+   if(Math.random()<.32){const p=bw.sp[bw.sp.length-1];p.lg=1;p.life=2.4+1.6*Math.random();p.sz*=.85}}
+  bw.sp=bw.sp.filter(p=>{if(p.lg){const k=Math.pow(.18,dt);p.vx=p.vx*k+Math.sin(bw.T*1.7+p.sd)*R*.06*dt;p.vy=p.vy*k-R*.05*dt}else{p.vy-=R*.9*(.4+E)*dt;p.vx+=Math.sin(bw.T*7+p.sd)*R*1.3*dt;p.vx*=.985}p.x+=p.vx*dt;p.y+=p.vy*dt;return(p.age+=dt)<p.life})}
  else{bw.air=[];bw.sp=[]}
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,S,S);c.lineCap='round';c.lineJoin='round';
  // air streaming up and around the sun
@@ -900,7 +902,7 @@ function blowDraw(sc,E,calm,relT){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr
  L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='destination-in';L.imageSmoothingEnabled=true;L.drawImage(hM,0,0,ms,ms,0,0,S,S);L.globalCompositeOperation='source-over';
  c.drawImage(hL,0,0);
  // sparks blown off the top
- for(const p of bw.sp){const f=p.age/p.life,k=f<.4?f/.4:(f-.4)/.6,[a0,b0]=f<.4?[[255,222,150],[255,150,50]]:[[255,150,50],[196,64,12]],col=a0.map((v,i)=>Math.round(v+(b0[i]-v)*k)).join(','),al=Math.pow(1-f,1.3)*.95;
+ for(const p of bw.sp){const f=p.age/p.life,k=f<.4?f/.4:(f-.4)/.6,[a0,b0]=f<.4?[[255,222,150],[255,150,50]]:[[255,150,50],[196,64,12]],col=a0.map((v,i)=>Math.round(v+(b0[i]-v)*k)).join(','),al=p.lg?.85*(1-f*f)*(.8+.2*Math.sin(bw.T*5+p.sd)):Math.pow(1-f,1.3)*.95;
   c.beginPath();c.moveTo(p.x-p.vx*.03,p.y-p.vy*.03);c.lineTo(p.x,p.y);c.strokeStyle=`rgba(255,150,50,${(al*.22).toFixed(3)})`;c.lineWidth=p.sz*3.2;c.stroke();
   c.strokeStyle=`rgba(${col},${al.toFixed(3)})`;c.lineWidth=p.sz;c.stroke()}
  edgeFade(c,S)}
