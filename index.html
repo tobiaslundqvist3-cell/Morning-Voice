@@ -813,12 +813,15 @@ function humDraw(sc,E,calm){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr,S=hW*
  if(live){HM.forEach((m,i)=>{hs.ph[i]+=m[1]*(.5+1.6*E)*dt;const tg=m[2]*E;hs.A[i]+=(tg-hs.A[i])*Math.min(1,dt/(tg>hs.A[i]?.25:.9))});
   hs.sp+=4.2*E*dt;while(hs.sp>=1){hs.sp--;hs.pk.push({c0:Math.random()*6.283,dir:Math.random()<.5?-1:1,v:1.3+Math.random()*1.4,a:(.016+.019*Math.random())*Math.max(.35,E),age:0,c:0,w:0})}
   hs.pk=hs.pk.filter(p=>{p.age+=dt;p.c=p.c0+p.dir*p.v*p.age;p.w=Math.exp(-p.age/.8)*Math.min(1,p.age/.15);return p.age<2.4});
-  hs.es+=1.5*E*E*dt;while(hs.es>=1){hs.es--;hs.ec.push({age:0,s:E})}
+  hs.es+=1.1*E*E*dt;while(hs.es>=1){hs.es--;hs.ec.push({age:0,s:E})}
   hs.ec=hs.ec.filter(e=>(e.age+=dt)<1.9);hs.bt+=dt*(.3+.5*E)}
  else{hs.A=hs.A.map(()=>0);hs.pk=[];hs.ec=[]}
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,S,S);
  // echoes of the outline travelling outward
- for(const e of hs.ec){const p=e.age/1.9,q=1-p;hPath(c,cx,cy,R*(1.02+.34*(1-q*q)),1);c.lineWidth=D*(1.6-p);c.strokeStyle=`rgba(226,104,20,${(.42*e.s*q*q).toFixed(3)})`;c.stroke()}
+ for(const e of hs.ec){const p=e.age/1.9,q=1-p,ei=Math.sin(Math.PI/2*Math.min(1,p/.35)),al=.15*e.s*ei*ei*q*q;if(al<.003)continue;
+  /* subtle: born inside the soft edge, eased in (no pop), faint and thin, gone before the canvas fade zone */
+  hPath(c,cx,cy,R*(.97+.24*(1-q*q)),1);c.lineWidth=D*(1.6-.6*p);c.strokeStyle=`rgba(226,104,20,${(al*.45).toFixed(3)})`;c.stroke();
+  c.lineWidth=D*(.8-.3*p);c.strokeStyle=`rgba(226,104,20,${al.toFixed(3)})`;c.stroke()}
  // body, drawn on its own layer and given the same soft, faded edge as the sun everywhere else; the fade follows the rippling outline
  if(hL.width!==S){hL.width=hL.height=S}const L=hLx;L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';L.clearRect(0,0,S,S);
  hPath(L,cx,cy,R,live);const g=L.createLinearGradient(0,cy-R*1.05,0,cy+R*1.05);
