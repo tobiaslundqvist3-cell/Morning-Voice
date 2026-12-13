@@ -98,8 +98,9 @@ h1,h2,h3,p{margin:0}
 #hsun{touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #scv{position:absolute;inset:-40%;width:180%;height:180%;pointer-events:none;opacity:0;transition:opacity .18s}
 .sun.live #scv{opacity:1}
-.sun .orb{transition:opacity .18s}
-.sun.live .orb{opacity:0}
+/* no crossfade dip: the CSS sun stays fully opaque under the canvas until the canvas is fully in, and returns instantly before the canvas fades out */
+.sun .orb{transition:opacity 0s}
+.sun.live .orb{opacity:0;transition:opacity 0s .2s}
 .sun.dim #scv{filter:brightness(.9) saturate(.82)}
 .sun.dawn{transform:translateY(9%) scale(.84);filter:saturate(.72) brightness(.9)}
 .sun.dim .orb{filter:brightness(.9) saturate(.82)}
