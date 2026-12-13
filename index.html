@@ -774,6 +774,9 @@ function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.
   r.setAttribute('r',rad.toFixed(2));r.setAttribute('opacity',op.toFixed(3))});
  if(st.mode==='slide'){const u=ph.u||0,[x,y]=infPt(u);
   sdot.setAttribute('cx',x.toFixed(2));sdot.setAttribute('cy',y.toFixed(2));sdotg.setAttribute('cx',x.toFixed(2));sdotg.setAttribute('cy',y.toFixed(2));
+  /* deeper = brighter and more saturated: amber at the top line, a vivid glowing orange at the bottom */
+  {const d=Math.min(1,Math.max(0,(y-25.3)/49.4)),e=d*d*(3-2*d),dk=isDark(),A=dk?[219,163,91]:[181,119,44],B=dk?[255,120,28]:[242,92,10],
+   m=A.map((v,i)=>Math.round(v+(B[i]-v)*e)).join(',');sdot.style.fill=`rgb(${m})`;sdotg.style.fill=`rgba(${dk?'255,120,30':'242,96,14'},${((dk?.4:.3)+.2*e).toFixed(3)})`;sdotg.setAttribute('r',(7+1.6*e).toFixed(2))}
   trail.setAttribute('d',u>.002?infD(u):'')}
  if(ph.c!==sess.lc){$('#cue').textContent=ph.c;sess.lc=ph.c}
  const n=ph.n!=null&&st.mode!=='speak'?String(Math.max(1,Math.ceil(ph.n-1e-3))):'';if($('#cnum').textContent!==n)$('#cnum').textContent=n;
