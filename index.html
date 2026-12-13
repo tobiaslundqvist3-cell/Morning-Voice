@@ -125,12 +125,12 @@ html.intro #hsun{animation:sunrise 3.22s cubic-bezier(.19,.72,.24,1) .25s both}
 html.intro #hsun .orbwrap{animation:sunwarm 3.45s cubic-bezier(.3,.6,.3,1) .25s both}
 html.intro #hsun .rglow{animation:dawnglow 4.14s cubic-bezier(.35,0,.25,1) .3s both}
 html.intro #sky{animation:skyin 2.3s cubic-bezier(.4,0,.2,1) 1.15s both}
-html.intro .iu{animation:uiin .35s cubic-bezier(.25,.6,.3,1) both;animation-delay:calc(2.2s + var(--i)*350ms)}
+html.intro .iu{animation:uiin .6s cubic-bezier(.25,.6,.3,1) both;animation-delay:calc(2.2s + var(--i)*1000ms)}
 @keyframes sunrise{0%{translate:0 58vh;scale:.72;opacity:0}14%{opacity:1}100%{translate:0 0;scale:1;opacity:1}}
 @keyframes sunwarm{0%{filter:saturate(1.35) hue-rotate(-14deg) brightness(.74)}55%{filter:saturate(1.12) hue-rotate(-5deg) brightness(.92)}100%{filter:none}}
 @keyframes dawnglow{0%{opacity:0;scale:.55}50%{opacity:.9;scale:1.05}100%{opacity:0;scale:1.2}}
 @keyframes skyin{from{opacity:0}to{opacity:1}}
-@keyframes uiin{from{opacity:0;translate:0 14px;filter:blur(6px)}to{opacity:1;translate:0 0;filter:none}}
+@keyframes uiin{from{opacity:0;translate:0 14px;filter:blur(6px);visibility:hidden}to{opacity:1;translate:0 0;filter:none;visibility:visible}}
 #sky{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s}
 body.home #sky{opacity:1}
 #sky i{position:absolute;inset:0;transition:opacity 2.8s var(--ease)}
@@ -1184,7 +1184,7 @@ $('#play').innerHTML=IC.pause;
 applyLen();applyCalm();applyTheme();
 if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#hdate','#hstreak','#htitle','#hlen','#hmeta','#hdone','#start','#hweek','#hsunnote','#tabs'];
   renderHome();let vi=0;ui.forEach(q=>{const e=$(q);if(e&&!(q==='#hdone'&&e.hidden)){e.classList.add('iu');e.style.setProperty('--i',vi++)}});de.classList.add('intro');setTimeout(()=>de.classList.add('live'),2900);
-  setTimeout(()=>{$('#v-home').style.animation='none';de.classList.remove('intro','live');ui.forEach(q=>$(q)?.classList.remove('iu'))},2200+vi*350+600)}
+  setTimeout(()=>{$('#v-home').style.animation='none';de.classList.remove('intro','live');ui.forEach(q=>$(q)?.classList.remove('iu'))},2200+vi*1000+600)}
  show('home')}else{show('onb');renderOnb()}
 recReady.then(()=>{if(view==='prog')renderRecs()});
 sync.init();
