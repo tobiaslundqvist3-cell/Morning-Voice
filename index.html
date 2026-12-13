@@ -718,7 +718,7 @@ function setupStep(){const st=STEPS[sess.i];
  const b=$('#sbody');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap');
  setPlay()}
 function setPlay(){const p=$('#play');p.innerHTML=sess&&sess.run?IC.pause:IC.play;p.setAttribute('aria-label',sess&&sess.run?'Pause':'Resume');$('#v-sess').classList.toggle('paused',!!sess&&!sess.run)}
-function goStep(i,short){hcv.style.filter='';sess.isc=1;sess.i=i;sess.t=0;sess.hold=0;sess.rel=false;sess.relT=null;sess.ph='tr';sess.trT=0;sess.trDur=short?3:5;setupStep()}
+function goStep(i,short){hcv.style.filter='';sess.isc=1;sess.i=i;sess.t=0;sess.hold=0;sess.rel=false;sess.relT=null;sess.ph='tr';sess.trT=0;sess.trDur=(short?3:5)+(STEPS[i].mode==='final'?3:0);setupStep()}
 function next(auto){stopRec();if(auto||(sess.ph==='act'&&sess.t>=.8*STEPS[sess.i].dur))sess.ok.add(sess.i);if(sess.i>=STEPS.length-1){endSession(true);return}goStep(sess.i+1,!auto)}
 function beginAct(){sess.ph='act';sess.t=0;$('#trans').classList.remove('on')}
 
