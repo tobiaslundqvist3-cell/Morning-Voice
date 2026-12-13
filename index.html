@@ -185,8 +185,8 @@ body.home #sky{opacity:1}
 .stage.slide .orb,.stage.slide .halo{opacity:0!important}
 .stage.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #hcv{position:absolute;inset:-20%;width:140%;height:140%;pointer-events:none;opacity:0;transition:opacity .8s}
-.stage.hum #hcv{opacity:1}
-.stage.hum .orb{opacity:0}
+.stage.cv #hcv{opacity:1}
+.stage.cv .orb{opacity:0}
 .micnote{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);white-space:nowrap;font-size:12.5px;letter-spacing:.01em;color:var(--mute);display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .6s}
 .micnote.on{opacity:1}
 .micnote i{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 0 var(--glow);animation:mpulse 1.8s ease-in-out infinite}
@@ -496,8 +496,8 @@ const STEPS=[
   tips:['Begin a slow, natural yawn','Let the jaw drop and the throat open','Release a soft, easy sigh','Let the sound fall away on its own']},
  {name:'Slow speaking',purpose:'A calm, clear, grounded delivery.',dur:120,tgt:[60,120,150],mode:'speak',why:'Slowing down gives your breath time to support each phrase and lets your words land. Pace and clarity are what listeners hear as calm and confidence.',how:'Read the passage aloud, a little slower than usual.',
   tips:['A little slower than feels normal','Jaw relaxed, shoulders down','Your natural pitch — no pushing','Pause at every full stop','Let each sentence land']},
- {name:'Breath work',purpose:'An energizing finish to start strong.',dur:76,cyc:14,n:[2,3,4],nb:[6,10,12],mode:'final',why:'Slow breaths settle you; then short, sharp sniffs and a strong push out wake up the breathing muscles and lift your energy. A full breath and a comfortable hold finish the routine alert, focused and ready to speak. If you ever feel light-headed, stop and breathe normally.',how:'A few slow breaths. Then two quick sniffs in through the nose and one strong push out through the mouth. Finish with a big breath and hold — tap the sun when you let go.',
-  tips:['Inhale four, hold four, exhale six','Two sharp sniffs in, one strong push out','Fill up completely — belly, then chest','Hold while it’s comfortable · tap the sun','Let it all go. You’re ready.']}
+ {name:'Breath work',purpose:'An energizing finish to start strong.',dur:83,mode:'final',why:'Slow nose breaths with a candle-style blow settle you and lengthen the exhale. Short, sharp sniffs and a strong breath out then wake up the breathing muscles and lift your energy. A full breath and a comfortable hold finish the routine alert and ready to speak. If you ever feel light-headed, stop and breathe normally.',how:'Three slow breaths: in through the nose, hold, then blow out through the mouth like a candle. Rest, then 30 seconds of two quick sniffs in and one strong breath out. Finish with a big breath and hold — tap the sun when you let go.',
+  tips:['In through the nose','Hold it — shoulders soft','Out through the mouth, like blowing out a candle','Rest · breathe normally','Two sharp sniffs in, one strong breath out','Fill up completely — belly, then chest','Hold while it’s comfortable · tap the sun','Let it all go. You’re ready.']}
 ];
 const PASSAGES=[
  'A man is measured by what he does when no one is watching. Get up when the alarm sounds. Keep the promise you made to yourself. Discipline is quiet, but it builds something strong. Today, do the hard thing first, and do it well.',
@@ -601,8 +601,8 @@ function encourage(){const s=stats();
  return base}
 
 const lenIdx=()=>Math.max(0,LENS.findIndex(x=>x[0]===S.len));
-function applyLen(){const L=lenIdx();for(const st of STEPS)st.dur=st.mode==='final'?st.cyc*st.n[L]+2.5*st.nb[L]+9:st.cyc?st.cyc*st.n[L]:st.tgt[L]}
-function finMarks(){const st=STEPS[5],L=lenIdx(),A=st.cyc*st.n[L],B=A+2.5*st.nb[L];return{A,B,H:B+4,nb:st.nb[L]}}
+function applyLen(){const L=lenIdx();for(const st of STEPS)st.dur=st.mode==='final'?83:st.cyc?st.cyc*st.n[L]:st.tgt[L]}
+function finMarks(){return{A:36,R:44,B:74,H:78}}
 const totalMin=()=>Math.round(STEPS.reduce((a,st)=>a+st.dur,0)/60);
 
 /* ---------- audio cues ---------- */
@@ -612,7 +612,7 @@ function tone(f,dur=1.4,vol=.045,delay=0){if(!S.sound)return;const c=actx();if(!
  const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
  o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.05)}
-function cueSound(k){({in:()=>tone(392,1.6,.04),out:()=>tone(294,1.8,.04),hold:()=>tone(523,.9,.022),holdx:()=>tone(523,.9,.022),sniff:()=>tone(659,.16,.03),sniff2:()=>tone(784,.16,.03),push:()=>tone(330,.4,.045),hum:()=>tone(784,.5,.018),down:()=>tone(784,.5,.018),up:()=>tone(784,.4,.014)}[k]||(()=>{}))()}
+function cueSound(k){({in:()=>tone(392,1.6,.04),out:()=>tone(294,1.8,.04),hold:()=>tone(523,.9,.022),blow:()=>tone(294,1.4,.04),holdx:()=>tone(523,.9,.022),sniff:()=>tone(659,.16,.03),sniff2:()=>tone(784,.16,.03),push:()=>tone(330,.4,.045),hum:()=>tone(784,.5,.018),down:()=>tone(784,.5,.018),up:()=>tone(784,.4,.014)}[k]||(()=>{}))()}
 function chime(){tone(523,2.2,.04);tone(659,2.4,.035,.18)}
 
 /* ---------- views ---------- */
@@ -686,12 +686,13 @@ function phaseOf(m,t){let p;
  switch(m){
  case'breath':p=t%10;return p<4?{c:'Inhale',n:4-p,s:ease(p/4),k:'in',f:p/4}:{c:'Exhale',n:10-p,s:1-ease((p-4)/6),k:'out',f:(p-4)/6};
  case'final':{const M=finMarks();
-  if(t>=M.H){if(!sess||!sess.rel)return{c:'Hold',n:(sess?sess.hold:0)+.01,s:1,k:'holdx',f:0,ti:3};const q=t-M.H;return{c:'Let it go',n:5-q,s:1-ease(Math.min(1,q/5)),k:'out',f:q/5,ti:4}}
-  if(t>=M.B){const q=t-M.B;return{c:'Big breath in',n:4-q,s:ease(q/4),k:'in',f:q/4,ti:2}}
-  if(t>=M.A){const r=t-M.A,ri=Math.floor(r/2.5),q=r-ri*2.5,n=M.nb-ri;
-   if(q<.5)return{c:'In',n,s:.55*ease(q/.4),k:'sniff',f:q/2.5,ti:1,pq:q};if(q<1)return{c:'In, in',n,s:.55+.45*ease(Math.min(1,(q-.5)/.4)),k:'sniff2',f:q/2.5,ti:1,pq:q};
-   return{c:'Out!',n,s:1-ease(Math.min(1,(q-1)/.6)),k:'push',f:q/2.5,ti:1,pq:q}}
-  p=t%14;if(p<4)return{c:'Inhale',n:4-p,s:ease(p/4),k:'in',f:p/4};if(p<8)return{c:'Hold',n:8-p,s:1,k:'hold',f:(p-4)/4};return{c:'Exhale',n:14-p,s:1-ease((p-8)/6),k:'out',f:(p-8)/6,ti:0}}
+  if(t>=M.H){if(!sess||!sess.rel)return{c:'Hold',n:(sess?sess.hold:0)+.01,s:1,k:'holdx',f:0,ti:6};const q=t-M.H;return{c:'Let it go',n:5-q,s:1-ease(Math.min(1,q/5)),k:'out',f:q/5,ti:7}}
+  if(t>=M.B){const q=t-M.B;return{c:'Big breath in',n:4-q,s:ease(q/4),k:'in',f:q/4,ti:5}}
+  if(t>=M.R){const r=t-M.R,q=r%2.5,n=M.B-t,f=r/30;
+   if(q<.5)return{c:'In',n,s:.55*ease(q/.4),k:'sniff',f,ti:4,pq:q};if(q<1)return{c:'In, in',n,s:.55+.45*ease(Math.min(1,(q-.5)/.4)),k:'sniff2',f,ti:4,pq:q};
+   return{c:'Out!',n,s:1-ease(Math.min(1,(q-1)/.6)),k:'push',f,ti:4,pq:q}}
+  if(t>=M.A)return{c:'Rest',n:M.R-t,s:.07+.06*Math.sin((t-M.A)/8*Math.PI*2-Math.PI/2)+.06,k:'rest',f:(t-M.A)/8,ti:3};
+  p=t%12;if(p<4)return{c:'Inhale',n:4-p,s:ease(p/4),k:'in',f:p/4,ti:0};if(p<8)return{c:'Hold',n:8-p,s:1,k:'hold',f:(p-4)/4,ti:1};return{c:'Blow out',n:12-p,s:1-ease((p-8)/4),k:'blow',f:(p-8)/4,ti:2,bq:p-8}}
  case'hum':p=t%11;return p<3?{c:'Breathe in',n:3-p,s:ease(p/3),k:'in',f:p/3}:{c:'Hum',n:11-p,s:1-ease((p-3)/8),k:'hum',f:(p-3)/8,h:p-3};
  case'slide':{p=t%28;const hf=p>=14?1:0,q=p%14,o={u:hf/2};if(q<2.5)return Object.assign(o,{c:'Breathe in',n:2.5-q,k:'in',f:q/2.5});const m=q-2.5,pp=infMove(m);o.u=(hf+pp)/2;if(m<4.5)return Object.assign(o,{c:'Glide down',n:4.5-m,k:'down',f:m/4.5});if(m<7.5)return Object.assign(o,{c:'Stay low',n:7.5-m,k:'low',f:(m-4.5)/3});return Object.assign(o,{c:'Climb back up',n:11.5-m,k:'up',f:(m-7.5)/4})}
  case'yawn':p=t%11;if(p<3.5)return{c:'Yawn open',n:3.5-p,s:ease(p/3.5),k:'in',f:p/3.5};if(p<8.5)return{c:'Sigh out',n:8.5-p,s:1-ease((p-3.5)/5),k:'out',f:(p-3.5)/5,g:(p-3.5)/5};return{c:'Rest',n:11-p,s:0,k:'rest',f:(p-8.5)/2.5};
@@ -702,8 +703,9 @@ function startSession(){actx();
  show('sess');setupStep();wake()}
 function setupStep(){const st=STEPS[sess.i];
  $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=(sess.i+1)+'/'+STEPS.length;
- $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('hum',st.mode==='hum');
- if(st.mode==='hum')micOn();else micOff();
+ $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('cv',st.mode==='hum'||st.mode==='final');
+ $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':'Listening · your hum moves the sun';
+ if(st.mode==='hum'||st.mode==='final')micOn();else micOff();
  $('#stage').hidden=st.mode==='speak';$('#speak').hidden=st.mode!=='speak';
  if(st.mode==='speak')setupSpeak();
  $('#trstep').textContent=sess.i===0?'Step 1 of '+STEPS.length:'Next · '+(sess.i+1)+' of '+STEPS.length;
@@ -721,13 +723,13 @@ function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.
  if(st.mode!=='slide'&&st.mode!=='speak'){const s=ph.s||0;let sc,gl;
   if(st.mode==='hum'){const E=humEnergy(ph,t);sc=.74+.16*s;gl=Math.min(1,.2+.4*s+.55*E);humDraw(calm?.84:sc,E,calm)}
   else if(st.mode==='yawn'){sc=.6+.42*s;gl=.12+.6*s}
-  else if(st.mode==='final'){sc=.58+.42*s;gl=.15+.85*s;if(ph.k==='hold')gl=1-.08*Math.sin((t%14-4)/4*Math.PI);if(ph.k==='holdx'){gl=1-.1*Math.sin(sess.hold*2.2);if(!calm)sc*=1+.012*Math.sin(sess.hold*2.2)}
-   if(sess.relT!=null&&!calm){const r=sess.relT;sc*=1+.075*Math.exp(-3.2*r)*Math.sin(r*17);gl=Math.min(1,gl+.4*Math.exp(-2*r))}}
+  else if(st.mode==='final'){sc=.58+.42*s;gl=.15+.85*s;if(ph.k==='hold')gl=1-.08*Math.sin((t%12-4)/4*Math.PI);if(ph.k==='holdx'){gl=1-.1*Math.sin(sess.hold*2.2);if(!calm)sc*=1+.012*Math.sin(sess.hold*2.2)}
+   if(sess.relT!=null&&!calm){const r=sess.relT;sc*=1+.075*Math.exp(-3.2*r)*Math.sin(r*17);gl=Math.min(1,gl+.4*Math.exp(-2*r))}
+   const E=blowEnergy(ph);if(!calm)gl*=1-.22*E*(.5+.5*Math.sin(bw.T*23)*Math.sin(bw.T*7.3));blowDraw(calm?.84:sc,E,calm,sess.relT)}
   else{sc=.58+.42*s;gl=.12+.6*s}
   orb.style.transform=`scale(${calm?.84:sc})`;halo.style.opacity=gl.toFixed(3);halo.style.transform=`scale(${calm?1:(.72+.32*s).toFixed(3)})`}
  rings.forEach((r,i)=>{let rad=38,op=0;
   if(!calm&&st.mode==='final'&&sess.relT!=null&&sess.relT<2.6){const fr=(sess.relT-i*.22)/1.6;if(fr>0&&fr<1){rad=36+fr*26;op=(1-fr)*(1-fr)*.75}}
-  else if(!calm&&st.mode==='final'&&ph.k==='push'&&i===0){const fr=(ph.pq-1)/1.3;rad=36+fr*16;op=(1-fr)*(1-fr)*.55}
   else if(!calm&&st.mode==='yawn'&&ph.k==='out'&&i===0){rad=38*(1.02-.1*ph.g)+ph.g*12;op=(1-ph.g)*Math.min(1,ph.g/.18)*.5}
   r.setAttribute('r',rad.toFixed(2));r.setAttribute('opacity',op.toFixed(3))});
  if(st.mode==='slide'){const u=ph.u||0,[x,y]=infPt(u);
@@ -756,15 +758,16 @@ async function micOn(){if(mic||framed||!navigator.mediaDevices?.getUserMedia)ret
   const a=actx();if(!a)throw 0;const src=a.createMediaStreamSource(st),an=a.createAnalyser();an.fftSize=1024;src.connect(an);
   mic={st,src,an,buf:new Float32Array(an.fftSize)};hs.fl=null;$('#micnote').classList.add('on')}catch(e){mic=null}}
 function micOff(){if(mic&&mic.st){try{mic.src.disconnect()}catch(e){}mic.st.getTracks().forEach(k=>k.stop())}mic=null;$('#micnote').classList.remove('on')}
-function humEnergy(ph,t){const dt=fdt||1/60,hum=ph.k==='hum',run=sess.run&&sess.ph==='act';let L=0;
- if(mic&&mic.an){mic.an.getFloatTimeDomainData(mic.buf);let q=0;for(const v of mic.buf)q+=v*v;const db=10*Math.log10(q/mic.buf.length+1e-10);
-  if(hs.fl==null)hs.fl=db;else if(db<hs.fl)hs.fl+=(db-hs.fl)*Math.min(1,dt*5);else hs.fl+=(db-hs.fl)*dt*(hum?.02:.4);
-  hs.fl=Math.max(-90,hs.fl);L=run?Math.max(0,Math.min(1,(db-hs.fl-8)/22)):0}
+function micLevel(active){if(!mic||!mic.an)return null;const dt=fdt||1/60;mic.an.getFloatTimeDomainData(mic.buf);let q=0;for(const v of mic.buf)q+=v*v;const db=10*Math.log10(q/mic.buf.length+1e-10);
+ if(hs.fl==null)hs.fl=db;else if(db<hs.fl)hs.fl+=(db-hs.fl)*Math.min(1,dt*5);else hs.fl+=(db-hs.fl)*dt*(active?.02:.4);
+ hs.fl=Math.max(-90,hs.fl);return Math.max(0,Math.min(1,(db-hs.fl-8)/22))}
+function humEnergy(ph,t){const dt=fdt||1/60,hum=ph.k==='hum',run=sess.run&&sess.ph==='act';let L=0;const m=micLevel(hum);
+ if(m!=null)L=run?m:0;
  else if(hum&&run){const h=ph.h||0;L=Math.min(1,h/1.2)*Math.min(1,(8-h)/1.2)*(.72+.28*Math.sin(t*1.9))}
  hs.E+=(L-hs.E)*Math.min(1,dt/(L>hs.E?.12:.7));hcv.dataset.e=hs.E.toFixed(3);return hs.E}
 function hEdge(a){let r=1;for(let m=0;m<HM.length;m++)r+=hs.A[m]*Math.sin(HM[m][0]*a+hs.ph[m]);
  for(const p of hs.pk){let d=a-p.c;d=Math.atan2(Math.sin(d),Math.cos(d));if(d*d>.9)continue;r+=p.a*p.w*Math.exp(-d*d/.12)*Math.cos(13*d)}return r}
-function hPath(c,cx,cy,R,k){c.beginPath();for(let j=0;j<=180;j++){const a=j/180*Math.PI*2,r=R*(k?hEdge(a):1);j?c.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):c.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}c.closePath()}
+function hPath(c,cx,cy,R,k){const fn=k===1||k===true?hEdge:k||null;c.beginPath();for(let j=0;j<=180;j++){const a=j/180*Math.PI*2,r=R*(fn?fn(a):1);j?c.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):c.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}c.closePath()}
 function humDraw(sc,E,calm){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr,S=hW*D,cx=S/2,cy=S/2,W=S/1.4,R=W*.38*sc*(1+.03*E);
  const live=!calm;
  if(live){HM.forEach((m,i)=>{hs.ph[i]+=m[1]*(.5+1.6*E)*dt;const tg=m[2]*E;hs.A[i]+=(tg-hs.A[i])*Math.min(1,dt/(tg>hs.A[i]?.25:.9))});
@@ -788,6 +791,52 @@ function humDraw(sc,E,calm){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr,S=hW*
    const bg=c.createRadialGradient(cx,cy,r0,cx,cy,r2);bg.addColorStop(0,'rgba(255,190,110,0)');bg.addColorStop((r1-r0)/(r2-r0),`rgba(255,196,120,${al.toFixed(3)})`);bg.addColorStop(1,'rgba(255,190,110,0)');c.fillStyle=bg;c.fillRect(0,0,S,S)}
   c.globalCompositeOperation='source-over'}
  c.restore()}
+
+/* ---------- Breath work: blowing on the sun ---------- */
+const bw={E:0,sp:[],air:[],ss:0,as:0,T:0,rt:null};
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function blowEnergy(ph){const dt=fdt||1/60,run=sess.run&&sess.ph==='act';let env=0;
+ if(ph.k==='blow'){const q=ph.bq;env=Math.min(1,q/.2)*(1-.3*q/4)*Math.min(1,(4-q)/.7)}
+ else if(ph.k==='push'){const q=ph.pq-1;env=.8*Math.min(1,q/.08)*Math.max(0,1-q/1.1)}
+ if(!run)env=0;const m=micLevel(env>0);const tg=m==null?env:env>0?Math.max(.5*env,Math.min(1,m*1.15)):0;
+ bw.E+=(tg-bw.E)*Math.min(1,dt/(tg>bw.E?.06:.35));hcv.dataset.e=bw.E.toFixed(3);return bw.E}
+function bEdge(a){const T=bw.T,E=bw.E,u=-Math.sin(a),up=Math.max(0,u),dn=Math.max(0,-u);
+ let r=1+E*(.13*up*up*up-.05*dn*dn)+E*Math.pow(up,1.4)*(.03*Math.sin(7*a+9*T)+.016*Math.sin(11*a-13*T+1)+.01*Math.sin(17*a+21*T+2))+E*.035*Math.sin(2.1*T)*Math.cos(a)*up;
+ if(bw.rt!=null){const q=bw.rt;r+=.035*Math.exp(-2.2*q)*Math.sin(6*a+1)*Math.cos(13*q)}return r}
+function blowDraw(sc,E,calm,relT){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr,S=hW*D,cx=S/2,W=S/1.4,R=W*.38*sc,cy=S/2-R*.035*E,live=!calm,dark=isDark();
+ bw.T+=dt;bw.rt=live&&relT!=null?relT:null;
+ if(live){
+  bw.as+=22*E*dt;while(bw.as>=1){bw.as--;bw.air.push({x:cx+(Math.random()*2-1)*1.35*R,y:S+4,U:R*(2.4+1.2*Math.random())*(.55+.6*E),tr:[],age:0,w:.6+.8*Math.random()})}
+  const a2=(R*1.1)**2;
+  bw.air=bw.air.filter(p=>{for(let k=0;k<2;k++){let lx=-(p.y-cy),ly=p.x-cx,r2=lx*lx+ly*ly;if(r2<a2){const m=Math.sqrt(a2/r2);lx*=m;ly*=m;p.x=cx+ly;p.y=cy-lx;r2=a2}
+    const ux=p.U*(1-a2*(lx*lx-ly*ly)/(r2*r2)),uy=-p.U*2*a2*lx*ly/(r2*r2);p.x+=uy*dt/2;p.y-=ux*dt/2}
+   p.tr.push(p.x,p.y);if(p.tr.length>28)p.tr.splice(0,2);p.age+=dt;return p.y>-S*.1&&p.age<3});
+  bw.ss+=70*E*dt;while(bw.ss>=1){bw.ss--;const a=-Math.PI/2+(Math.random()+Math.random()+Math.random()-1.5)*1.1,rr=R*bEdge(a),sp=.6+.8*E;
+   bw.sp.push({x:cx+rr*Math.cos(a),y:cy+rr*Math.sin(a),vx:Math.cos(a)*R*.35+(Math.random()-.5)*R*.45,vy:Math.sin(a)*R*.3-R*(.8+.9*Math.random())*sp,age:0,life:.55+.9*Math.random(),sz:R*(.012+.02*Math.random()),sd:Math.random()*9})}
+  bw.sp=bw.sp.filter(p=>{p.vy-=R*.9*(.4+E)*dt;p.vx+=Math.sin(bw.T*7+p.sd)*R*1.3*dt;p.vx*=.985;p.x+=p.vx*dt;p.y+=p.vy*dt;return(p.age+=dt)<p.life})}
+ else{bw.air=[];bw.sp=[]}
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,S,S);c.lineCap='round';c.lineJoin='round';
+ // air streaming up and around the sun
+ const ac=dark?'255,236,214':'160,108,70';
+ for(const p of bw.air){const n=p.tr.length;if(n<6)continue;const fd=Math.min(1,p.age/.2)*Math.min(1,(3-p.age)/.5)*Math.min(1,Math.max(0,p.y)/(S*.18)),al=(dark?.2:.17)*p.w*fd;if(al<.005)continue;
+  const g=c.createLinearGradient(p.tr[0],p.tr[1],p.tr[n-2],p.tr[n-1]);g.addColorStop(0,`rgba(${ac},0)`);g.addColorStop(1,`rgba(${ac},${al.toFixed(3)})`);
+  c.beginPath();c.moveTo(p.tr[0],p.tr[1]);for(let k=2;k<n;k+=2)c.lineTo(p.tr[k],p.tr[k+1]);c.strokeStyle=g;c.lineWidth=D*(1.3+1.4*p.w);c.stroke()}
+ if(live&&E>.01){const hz=c.createRadialGradient(cx,S*1.05,0,cx,S*1.05,S*.75);hz.addColorStop(0,`rgba(${ac},${((dark?.08:.1)*E).toFixed(3)})`);hz.addColorStop(1,`rgba(${ac},0)`);c.fillStyle=hz;c.fillRect(0,0,S,S)}
+ // the sun
+ hPath(c,cx,cy,R,live?bEdge:null);const g=c.createLinearGradient(0,cy-R*1.05,0,cy+R*1.05);
+ [['#ec7d0c',0],['#d9610a',.28],['#bf3f08',.55],['#a52206',.8],['#8c0b02',1]].forEach(([k,o])=>g.addColorStop(o,k));
+ c.shadowColor=`rgba(236,110,20,${(.25+.4*E).toFixed(3)})`;c.shadowBlur=R*(.06+.14*E);c.fillStyle=g;c.fill();c.shadowBlur=0;c.shadowColor='transparent';
+ c.save();c.clip();
+ const hl=c.createRadialGradient(cx-.28*R,cy-.52*R,0,cx-.28*R,cy-.52*R,R*.9);hl.addColorStop(0,'rgba(255,178,90,.5)');hl.addColorStop(1,'rgba(255,150,60,0)');c.fillStyle=hl;c.fillRect(0,0,S,S);
+ const rm=c.createRadialGradient(cx,cy,R*.62,cx,cy,R*1.12);rm.addColorStop(0,'rgba(232,104,16,0)');rm.addColorStop(.72,'rgba(236,112,18,.6)');rm.addColorStop(1,'rgba(244,128,28,.95)');c.fillStyle=rm;c.fillRect(0,0,S,S);
+ if(live&&E>.01){const fl=.65+.35*Math.sin(bw.T*19)*Math.sin(bw.T*7.3+1);c.globalCompositeOperation='screen';
+  const ht=c.createRadialGradient(cx,cy-R*.85,0,cx,cy-R*.85,R*1.05);ht.addColorStop(0,`rgba(255,206,120,${(.55*E*fl).toFixed(3)})`);ht.addColorStop(1,'rgba(255,170,80,0)');c.fillStyle=ht;c.fillRect(0,0,S,S);
+  c.globalCompositeOperation='source-over'}
+ c.restore();
+ // sparks blown off the top
+ for(const p of bw.sp){const f=p.age/p.life,k=f<.4?f/.4:(f-.4)/.6,[a0,b0]=f<.4?[[255,222,150],[255,150,50]]:[[255,150,50],[196,64,12]],col=a0.map((v,i)=>Math.round(v+(b0[i]-v)*k)).join(','),al=Math.pow(1-f,1.3)*.95;
+  c.beginPath();c.moveTo(p.x-p.vx*.03,p.y-p.vy*.03);c.lineTo(p.x,p.y);c.strokeStyle=`rgba(255,150,50,${(al*.22).toFixed(3)})`;c.lineWidth=p.sz*3.2;c.stroke();
+  c.strokeStyle=`rgba(${col},${al.toFixed(3)})`;c.lineWidth=p.sz;c.stroke()}}
 
 let last=0,fdt=0;
 function frame(now){const dt=Math.min(.25,Math.max(0,(now-(last||now))/1000));last=now;fdt=dt;
