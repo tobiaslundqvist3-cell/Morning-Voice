@@ -1053,28 +1053,28 @@ function playRec(r,btn){if(playing===r.id){player.pause();playing=null;resetPB()
 player.addEventListener('ended',()=>{playing=null;resetPB()});
 
 /* ---------- done ---------- */
-/* finish-ring click: a soft, precise detent (like a watch crown), one per ring, rising gently through a pentatonic step */
+/* finish-ring click: a full, analog "thock", like a well-made switch, one per ring.
+   No pitched tone: filtered noise through woody resonances, a low body, and a faint second contact. Each ring sits slightly higher. */
+function ringNoise(a,dur,shape){const N=Math.ceil(a.sampleRate*dur),b=a.createBuffer(1,N,a.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<N;i++){const x=i/N;d[i]=(Math.random()*2-1)*Math.min(1,x*shape)*Math.pow(1-x,3)}return b}
+function ringHit(a,out,t,k,amp,dur){const ns=a.createBufferSource();ns.buffer=ringNoise(a,dur,dur*1000/2.5);
+ const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1900;lp.Q.value=.3;ns.connect(lp);
+ [[310*k,2.2,1],[720*k,2.6,.55],[150*k,1.4,.6]].forEach(([f,q,g])=>{const bp=a.createBiquadFilter(),gg=a.createGain();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;gg.gain.value=g*amp;lp.connect(bp).connect(gg).connect(out)});
+ const dg=a.createGain();dg.gain.value=amp*.18;lp.connect(dg).connect(out);ns.start(t)}
 function ringClick(a,out,t,n,last){const g0=a.createGain();g0.connect(out);
- const st=[0,2,4,7,9,12][Math.min(n,5)],f=880*Math.pow(2,st/12),T=last?.11:.05;
- /* body: a rounded sine with a soft swell in and a long, gentle fade out */
- const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(f*1.12,t);o.frequency.exponentialRampToValueAtTime(f,t+.02);
- og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(.3,t+.006);og.gain.setTargetAtTime(0,t+.008,T);o.connect(og).connect(g0);o.start(t);o.stop(t+.008+T*9);
- /* faint overtone, just enough shine */
- const o2=a.createOscillator(),g2=a.createGain();o2.type='sine';o2.frequency.value=f*2;
- g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.03,t+.005);g2.gain.setTargetAtTime(0,t+.006,T*.45);o2.connect(g2).connect(g0);o2.start(t);o2.stop(t+.006+T*5);
- /* soft low weight */
- const o3=a.createOscillator(),g3=a.createGain();o3.type='sine';o3.frequency.setValueAtTime(190,t);o3.frequency.exponentialRampToValueAtTime(130,t+.06);
- g3.gain.setValueAtTime(0,t);g3.gain.linearRampToValueAtTime(.18,t+.007);g3.gain.setTargetAtTime(0,t+.009,.025);o3.connect(g3).connect(g0);o3.start(t);o3.stop(t+.3);
- /* the touch: a muted, rounded tick (eased in, low-passed) */
- const N=Math.ceil(a.sampleRate*.008),b=a.createBuffer(1,N,a.sampleRate),d=b.getChannelData(0);
- for(let i=0;i<N;i++){const x=i/N;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*Math.min(1,x*4)/2)*Math.pow(1-x,3)}
- const ns=a.createBufferSource(),lp=a.createBiquadFilter(),gn=a.createGain();ns.buffer=b;lp.type='lowpass';lp.frequency.value=2200;lp.Q.value=.5;gn.gain.value=.12;ns.connect(lp).connect(gn).connect(g0);ns.start(t)}
-function ringBus(a){const c=a.createDynamicsCompressor();c.threshold.value=-18;c.ratio.value=3;c.attack.value=.004;c.release.value=.12;
- const tone=a.createBiquadFilter();tone.type='lowpass';tone.frequency.value=3200;tone.Q.value=.4;
- const m=a.createGain();m.gain.value=.3;c.connect(tone).connect(m);m.connect(a.destination);
+ const k=Math.pow(2,[0,2,4,7,9,12][Math.min(n,5)]/12*.5);
+ ringHit(a,g0,t,k,last?3.4:3,last?.07:.05);
+ ringHit(a,g0,t+.016,k*1.06,.9,.025);
+ /* low body for fullness */
+ const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(150*k,t);o.frequency.exponentialRampToValueAtTime(92*k,t+.07);
+ og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(last?.42:.36,t+.004);og.gain.setTargetAtTime(0,t+.006,last?.04:.028);o.connect(og).connect(g0);o.start(t);o.stop(t+.4)}
+function ringBus(a){const c=a.createDynamicsCompressor();c.threshold.value=-20;c.ratio.value=3;c.attack.value=.003;c.release.value=.1;
+ const tone=a.createBiquadFilter();tone.type='lowpass';tone.frequency.value=2400;tone.Q.value=.4;
+ const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=55;
+ const m=a.createGain();m.gain.value=.36;c.connect(tone).connect(hp).connect(m);m.connect(a.destination);
  /* a whisper of room: one soft, darkened echo */
- const dl=a.createDelay(),fb=a.createGain(),lp=a.createBiquadFilter();dl.delayTime.value=.047;fb.gain.value=.14;lp.type='lowpass';lp.frequency.value=1800;
- tone.connect(dl);dl.connect(lp).connect(fb).connect(m);return c}
+ const dl=a.createDelay(),fb=a.createGain(),lp=a.createBiquadFilter();dl.delayTime.value=.043;fb.gain.value=.16;lp.type='lowpass';lp.frequency.value=1200;
+ hp.connect(dl);dl.connect(lp).connect(fb).connect(m);return c}
 function ringClicks(okSteps,late){const a=actx();if(!a)return;const bus=ringBus(a),t0=a.currentTime+.03,calm=isCalm();
  if(calm){ringClick(a,bus,t0+.1,5,true);return}
  okSteps.forEach((i,n)=>{const dt=.35+i*.42+(late?1.4:0)+.4,last=n===okSteps.length-1;ringClick(a,bus,t0+dt,n,last);
