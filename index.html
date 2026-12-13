@@ -351,7 +351,7 @@ body.home #sky{opacity:1}
   <div class="hero">
     <div class="sun lv0" id="hsun" aria-hidden="true"><svg class="rays" viewBox="0 0 100 100"><line x1="77.00" y1="50.00" x2="85.50" y2="50.00"/><line x1="76.08" y1="56.99" x2="80.91" y2="58.28"/><line x1="73.38" y1="63.50" x2="80.74" y2="67.75"/><line x1="69.09" y1="69.09" x2="72.63" y2="72.63"/><line x1="63.50" y1="73.38" x2="67.75" y2="80.74"/><line x1="56.99" y1="76.08" x2="58.28" y2="80.91"/><line x1="50.00" y1="77.00" x2="50.00" y2="85.50"/><line x1="43.01" y1="76.08" x2="41.72" y2="80.91"/><line x1="36.50" y1="73.38" x2="32.25" y2="80.74"/><line x1="30.91" y1="69.09" x2="27.37" y2="72.63"/><line x1="26.62" y1="63.50" x2="19.26" y2="67.75"/><line x1="23.92" y1="56.99" x2="19.09" y2="58.28"/><line x1="23.00" y1="50.00" x2="14.50" y2="50.00"/><line x1="23.92" y1="43.01" x2="19.09" y2="41.72"/><line x1="26.62" y1="36.50" x2="19.26" y2="32.25"/><line x1="30.91" y1="30.91" x2="27.37" y2="27.37"/><line x1="36.50" y1="26.62" x2="32.25" y2="19.26"/><line x1="43.01" y1="23.92" x2="41.72" y2="19.09"/><line x1="50.00" y1="23.00" x2="50.00" y2="14.50"/><line x1="56.99" y1="23.92" x2="58.28" y2="19.09"/><line x1="63.50" y1="26.62" x2="67.75" y2="19.26"/><line x1="69.09" y1="30.91" x2="72.63" y2="27.37"/><line x1="73.38" y1="36.50" x2="80.74" y2="32.25"/><line x1="76.08" y1="43.01" x2="80.91" y2="41.72"/></svg><div class="corona"></div><div class="orbwrap idle"><div class="halo"></div><div class="orb"></div></div><canvas id="scv"></canvas></div>
     <div class="hcopy">
-      <h2>Your morning voice routine</h2>
+      <h2 id="htitle">Your morning voice routine</h2>
       <div class="seg lens" id="hlen" role="group" aria-label="Routine length"></div>
       <p id="hmeta"></p>
       <div class="donechip" id="hdone" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Today's routine is complete</div>
@@ -659,6 +659,7 @@ $('#onext').addEventListener('click',()=>{if(ostep<2){ostep++;renderOnb();return
 /* home */
 function renderHome(){const h=new Date().getHours();
  $('#greet').textContent=h<5?'Good evening':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+ $('#htitle').textContent=h<5||h>=18?'Your evening routine':'Your morning voice routine';
  $('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const s=stats();$('#hstreak span').textContent=s.streak?s.streak+'-day streak':'Day one';
  const done=!!S.days[today()]?.done;$('#hdone').hidden=!done;$('#start').textContent=done?'Train again':'Start routine';
