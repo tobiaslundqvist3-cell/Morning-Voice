@@ -427,6 +427,33 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 /* counter sits above the command, a little larger */
 .cue{flex-direction:column;align-items:center;gap:4px}
 .cue span{order:-1;font-size:26px;font-weight:600;line-height:1;min-height:26px;opacity:.75;color:var(--mute)}
+/* ---------- free week paywall ---------- */
+#hlen .lk,.reclbl .lk{width:12px;height:12px;margin-left:5px;vertical-align:-1px;opacity:.55}
+#pfull small{color:var(--mute)}
+#pay{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;
+ padding:calc(14px + env(safe-area-inset-top)) 28px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;
+ background:radial-gradient(ellipse 80% 45% at 50% 22%,light-dark(rgba(255,214,160,.6),rgba(90,120,220,.14)) 0%,transparent 70%),var(--bg);
+ opacity:0;transform:translateY(18px);transition:opacity .45s var(--ease),transform .55s cubic-bezier(.2,.8,.25,1)}
+#pay.on{opacity:1;transform:none}
+#payx{align-self:flex-end;width:44px;height:44px;margin-right:-10px;color:var(--mute)}
+.paybody{display:flex;flex-direction:column;align-items:center;width:100%;max-width:360px;margin:auto 0}
+.paysun{position:relative;width:118px;height:118px;margin-bottom:26px}
+.paysun::before{content:"";position:absolute;inset:-55%;border-radius:50%;background:radial-gradient(circle,rgba(242,140,50,.38) 0%,rgba(245,160,80,.16) 32%,transparent 66%)}
+.paysun i{position:absolute;inset:0;border-radius:50%;filter:blur(3px);background:radial-gradient(circle at 40% 34%,#f7a14c 0%,var(--o1) 26%,var(--o2) 48%,var(--o3) 68%,var(--o4) 86%,var(--o5) 100%)}
+.paykick{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:light-dark(#c25a14,#f0954a)}
+#payh{margin:0;font-size:clamp(27px,7.4vw,32px);font-weight:600;letter-spacing:-.015em;line-height:1.15}
+.payp{margin:12px 0 0;color:var(--mute);font-size:16px;line-height:1.5}
+.payl{list-style:none;margin:26px 0 0;padding:0;text-align:left;display:grid;gap:13px;font-size:16.5px}
+.payl li{display:flex;align-items:center;gap:12px}
+.payl svg{width:18px;height:18px;flex:none;color:var(--o2)}
+.payfoot{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;margin-top:24px}
+#paybuy{width:100%}
+.payfine{margin:10px 0 4px;font-size:13px;color:var(--mute)}
+.paylinks{display:flex;align-items:center;gap:6px;color:var(--faint)}
+.paylinks .linkbtn{font-size:14px;color:var(--mute);padding:10px 6px}
+@media (max-height:700px){.paysun{width:84px;height:84px;margin-bottom:16px}.payl{margin-top:18px;gap:9px}}
+#scrim{z-index:90}
+.payfine b{display:block;font-weight:600;color:var(--faint);font-size:12px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -564,7 +591,8 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 <section class="view" id="v-set" aria-label="Settings">
   <div class="sethead"><button class="icon" id="setback" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="ph">Settings</h1></div>
   <div class="setlist">
-    <div class="row" style="display:block;border-top:1px solid var(--line);margin-top:12px">Voice today<small>Shapes your feedback — never a pitch target.</small>
+    <div class="row" id="pfull"><div>Morning Voice Full<small id="pfulls"></small></div><button class="pill" id="pfullb">Unlock</button></div>
+    <div class="row" style="display:block">Voice today<small>Shapes your feedback — never a pitch target.</small>
       <div class="seg" id="plevel"></div></div>
     <div class="row" id="pinst" hidden><div>Install as an app<small id="pinsts"></small></div><button class="pill" id="pinstb" hidden>Install</button></div>
     <div class="row" style="border-bottom:0"><div>Morning reminder<small id="prems"></small></div></div>
@@ -576,6 +604,27 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     <p class="note">Train gently. If your throat feels tight, sore or hoarse, stop and rest. Persistent voice problems deserve a visit to a voice professional.</p>
   </div>
 </section>
+
+<div id="pay" role="dialog" aria-modal="true" aria-labelledby="payh" hidden>
+  <button class="icon" id="payx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="paybody">
+    <div class="paysun" aria-hidden="true"><i></i></div>
+    <p class="paykick" id="payk"></p>
+    <h2 id="payh"></h2>
+    <p class="payp" id="payp"></p>
+    <ul class="payl">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Standard and Deep routines</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Every reading and real-life line</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Record and hear your progress</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Weekly voice benchmark</li>
+    </ul>
+  </div>
+  <div class="payfoot">
+    <button class="btn" id="paybuy"></button>
+    <p class="payfine" id="payfine">One payment. Yours forever. No subscription.</p>
+    <div class="paylinks"><button class="linkbtn" id="payno">Continue with Quick</button><span aria-hidden="true">·</span><button class="linkbtn" id="payres">Restore purchase</button></div>
+  </div>
+</div>
 
 <nav id="tabs" hidden>
   <button id="t-home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" stroke-linecap="round"/></svg>Today</button>
@@ -598,6 +647,8 @@ const IC={
  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a.6.6 0 0 0 .9.5l10.2-6.4a.6.6 0 0 0 0-1L8.9 5.1a.6.6 0 0 0-.9.5z"/></svg>',
  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.6" height="14" rx="1"/><rect x="13.9" y="5" width="3.6" height="14" rx="1"/></svg>',
  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+ lock:'<svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
  stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>',
  trash:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>'
 };
@@ -654,6 +705,12 @@ const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Str
 const today=()=>dkey(new Date());
 let S={v:1,level:null,onboarded:false,sound:true,calm:false,len:'std',theme:'time',days:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)S=Object.assign(S,r)}catch(e){}
+/* ---------- free week + one-time unlock ---------- */
+const TRIAL_DAYS=7;
+if(!S.trial0){S.trial0=today();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const trialUsed=()=>Math.max(0,Math.round((new Date(today()+'T12:00')-new Date(S.trial0+'T12:00'))/864e5));
+const trialLeft=()=>Math.max(0,TRIAL_DAYS-trialUsed());
+const locked=()=>!S.pro&&trialLeft()===0;
 function saveLocal(){const j=JSON.stringify(S);try{localStorage.setItem(KEY,j)}catch(e){}if(NATIVE)NP.Preferences?.set({key:KEY,value:j}).catch(()=>{})}
 if(NATIVE&&NP.Preferences)NP.Preferences.get({key:KEY}).then(({value})=>{let l=null;try{l=localStorage.getItem(KEY)}catch(e){}
  if(value&&!l){try{localStorage.setItem(KEY,value);location.reload()}catch(e){}}else if(l&&l!==value)NP.Preferences.set({key:KEY,value:l}).catch(()=>{})}).catch(()=>{});
@@ -775,7 +832,8 @@ function renderHome(){const h=new Date().getHours();
  const s=stats();
  const done=!!S.days[today()]?.done;$('#start').textContent=done?'Train again':'Start routine';
  $('#hweek').innerHTML=weekHTML();
- $('#hlen').innerHTML=LENS.map(([id,t])=>`<button data-len="${id}" aria-pressed="${S.len===id}">${t}</button>`).join('');
+ if(locked()&&S.len!=='quick'){S.len='quick';applyLen();saveLocal()}
+ $('#hlen').innerHTML=LENS.map(([id,t])=>`<button data-len="${id}" aria-pressed="${S.len===id}">${t}${locked()&&id!=='quick'?IC.lock:''}</button>`).join('');
  $('#hmeta').textContent='About '+totalMin()+' minutes · six guided steps';
  /* growing sun: fuller glow at 7 days, corona at 21, rays at 60 */
  const lv=s.streak>=60?3:s.streak>=21?2:s.streak>=7?1:0,sun=$('#hsun'),sky=$('#sky');
@@ -787,7 +845,7 @@ function renderHome(){const h=new Date().getHours();
   setTimeout(()=>{sun.classList.remove('dawn');sky.classList.add('up')},350)}
  else{sun.classList.toggle('dawn',!done);sky.classList.toggle('up',done)}}
 let rising=false;
-$('#hlen').addEventListener('click',e=>{const b=e.target.closest('[data-len]');if(!b)return;S.len=b.dataset.len;applyLen();save();renderHome()});
+$('#hlen').addEventListener('click',e=>{const b=e.target.closest('[data-len]');if(!b)return;if(locked()&&b.dataset.len!=='quick'){openPay('lock');return}S.len=b.dataset.len;applyLen();save();renderHome()});
 
 /* ---------- session ---------- */
 const orb=$('#orb'),halo=$('#halo'),rings=[...document.querySelectorAll('#fx .ring')],track=$('#track'),trail=$('#trail'),sdot=$('#sdot'),sdotg=$('#sdotg');
@@ -821,7 +879,7 @@ function phaseOf(m,t){let p;
  default:return{c:sess&&sess.sk==='lines'?'Say each line twice':'Read aloud, slowly',k:'speak',f:0}}}
 
 function startSession(){actx();
- applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
+ applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:locked()?'read':wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
  show('sess');setupStep();wake()}
 function setupStep(){const st=STEPS[sess.i];
  $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=(sess.i+1)+'/'+STEPS.length;
@@ -1105,7 +1163,7 @@ function loadPassage(){const ln=sess.sk==='lines',bn=sess.sk==='bench';
  $('#spurpose').textContent=bn?'Weekly benchmark · the same text each week':ln?LINES[lIdx].t+' · say each line twice':STEPS[4].purpose;
  $('#passage').innerHTML=ln?sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' ');
  if(view==='sess'&&sess.ph==='act')sess.lc=''}
-$('#phd').addEventListener('click',e=>{if(!sess)return;const k=e.target.closest('[data-k]');
+$('#phd').addEventListener('click',e=>{if(!sess)return;if(locked()&&(e.target.closest('[data-k=lines]')||e.target.closest('#pswap'))){openPay('lock');return}const k=e.target.closest('[data-k]');
  if(k){if(k.dataset.k===sess.sk)return;sess.sk=k.dataset.k}
  else if(e.target.closest('#pswap')){if(sess.sk==='lines')lIdx=(lIdx+1)%LINES.length;else pIdx=(pIdx+1)%PASSAGES.length}
  else return;
@@ -1136,12 +1194,12 @@ const lastToday=()=>recs.find(r=>r.date===today());
 
 let mr=null,mstream=null,an=null,abuf=null,recT0=0,hist=new Array(20).fill(0),recMode='idle';
 function recUI(m){recMode=m;const row=$('#recrow');
- if(m==='idle')row.innerHTML=`<button class="recbtn" id="rgo" aria-label="Record">${IC.mic}</button><div class="reclbl">Record your reading</div>`;
+ if(m==='idle')row.innerHTML=`<button class="recbtn" id="rgo" aria-label="Record">${IC.mic}</button><div class="reclbl">Record your reading${locked()?IC.lock:''}</div>`;
  else if(m==='rec')row.innerHTML=`<button class="recbtn live" id="rstop" aria-label="Stop recording">${IC.stop}</button><div class="meter" id="meter">${'<i></i>'.repeat(20)}</div><span class="rectime" id="rtime">0:00</span>`;
  else if(m==='done'){const r=lastToday();row.innerHTML=`<button class="recbtn" id="rplay" aria-label="Play recording">${IC.play}</button><div class="reclbl">Today’s reading<small>${r?fmt(r.dur):''} recorded</small></div><button class="linkbtn" id="rgo">Record again</button>`}
  else if(m==='file')row.innerHTML=`<label class="recbtn" for="filein" aria-label="Record with your device">${IC.mic}</label><div class="reclbl"><label for="filein" style="cursor:pointer">Record with your device</label><small>Live recording isn’t available here</small></div>`}
 $('#recrow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='rgo')startRec();else if(b.id==='rstop')stopRec();else if(b.id==='rplay'){const r=lastToday();if(r)playRec(r,b)}});
+ if(b.id==='rgo'){if(locked()){openPay('lock');return}startRec()}else if(b.id==='rstop')stopRec();else if(b.id==='rplay'){const r=lastToday();if(r)playRec(r,b)}});
 async function startRec(){actx();
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){recUI('file');return}
  try{mstream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){recUI('file');return}
@@ -1220,7 +1278,7 @@ function renderSet(){
  $('#pcalm').setAttribute('aria-checked',isCalm());
  const th=S.theme||'time';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
  $('#pthemes').textContent={time:'Light by day, dark from 6 pm to 5 am',system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
- renderInstall();renderRem()}
+ renderInstall();renderRem();renderFull()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function renderCmp(){const B=benches(),el=$('#pcmp');
@@ -1298,9 +1356,42 @@ $('#shok').addEventListener('click',()=>closeSheet(true));$('#shno').addEventLis
 $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#scrim').classList.contains('on'))closeSheet(false)});
 
+/* ---------- paywall ----------
+   STORE is a placeholder: buy() and restore() will call the App Store / Google Play (via RevenueCat) later. */
+const STORE={price:'$12.99',test:true,
+ async buy(){return ask('Test purchase','This is a test build, so no payment is taken. Unlock the full routine?','Unlock','Cancel')},
+ async restore(){return false}};
+let payWas=null;
+function openPay(why){
+ if(sess&&sess.run){payWas=true;sess.run=false;setPlay()}else payWas=null;
+ const s=stats(),k=Object.keys(S.days).filter(d=>d>=S.trial0),n=k.filter(d=>S.days[d].done).length,m=Math.round(k.reduce((a,d)=>a+(S.days[d].sec||0),0)/60);
+ const end=why==='end';
+ $('#payk').textContent=end?'Your free week is complete':'Morning Voice Full';
+ $('#payh').textContent=end?'Keep your morning routine':'Unlock the full routine';
+ $('#payp').textContent=end&&n?'You trained '+n+(n===1?' morning':' mornings')+' and '+m+' minutes this week. Keep the full routine going.':
+  end?'Your free week has ended. Unlock the full routine to keep going.':'The Quick routine stays free. Unlock everything else, once.';
+ $('#paybuy').textContent='Unlock for '+STORE.price;
+ $('#payfine').innerHTML='One payment. Yours forever. No subscription.'+(STORE.test?'<b>Test mode · no real payment</b>':'');
+ $('#payno').textContent=end?'Continue with Quick':'Not now';
+ const el=$('#pay');el.hidden=false;void el.offsetWidth;el.classList.add('on');setTimeout(()=>$('#paybuy').focus(),60)}
+function closePay(){const el=$('#pay');el.classList.remove('on');setTimeout(()=>{if(!el.classList.contains('on'))el.hidden=true},450);
+ if(payWas&&sess){sess.run=true;setPlay()}payWas=null;refresh();if(sess&&view==='sess'&&!$('#speak').hidden){loadPassage();recUI(lastToday()?'done':'idle')}}
+function unlocked(){S.pro=today();save();hap(20);
+ $('#payk').textContent='Thank you';$('#payh').textContent='Your routine is unlocked';$('#payp').textContent='Every routine, reading and recording is yours, for good.';
+ setTimeout(closePay,1600)}
+$('#paybuy').addEventListener('click',async()=>{if(await STORE.buy())unlocked()});
+$('#payres').addEventListener('click',async()=>{if(await STORE.restore())unlocked();else ask('No purchase found','We couldn’t find an earlier purchase for this account. If you bought Morning Voice Full on another phone, sign in with the same Apple or Google account.','OK',null)});
+$('#payno').addEventListener('click',closePay);$('#payx').addEventListener('click',closePay);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pay').hidden&&!$('#scrim').classList.contains('on'))closePay()});
+function renderFull(){const l=trialLeft();
+ $('#pfulls').textContent=S.pro?'Unlocked — thank you':l?'Free week · '+l+(l===1?' day':' days')+' left':'Free week ended · Quick routine stays free';
+ $('#pfullb').hidden=!!S.pro}
+$('#pfullb').addEventListener('click',()=>openPay('lock'));
+
 /* ---------- Android back button ---------- */
 if(NATIVE&&NP.App)NP.App.addListener('backButton',()=>{
  if($('#scrim').classList.contains('on')){closeSheet(false);return}
+ if(!$('#pay').hidden){closePay();return}
  if(view==='sess'){$('#quit').click();return}
  if(view==='done'){$('#dok').click();return}
  if(view==='set'||view==='prog'){show('home');return}
@@ -1308,6 +1399,7 @@ if(NATIVE&&NP.App)NP.App.addListener('backButton',()=>{
 
 /* ---------- boot ---------- */
 $('#start').addEventListener('click',async()=>{
+ if(locked()&&!S.payShown){S.payShown=today();saveLocal();openPay('end');return}
  if((S.days[today()]?.done||0)>=2){actx();
   const rest=await ask('Time for a vocal rest','You have already trained twice today. Your voice gets stronger while it rests, not while it works, much like any muscle. Extra rounds today won’t speed up progress, and too much use can leave your voice tired or hoarse. Come back tomorrow morning, fresh.','Rest until tomorrow','Train gently anyway');
   if(rest)return}
