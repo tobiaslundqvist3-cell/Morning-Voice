@@ -426,6 +426,31 @@ radial-gradient(ellipse 50% 38% at 8% 70%,light-dark(rgba(255,244,222,.8),rgba(2
 radial-gradient(ellipse 45% 35% at 50% 55%,light-dark(rgba(250,222,184,.3),transparent) 0%,transparent 75%)}
 body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .25 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* ---------- Reading as a gift card ---------- */
+.passage.gift{position:relative;overflow:hidden;border:0;border-radius:24px;padding:20px 22px 20px;
+background:
+ radial-gradient(ellipse 80% 60% at 100% 0%,light-dark(rgba(255,196,130,.55),rgba(255,140,50,.16)) 0%,transparent 70%),
+ radial-gradient(ellipse 70% 50% at 0% 100%,light-dark(rgba(255,226,186,.7),rgba(255,160,80,.07)) 0%,transparent 70%),
+ linear-gradient(160deg,light-dark(#fffaf1,#2a2019) 0%,light-dark(#fdf0dc,#211913) 100%);
+box-shadow:0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.05)) inset,0 0 0 1px light-dark(rgba(214,140,70,.22),rgba(255,160,80,.14)) inset,0 18px 40px -18px light-dark(rgba(170,90,30,.38),rgba(0,0,0,.6)),0 4px 12px -6px light-dark(rgba(170,90,30,.2),rgba(0,0,0,.4))}
+.passage.gift.in{animation:giftin 1.1s cubic-bezier(.2,.8,.25,1) both}
+.passage.gift.in::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);animation:giftshine 1.8s cubic-bezier(.4,0,.2,1) .7s both}
+@keyframes giftin{from{opacity:0;transform:translateY(16px) scale(.95) rotate(-1.2deg)}to{opacity:1;transform:none}}
+@keyframes giftshine{to{transform:translateX(120%)}}
+.gbow{position:absolute;top:0;right:0;width:92px;height:92px;pointer-events:none}
+.gbow::before,.gbow::after{content:"";position:absolute;background:linear-gradient(90deg,var(--o2),var(--o1) 45%,var(--o3));box-shadow:0 2px 6px rgba(160,70,10,.25)}
+.gbow::before{width:150px;height:13px;top:30px;right:-38px;transform:rotate(45deg)}
+.gbow b{position:absolute;top:13px;right:15px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#ffb469,var(--o2) 55%,var(--o4));box-shadow:0 3px 8px rgba(150,60,10,.35);z-index:1}
+.ghead{display:flex;align-items:center;gap:12px;padding-right:62px;margin-bottom:14px}
+.gseal{width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 40% 36%,#f7a24e,var(--o2) 50%,var(--o4) 100%);box-shadow:0 0 0 4px light-dark(rgba(239,134,26,.13),rgba(239,134,26,.18)),0 4px 10px -2px rgba(190,80,20,.4)}
+.ghead small{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:light-dark(#c25a14,#f0954a)}
+.ghead strong{display:block;font-size:17px;font-weight:700;line-height:1.25;color:var(--ink);margin-top:1px}
+.gcut{height:0;border-top:1.5px dashed light-dark(rgba(200,120,50,.32),rgba(255,170,90,.22));margin:0 -22px 16px;position:relative}
+.gcut::before,.gcut::after{content:"";position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.gcut::before{left:-8px}.gcut::after{right:-8px}
+.gtext{font-size:clamp(19px,5vw,21px);line-height:1.6}
+.gsign{margin-top:16px;text-align:right;font-size:15px;font-weight:700;color:light-dark(#c25a14,#f0954a)}
+.gsign span{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-top:1px}
 </style>
 </head>
 <body>
@@ -1096,6 +1121,11 @@ function loadPassage(){const ln=sess.sk==='lines',bn=sess.sk==='bench';
  $('#phd').innerHTML='<div class="ptog" role="group" aria-label="Text type"><button data-k="read" aria-pressed="'+(sess.sk==='read')+'">Reading</button><button data-k="lines" aria-pressed="'+ln+'">Real life</button></div><button class="swapb" id="pswap"'+(bn?' hidden':'')+' aria-label="Show another text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg>Another</button>';
  $('#spurpose').textContent=bn?'Weekly benchmark · the same text each week':ln?LINES[lIdx].t+' · say each line twice':STEPS[4].purpose;
  $('#passage').innerHTML=ln?sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' ');
+ const P=$('#passage'),gift=!ln&&!bn;P.classList.toggle('gift',gift);
+ if(gift){const n=Object.keys(S.days).filter(k=>S.days[k].done&&k!==today()).length+1,wd=new Date().toLocaleDateString(undefined,{weekday:'long'});
+  const SG=['Go make it yours.','This day is yours.','Make it count.','You’ve got this.','Start strong.','Carry it with you today.'];
+  P.innerHTML='<i class="gbow" aria-hidden="true"><b></b></i><div class="ghead"><i class="gseal" aria-hidden="true"></i><div><small>For you · '+wd+'</small><strong>A note to start your day</strong></div></div><div class="gcut" aria-hidden="true"></div><div class="gtext">'+P.innerHTML+'</div><div class="gsign">'+SG[pIdx%SG.length]+'<span>Morning '+n+' of showing up</span></div>';
+  P.classList.remove('in');void P.offsetWidth;if(!isCalm())P.classList.add('in')}
  if(view==='sess'&&sess.ph==='act')sess.lc=''}
 $('#phd').addEventListener('click',e=>{if(!sess)return;const k=e.target.closest('[data-k]');
  if(k){if(k.dataset.k===sess.sk)return;sess.sk=k.dataset.k}
