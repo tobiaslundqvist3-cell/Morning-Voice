@@ -37,7 +37,7 @@ MADE FOR REAL MORNINGS
 • A wake-up alarm with a gentle sunrise sound that opens straight into your routine
 • A gentle morning reminder
 • Daytime moments: short exercises and calm-voice reminders during the day. Tap one and a 90-second humming, lip trill, pitch glide or hum-into-speech exercise opens right away
-• Light and dark themes, with a calm evening mode
+• Light and dark themes
 
 PRIVATE BY DESIGN
 No account. No ads. No tracking. Your progress, recordings and texts stay on your phone.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>try{var t=(JSON.parse(localStorage.getItem('mvr.v1'))||{}).theme||'time',h=new Date().getHours();if(t==='time')t=h>=5&&h<18?'light':'dark';if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=(JSON.parse(localStorage.getItem('mvr.v1'))||{}).theme||'light';if(t==='time')t='light';if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Morning Voice</title>
 <meta name="claude:search" content="A mobile-first morning voice training app with a guided ten-minute routine: diaphragmatic breathing, humming, pitch slides, yawn-sighs and slow reading practice, finished with a calm breathing session. A glowing sphere expands and contracts to guide each breath, with timers, pause and skip controls, voice recording, streaks and a simple progress view. Similar to a meditation or breathing app, applied to vocal warm-ups and speaking practice.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8efe2">
@@ -805,7 +805,7 @@ const LEVELS=[['high','Relatively high','Lighter, brighter voice'],['avg','Avera
 const KEY='mvr.v1';
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>dkey(new Date());
-let S={v:1,level:null,onboarded:false,sound:true,calm:false,len:'std',theme:'time',days:{}};
+let S={v:1,level:null,onboarded:false,sound:true,calm:false,len:'std',theme:'light',days:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)S=Object.assign(S,r)}catch(e){}
 /* ---------- free week + one-time unlock ---------- */
 const TRIAL_DAYS=7;
@@ -868,14 +868,14 @@ const fmtDur=s=>s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+'h '+Math.roun
 const mq=matchMedia('(prefers-reduced-motion: reduce)');
 const isCalm=()=>S.calm||mq.matches;
 function applyCalm(){document.documentElement.classList.toggle('calm',isCalm())}
-const THEMES=[['time','Auto'],['system','Phone'],['light','Light'],['dark','Dark']];
-const isDayTime=()=>{const h=new Date().getHours();return h>=5&&h<18};
-function applyTheme(){const t=S.theme||'time',m=t==='time'?(isDayTime()?'light':'dark'):t==='system'?null:t,de=document.documentElement;
+const THEMES=[['light','Light'],['dark','Dark'],['system','Phone']];
+if(S.theme==='time'||!S.theme)S.theme='light';
+function applyTheme(){const t=S.theme,m=t==='system'?null:t,de=document.documentElement;
  if(m){if(de.dataset.theme!==m)de.dataset.theme=m}else delete de.dataset.theme;
  const sys=matchMedia('(prefers-color-scheme: dark)').matches,dark=m?m==='dark':sys;
  document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.setAttribute('content',m?(dark?'#0d1322':'#f8efe2'):(e.media.includes('dark')?'#0d1322':'#f8efe2')));
  if(NATIVE&&NP.StatusBar)NP.StatusBar.setStyle({style:dark?'DARK':'LIGHT'}).catch(()=>{})}
-setInterval(applyTheme,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});
 mq.addEventListener?.('change',applyCalm);
 
 function encourage(){const s=stats();
@@ -927,9 +927,9 @@ $('#onext').addEventListener('click',()=>{if(ostep<2){ostep++;renderOnb();return
  S.level=pick;S.onboarded=true;save();startSession()});
 
 /* home */
-function renderHome(){const h=new Date().getHours();
- $('#greet').textContent=h<5?'Good evening':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
- $('#htitle').textContent=h<5||h>=18?'Your evening voice routine':'Your morning voice routine';
+function renderHome(){
+ $('#greet').textContent='Good morning';
+ $('#htitle').textContent='Your morning voice routine';
  $('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const s=stats();
  const done=!!S.days[today()]?.done;$('#start').textContent=done?'Train again':'Start routine';
@@ -1439,8 +1439,8 @@ function renderProg(){const s=stats();
 function renderSet(){
  $('#plevel').innerHTML=LEVELS.map(([id,t])=>`<button data-l="${id}" aria-pressed="${S.level===id}">${{high:'Higher',avg:'Average',deep:'Deeper'}[id]}</button>`).join('');
  $('#pcalm').setAttribute('aria-checked',isCalm());
- const th=S.theme||'time';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
- $('#pthemes').textContent={time:'Light by day, dark from 6 pm to 5 am',system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
+ const th=S.theme||'light';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
+ $('#pthemes').textContent={system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
  renderInstall();renderRem();renderDay();renderWake();renderFull();chkN()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
