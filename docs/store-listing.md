@@ -10,10 +10,12 @@ Paste-ready text for App Store Connect and Google Play Console. Character limits
 | Google Play short description | A calm 10-minute morning routine to warm up your voice and speak with ease. | 80 |
 
 ## App Store promotional text (170, can be changed any time without review)
-Start your day with a steadier voice: ten calm minutes of breathing, humming and slow speaking, guided by a glowing sun. Your first week is free.
+Start your day with a more grounded, reliable voice: ten calm minutes of breathing, humming and slow speaking, guided by a glowing sun. Your first week is free.
 
 ## Description (App Store and Google Play, 4000)
 Morning Voice is a calm, guided routine for the first minutes of your day. Ten minutes of breathing, humming and slow speaking help you warm up, relax your throat and start the day speaking with a steadier, more grounded voice.
+
+It's for anyone who wants a more grounded, reliable voice — in meetings, on calls, on stage or in everyday conversation. Whatever your natural range, the exercises meet you there and never push you somewhere uncomfortable.
 
 A glowing sun guides every step. It breathes with you, moves with your hum, and rises as you finish.
 
