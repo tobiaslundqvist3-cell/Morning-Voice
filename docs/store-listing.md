@@ -70,17 +70,39 @@ The first version of Morning Voice. Good morning.
 | Price | USD 12.99 (tier near 12.99 in each country) |
 
 ## App privacy answers
-- **Apple, App Privacy:** "Data Not Collected". No tracking.
-- **Google, Data safety:** no data collected; no data shared. Microphone audio is processed only on the device and never leaves it.
-  Data is not encrypted in transit because none is transmitted. Users can delete their data by deleting recordings or the app.
-  If RevenueCat is added for purchases, declare "Purchase history — collected, not linked to identity, used for app functionality".
+The only data that leaves the phone is the purchase receipt with an anonymous app user ID, sent to RevenueCat
+to confirm and restore the unlock. Progress, recordings and texts never leave the device.
+
+**Apple, App Privacy**
+- Do you collect data? **Yes**
+- Data type: **Purchases → Purchase History**
+  - Used for: **App Functionality** (only)
+  - Linked to the user's identity: **No** (anonymous ID, no account)
+  - Used for tracking: **No**
+- Everything else: not collected. Tracking: **No**.
+
+**Google, Data safety**
+- Does your app collect or share user data? **Yes** (collect)
+- Encrypted in transit: **Yes**. Users can ask for deletion: **Yes** (through the support page)
+- Data type: **Financial info → Purchase history**
+  - Collected: **Yes**. Shared: **No** (RevenueCat is a service provider, which Google does not count as sharing)
+  - Processed ephemerally: **No**. Required: **Yes**
+  - Purpose: **App functionality**
+- Audio: **not collected** (processed on the device only, never transmitted)
 
 ## Age rating
-- Apple: answer "None" to every content question → 4+.
-- Google (IARC): no violence, no user-generated content shared with others, no ads, no purchases of random items → Everyone / PEGI 3.
+**Apple** (App Information → Age Rating): answer **None** for every content type, and **No** for
+unrestricted web access, gambling, contests, user-generated content, messaging/chat and advertising → **4+**.
+The app has no medical treatment info that needs a rating (it's a wellness routine).
+
+**Google (IARC questionnaire)**: category **Utility, Productivity, Communication or Other** → answer **No** to
+violence, fear, sexuality, language, controlled substances, crude humour, gambling; users interact/share content:
+**No** (own texts stay on the phone); shares location: **No**; digital purchases: **Yes** → **Everyone / PEGI 3 / USK 0**.
+
+**Google target audience**: 18+ (or 13+). Avoid choosing under 13, which adds the Families policy requirements.
 
 ## App Review notes (Apple, "Notes" field)
 Morning Voice is a guided 10-minute morning voice warm-up (breathing, humming, pitch slides, slow reading). No account is needed.
 Microphone: used only while the app is open, to make the sun react to humming and to record the user's own reading; audio never leaves the device.
-The first 7 days are fully unlocked; after that the Quick routine stays free and "Morning Voice Full" is a one-time non-consumable purchase. Restore is in Settings → Morning Voice Full.
+The first 7 days are fully unlocked; after that the Quick routine stays free and "Morning Voice Full" is a one-time non-consumable purchase. "Restore purchase" is on the paywall (Settings → Morning Voice Full → Unlock).
 This is a wellness routine, not a medical app; the app reminds users to rest if their throat feels tight or sore.

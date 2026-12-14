@@ -8,7 +8,7 @@ What's ready in this repo, what needs your accounts, and how to test before subm
 - Native reminders, haptics, keep-awake, saved progress, recordings as files, Android back button
 - Apple privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`) and "no encryption" flag (skips the export question)
 - Store rating prompt after the 5th finished routine (native only; the store decides whether it appears)
-- Free week + paywall, purchase in **test mode** until RevenueCat is connected
+- Free week + paywall with real purchases through RevenueCat (test mode until the keys are filled in)
 - Privacy policy and support pages: `privacy.html`, `support.html` (linked from Settings)
 - Store text: `docs/store-listing.md`; screenshots: `store/`
 
@@ -48,12 +48,44 @@ the file you upload to Play Console. Each run gets a higher version code automat
 1. In App Store Connect create the app with bundle ID `com.morningvoice.app`, SKU `morningvoice`.
 2. Build and upload from Xcode on a Mac (`npm run ios`, then Product → Archive), or with Codemagic.
 3. Test through **TestFlight** on your own iPhone.
-4. Fill in the listing, App Privacy ("Data Not Collected"), age rating and review notes from `docs/store-listing.md`.
+4. Fill in the listing, App Privacy (Purchase History only), age rating and review notes from `docs/store-listing.md`.
 5. Create the non-consumable in-app purchase `morningvoice.full` (USD 12.99) and submit it together with the app.
 
 ## 4. Real purchases (needs both store accounts)
-Create a free RevenueCat project, connect both stores, add the `morningvoice.full` product to an entitlement called
-`full`, and share the public SDK keys. The app's `STORE` object (in `index.html`) is the only place that changes.
+The code is done: `index.html` → `const RC={ios:'',android:'',entitlement:'full'}`. Until both keys are filled in
+the app stays in test mode (and the web version always does).
+
+**Store side first**
+1. Apple: sign the **Paid Apps agreement** and fill in tax and banking (App Store Connect → Business). Purchases
+   don't work, not even in the sandbox, until this is active.
+2. Apple: create the **non-consumable** in-app purchase, product ID `morningvoice.full`, price USD 12.99,
+   display name "Morning Voice Full", plus a review screenshot of the paywall (`store/` has one you can crop).
+3. Google: set up a **payments profile**, then Monetize → Products → **One-time products** → create
+   `morningvoice.full`, USD 12.99, and activate it. (Google only allows this after an `.aab` that contains
+   the billing library has been uploaded, so upload to Internal testing first.)
+
+**RevenueCat** (free up to USD 2.5k monthly revenue)
+1. Sign up at app.revenuecat.com and create a project "Morning Voice".
+2. **Add the App Store app**: bundle ID `com.morningvoice.app`; upload an **In-App Purchase key** (.p8) from
+   App Store Connect → Users and Access → Integrations → In-App Purchase.
+3. **Add the Play Store app**: package `com.morningvoice.app`; upload a **service account JSON** (RevenueCat's
+   "Google Play service credentials" guide walks through it; Google can take up to 36 hours to accept it).
+4. **Products**: import `morningvoice.full` from both stores.
+5. **Entitlements**: create one called `full` and attach both products.
+6. **API keys** (Project settings → API keys): copy the public **App Store key** (`appl_…`) and **Play Store key**
+   (`goog_…`) into `RC` in `index.html`. These public keys are meant to ship inside the app; they aren't secrets.
+   Then `npm run sync` and rebuild.
+
+**Lower store fees (15% instead of 30%)**
+- Apple: apply to the **App Store Small Business Program** (developer.apple.com/app-store/small-business-program).
+- Google: the 15% rate applies to the first USD 1M a year once you set up your **account group** in Play Console
+  (Settings → Developer account → Account groups).
+
+**Test purchases**
+- iPhone: App Store Connect → Users and Access → **Sandbox** → add a tester; on the phone sign in under
+  Settings → Developer → Sandbox Apple Account. TestFlight builds also use the sandbox. Nothing is charged.
+- Android: Play Console → Settings → **License testing** → add your Google account; install from the Internal
+  testing link. Test cards are offered at checkout.
 
 ## 5. Test on real phones before submitting
 Do each on one iPhone and one Android phone.
@@ -82,10 +114,15 @@ Do each on one iPhone and one Android phone.
 - [ ] Force-quit and reopen: streak, progress, own texts and recordings are all still there
 - [ ] Airplane mode: everything works
 
-**Purchase (once RevenueCat is connected, with sandbox / test accounts)**
+**Purchase (sandbox / license-test accounts)**
 - [ ] Free week shows days left in Settings
 - [ ] After the free week: paywall on Start, locks on Standard/Deep/Real life/Yours/record
-- [ ] Buy → unlocked; delete and reinstall → Restore purchase → unlocked again
+- [ ] The price shows in your local currency on the paywall
+- [ ] Cancel the store sheet → nothing happens, no error
+- [ ] Buy → "Thank you", everything unlocked
+- [ ] Delete and reinstall → it unlocks by itself on launch (or after Restore purchase)
+- [ ] Restore with an account that never bought → "No purchase found"
+- [ ] Airplane mode → Buy shows "Store unavailable", nothing breaks
 
 **Android only**
 - [ ] Back button: closes sheets, asks before ending a session, otherwise goes to Today, then leaves the app

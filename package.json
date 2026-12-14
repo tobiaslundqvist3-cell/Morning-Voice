@@ -22,7 +22,8 @@
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/preferences": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
-    "@capacitor/status-bar": "^9.0.2"
+    "@capacitor/status-bar": "^9.0.2",
+    "@revenuecat/purchases-capacitor": "^15.2.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

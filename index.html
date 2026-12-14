@@ -1433,10 +1433,36 @@ $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet(fal
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#scrim').classList.contains('on'))closeSheet(false)});
 
 /* ---------- paywall ----------
-   STORE is a placeholder: buy() and restore() will call the App Store / Google Play (via RevenueCat) later. */
-const STORE={id:'morningvoice.full',price:'$12.99',test:true,
- async buy(){return ask('Test purchase','This is a test build, so no payment is taken. Unlock the full routine?','Unlock','Cancel')},
- async restore(){return false}};
+   Purchases go through RevenueCat (App Store / Google Play). Paste the two public SDK keys from
+   RevenueCat → Project settings → API keys below. While a key is empty (and always on the web)
+   STORE stays in test mode: no real payment, the button just unlocks. */
+const RC={ios:'',android:'',entitlement:'full'};
+const STORE={id:'morningvoice.full',price:'$12.99',test:true,prod:null,ready:null,
+ get P(){return NP.Purchases},
+ init(){const k=NATIVE&&this.P&&RC[PLAT];if(!k)return;this.test=false;
+  this.ready=this.P.configure({apiKey:k}).then(()=>{this.load();this.check();
+   NP.App&&NP.App.addListener('resume',()=>this.check())}).catch(()=>{});},
+ has(c){return !!(c&&c.entitlements&&c.entitlements.active&&c.entitlements.active[RC.entitlement])},
+ grant(c){if(this.has(c)&&!S.pro){S.pro=today();save();renderFull();renderHome();return true}return this.has(c)},
+ async load(){try{const r=await this.P.getProducts({productIdentifiers:[this.id],type:'NON_SUBSCRIPTION'});
+  const p=r&&r.products&&r.products[0];if(p){this.prod=p;if(p.priceString)this.price=p.priceString}}catch(e){}return this.prod},
+ async check(){try{const r=await this.P.getCustomerInfo();this.grant(r&&r.customerInfo)}catch(e){}},
+ code(e){return String(e&&(e.code??(e.data&&e.data.code))||'')},
+ async buy(){
+  if(this.test)return ask('Test purchase','This is a test build, so no payment is taken. Unlock the full routine?','Unlock','Cancel');
+  await this.ready;
+  if(!this.prod&&!await this.load()){ask('Store unavailable','We couldn’t reach the store. Check your connection and try again.','OK',null);return false}
+  try{const r=await this.P.purchaseStoreProduct({product:this.prod});
+   if(this.has(r&&r.customerInfo))return true;
+   ask('Almost there','Your purchase is being confirmed. It will unlock as soon as the store finishes.','OK',null);return false}
+  catch(e){const c=this.code(e);
+   if(c==='1'||e&&(e.userCancelled||e.data&&e.data.userCancelled))return false;
+   if(c==='6')return this.restore();
+   if(c==='20'){ask('Payment pending','Your payment is waiting for approval. The full routine unlocks as soon as it goes through.','OK',null);return false}
+   ask('Purchase didn’t go through','Nothing was charged. Please try again in a moment.','OK',null);return false}},
+ async restore(){if(this.test)return false;await this.ready;
+  try{const r=await this.P.restorePurchases();return this.has(r&&r.customerInfo)}catch(e){return false}}};
+STORE.init();
 let payWas=null;
 function openPay(why){
  if(sess&&sess.run){payWas=true;sess.run=false;setPlay()}else payWas=null;
@@ -1455,8 +1481,8 @@ function closePay(){const el=$('#pay');el.classList.remove('on');setTimeout(()=>
 function unlocked(){S.pro=today();save();hap(20);
  $('#payk').textContent='Thank you';$('#payh').textContent='Your routine is unlocked';$('#payp').textContent='Every routine, reading and recording is yours, for good.';
  setTimeout(closePay,1600)}
-$('#paybuy').addEventListener('click',async()=>{if(await STORE.buy())unlocked()});
-$('#payres').addEventListener('click',async()=>{if(await STORE.restore())unlocked();else ask('No purchase found','We couldn’t find an earlier purchase for this account. If you bought Morning Voice Full on another phone, sign in with the same Apple or Google account.','OK',null)});
+$('#paybuy').addEventListener('click',async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{if(await STORE.buy())unlocked()}finally{b.disabled=false}});
+$('#payres').addEventListener('click',async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;let ok=false;try{ok=await STORE.restore()}finally{b.disabled=false}if(ok)unlocked();else ask('No purchase found','We couldn’t find an earlier purchase for this account. If you bought Morning Voice Full on another phone, sign in with the same Apple or Google account.','OK',null)});
 $('#payno').addEventListener('click',closePay);$('#payx').addEventListener('click',closePay);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ed').hidden&&!$('#scrim').classList.contains('on')){closeEd();return}if(e.key==='Escape'&&!$('#pay').hidden&&!$('#scrim').classList.contains('on'))closePay()});
 function renderFull(){const l=trialLeft();
