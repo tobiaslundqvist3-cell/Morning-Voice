@@ -1,0 +1,28 @@
+{
+  "appId": "com.morningvoice.app",
+  "appName": "Morning Voice",
+  "webDir": "www",
+  "backgroundColor": "#f7ead6",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f7ead6"
+  },
+  "android": {
+    "backgroundColor": "#f7ead6"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 400,
+      "launchAutoHide": true,
+      "backgroundColor": "#f7ead6",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    },
+    "LocalNotifications": {
+      "iconColor": "#e7721a"
+    }
+  }
+}

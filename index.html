@@ -14,10 +14,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Morning Voice">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/nunito-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/nunito-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{color-scheme:light dark;
 --bg:light-dark(#f7ead6,#0d1322);
 --card:light-dark(#fcf3e4,#151d30);
@@ -590,6 +589,11 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 <script>
 {
 const $=s=>document.querySelector(s);
+/* ---------- native app (Capacitor): plugins are used only when running inside the iOS/Android app ---------- */
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),NP=NATIVE?Capacitor.Plugins:{},PLAT=NATIVE?Capacitor.getPlatform():'web';
+if(NATIVE)document.documentElement.classList.add('native',PLAT);
+function hap(ms){if(NATIVE&&NP.Haptics){NP.Haptics.impact({style:ms>=20?'MEDIUM':'LIGHT'}).catch(()=>{});return}try{navigator.vibrate?.(ms)}catch(e){}}
+const canHap=()=>NATIVE||!!navigator.vibrate;
 const IC={
  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a.6.6 0 0 0 .9.5l10.2-6.4a.6.6 0 0 0 0-1L8.9 5.1a.6.6 0 0 0-.9.5z"/></svg>',
  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.6" height="14" rx="1"/><rect x="13.9" y="5" width="3.6" height="14" rx="1"/></svg>',
@@ -650,7 +654,9 @@ const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Str
 const today=()=>dkey(new Date());
 let S={v:1,level:null,onboarded:false,sound:true,calm:false,len:'std',theme:'time',days:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)S=Object.assign(S,r)}catch(e){}
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function saveLocal(){const j=JSON.stringify(S);try{localStorage.setItem(KEY,j)}catch(e){}if(NATIVE)NP.Preferences?.set({key:KEY,value:j}).catch(()=>{})}
+if(NATIVE&&NP.Preferences)NP.Preferences.get({key:KEY}).then(({value})=>{let l=null;try{l=localStorage.getItem(KEY)}catch(e){}
+ if(value&&!l){try{localStorage.setItem(KEY,value);location.reload()}catch(e){}}else if(l&&l!==value)NP.Preferences.set({key:KEY,value:l}).catch(()=>{})}).catch(()=>{});
 function save(){saveLocal();sync.push()}
 
 const sync={ref:null,busy:false,again:false,
@@ -708,7 +714,8 @@ const isDayTime=()=>{const h=new Date().getHours();return h>=5&&h<18};
 function applyTheme(){const t=S.theme||'time',m=t==='time'?(isDayTime()?'light':'dark'):t==='system'?null:t,de=document.documentElement;
  if(m){if(de.dataset.theme!==m)de.dataset.theme=m}else delete de.dataset.theme;
  const sys=matchMedia('(prefers-color-scheme: dark)').matches,dark=m?m==='dark':sys;
- document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.setAttribute('content',m?(dark?'#0d1322':'#f7ead6'):(e.media.includes('dark')?'#0d1322':'#f7ead6')))}
+ document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.setAttribute('content',m?(dark?'#0d1322':'#f7ead6'):(e.media.includes('dark')?'#0d1322':'#f7ead6')));
+ if(NATIVE&&NP.StatusBar)NP.StatusBar.setStyle({style:dark?'DARK':'LIGHT'}).catch(()=>{})}
 setInterval(applyTheme,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});
 mq.addEventListener?.('change',applyCalm);
 
@@ -991,7 +998,7 @@ $('#hsun').addEventListener('pointerdown',e=>{if(isCalm())return;const g=lvGeo()
  e.preventDefault();$('#hsun').setPointerCapture?.(e.pointerId);lvStart();
  const a=Math.atan2(y,x),r=Math.hypot(x,y);lvKick(a,-2.8*Math.min(1,.45+r*.6),5);lvKick(a+Math.PI,.35,9);
  lv.rings.push({x,y,age:0});lv.pv-=.55;lv.drag={id:e.pointerId,x,y,sx:x,sy:y,moved:false};
- lv.tip.x=x*.9;lv.tip.y=y*.9;lv.tip.vx=lv.tip.vy=0;lv.ch.forEach((c,j)=>{c.x=x*.9*(j+1)/11;c.y=y*.9*(j+1)/11});lv.gl=false;try{navigator.vibrate?.(8)}catch(_){}});
+ lv.tip.x=x*.9;lv.tip.y=y*.9;lv.tip.vx=lv.tip.vy=0;lv.ch.forEach((c,j)=>{c.x=x*.9*(j+1)/11;c.y=y*.9*(j+1)/11});lv.gl=false;hap(8)});
 $('#hsun').addEventListener('pointermove',e=>{const d=lv.drag;if(!d||d.id!==e.pointerId)return;const g=lvGeo();d.x=(e.clientX-g.cx)/g.R;d.y=(e.clientY-g.cy)/g.R;if(Math.hypot(d.x-d.sx,d.y-d.sy)>.08)d.moved=true});
 function lvUp(e){const d=lv.drag;if(!d||d.id!==e.pointerId)return;lv.drag=null;const L=Math.hypot(lv.tip.x,lv.tip.y);lv.gl=L>1.05;if(lv.gl)lv.pv+=.25;if(!d.moved)lv.rings.push({x:d.x,y:d.y,age:-.06})}
 $('#hsun').addEventListener('pointerup',lvUp);$('#hsun').addEventListener('pointercancel',lvUp);
@@ -1006,7 +1013,7 @@ function lvTick(dt){if(!lv.on)return;const n=lv.NR,t=lv.tip,d=lv.drag;lv.T+=dt;
  let tx=0,ty=0,k=58,c=6;if(d){const L=Math.hypot(d.x,d.y),m=L>1?(1+.52*Math.tanh((L-1)/.9))/L:1;tx=d.x*m;ty=d.y*m;k=62;c=10}
  t.vx+=(k*(tx-t.x)-c*t.vx)*dt;t.vy+=(k*(ty-t.y)-c*t.vy)*dt;t.x+=t.vx*dt;t.y+=t.vy*dt;
  const L=Math.hypot(t.x,t.y);lv.ch.forEach((p,j)=>{const f=(j+1)/11,rate=d?5+3*f:7;p.x+=(t.x*f-p.x)*Math.min(1,dt*rate);p.y+=(t.y*f-p.y)*Math.min(1,dt*rate)});
- if(lv.gl&&!d&&L<.75){lv.gl=false;lvKick(Math.atan2(t.y,t.x),1.5,6);lv.pv+=.35;lv.rings.push({x:t.x*.9,y:t.y*.9,age:0});try{navigator.vibrate?.(6)}catch(_){}}
+ if(lv.gl&&!d&&L<.75){lv.gl=false;lvKick(Math.atan2(t.y,t.x),1.5,6);lv.pv+=.35;lv.rings.push({x:t.x*.9,y:t.y*.9,age:0});hap(6)}
  lv.w+=((d?1:L>.3?1:0)-lv.w)*Math.min(1,dt*(d?8:2.5));lv.pr+=((d?1:0)-lv.pr)*Math.min(1,dt*(d?6:2));
  lv.rings=lv.rings.filter(r=>(r.age+=dt*RS)<1.5);
  let e=0;for(let i=0;i<n;i++)e=Math.max(e,Math.abs(lv.h[i]),Math.abs(lv.v[i])*.05);
@@ -1055,7 +1062,7 @@ const BST=[[0,'255,252,248',1],[.34,'255,251,246',1],[.44,'255,250,243',.985],[.
 function burstTick(r,sc){if(r<3){if(bur.classList.contains('on')&&!bur.classList.contains('fade'))bur.classList.remove('on');return}
  const b=$('#stage').getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,W=innerWidth,H=innerHeight,far=Math.max(Math.hypot(x,y),Math.hypot(W-x,y),Math.hypot(x,H-y),Math.hypot(W-x,H-y)),
   R1=far/.42,R0=Math.max(4,b.width*.38*sc*3.2),q=Math.min(1,(r-3)/3.12),e=.5-.5*Math.cos(Math.PI*q),Rr=Math.exp(Math.log(R0)+(Math.log(R1)-Math.log(R0))*e),D=Math.min(2,devicePixelRatio||1);
- if(!sess.bst){sess.bst=1;try{navigator.vibrate?.(14)}catch(_){}}
+ if(!sess.bst){sess.bst=1;hap(14)}
  const cw=Math.round(W*D),ch=Math.round(H*D);if(bur.width!==cw||bur.height!==ch){bur.width=cw;bur.height=ch}
  const c=bctx;c.setTransform(D,0,0,D,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);
  const g=c.createRadialGradient(x,y,0,x,y,Rr);BST.forEach(([o,col,a])=>g.addColorStop(o,`rgba(${col},${a})`));c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -1063,7 +1070,7 @@ function burstTick(r,sc){if(r<3){if(bur.classList.contains('on')&&!bur.classList
  bnoise=bnoise||burstNoise();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-atop';c.fillStyle=bnoise;c.fillRect(0,0,cw,ch);c.globalCompositeOperation='source-over';
  bur.classList.remove('fade');bur.classList.add('on')}
 function burstOut(){if(!bur.classList.contains('on'))return false;bur.classList.add('fade');setTimeout(()=>{if(bur.classList.contains('fade'))bur.classList.remove('on','fade')},1900);return true}
-function releaseHold(){if(!sess||sess.rel)return;sess.rel=true;sess.relT=0;sess.held=sess.hold;try{navigator.vibrate?.(30)}catch(e){}}
+function releaseHold(){if(!sess||sess.rel)return;sess.rel=true;sess.relT=0;sess.held=sess.hold;hap(30)}
 $('#stage').addEventListener('click',()=>{if(sess&&STEPS[sess.i].mode==='final'&&$('#stage').classList.contains('tap')&&sess.run)releaseHold()});
 $('#prev').addEventListener('click',()=>{if(!sess)return;stopRec();if(sess.ph==='act'&&sess.t>4)goStep(sess.i,true);else goStep(Math.max(0,sess.i-1),true)});
 $('#trans').addEventListener('click',()=>{if(sess&&sess.ph==='tr'){if(!sess.run){sess.run=true;setPlay()}beginAct()}});
@@ -1076,10 +1083,10 @@ document.addEventListener('keydown',e=>{if(view!=='sess'||!sess||$('#scrim').cla
  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();togglePlay()}
  if(e.key==='ArrowRight')next(false);if(e.key==='Enter'&&$('#stage').classList.contains('tap'))releaseHold()});
 
-async function wake(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
+async function wake(){if(NATIVE&&NP.KeepAwake){NP.KeepAwake.keepAwake().catch(()=>{});return}try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sess)wake()});
 
-function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,okSteps=[...sess.ok];sess=null;try{wl?.release()}catch(e){}wl=null;
+function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,okSteps=[...sess.ok];sess=null;try{wl?.release()}catch(e){}wl=null;if(NATIVE)NP.KeepAwake?.allowSleep().catch(()=>{});
  if(done||p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);if(done)d.done++;save()}
  if(done){show('done');renderDone(okSteps,fromBurst)}else show('home')}
 
@@ -1111,6 +1118,18 @@ const rdb={db:null,mem:[],
  all(){if(!this.db)return Promise.resolve(this.mem.slice());return new Promise(res=>{try{const q=this.db.transaction('rec').objectStore('rec').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>res(this.mem.slice())}catch(e){res(this.mem.slice())}})},
  add(r){this.mem.push(r);if(!this.db)return Promise.resolve();return new Promise(res=>{try{const tx=this.db.transaction('rec','readwrite');tx.objectStore('rec').put(r);tx.oncomplete=res;tx.onerror=res}catch(e){res()}})},
  del(id){this.mem=this.mem.filter(x=>x.id!==id);if(!this.db)return Promise.resolve();return new Promise(res=>{try{const tx=this.db.transaction('rec','readwrite');tx.objectStore('rec').delete(id);tx.oncomplete=res;tx.onerror=res}catch(e){res()}})}};
+if(NATIVE&&NP.Filesystem&&NP.Preferences){const FS=NP.Filesystem,RK='mvr.recs';
+ const ext=t=>/mp4|aac|m4a/.test(t)?'m4a':/ogg/.test(t)?'ogg':/wav/.test(t)?'wav':'webm';
+ const b64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=rej;fr.readAsDataURL(blob)});
+ Object.assign(rdb,{list:[],
+  async open(){try{const {value}=await NP.Preferences.get({key:RK});this.list=JSON.parse(value||'[]')}catch(e){this.list=[]}},
+  async all(){return this.list.map(m=>Object.assign({},m))},
+  persist(){return NP.Preferences.set({key:RK,value:JSON.stringify(this.list)}).catch(()=>{})},
+  async add(r){try{r.file='rec/'+r.id+'.'+ext(r.type||'');await FS.writeFile({path:r.file,data:await b64(r.blob),directory:'DATA',recursive:true});
+   this.list.push({id:r.id,date:r.date,dur:r.dur,type:r.type,p:r.p,file:r.file});await this.persist()}catch(e){}},
+  async del(id){const m=this.list.find(x=>x.id===id);this.list=this.list.filter(x=>x.id!==id);await this.persist();if(m&&m.file)FS.deleteFile({path:m.file,directory:'DATA'}).catch(()=>{})},
+  async blobOf(r){if(r.blob)return r.blob;try{const {data}=await FS.readFile({path:r.file,directory:'DATA'});
+   const bin=atob(typeof data==='string'?data:''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return r.blob=new Blob([u],{type:r.type||'audio/mp4'})}catch(e){return null}}})}
 let recs=[];
 const recReady=rdb.open().then(()=>rdb.all()).then(r=>{recs=r.sort((a,b)=>b.id-a.id)});
 const lastToday=()=>recs.find(r=>r.date===today());
@@ -1146,15 +1165,15 @@ function meterTick(){if(recMode!=='rec'||!mr)return;let v=0;
 
 const player=new Audio();let playing=null,pbtn=null,purl=null;
 function resetPB(){if(pbtn){pbtn.innerHTML=IC.play;pbtn.classList.remove('on');pbtn.setAttribute('aria-label','Play recording')}pbtn=null}
-function playRec(r,btn){if(playing===r.id){player.pause();playing=null;resetPB();return}
- player.pause();resetPB();if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(r.blob);player.src=purl;
+async function playRec(r,btn){if(playing===r.id){player.pause();playing=null;resetPB();return}
+ player.pause();resetPB();const blob=r.blob||(rdb.blobOf&&await rdb.blobOf(r));if(!blob)return;if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(blob);player.src=purl;
  player.play().then(()=>{playing=r.id;pbtn=btn;btn.innerHTML=IC.pause;btn.classList.add('on');btn.setAttribute('aria-label','Pause recording')}).catch(()=>{playing=null})}
 player.addEventListener('ended',()=>{playing=null;resetPB()});
 
 /* ---------- done ---------- */
 /* finish-ring haptics: a tiny tick as each ring fills (no sound) */
-function ringTicks(okSteps,late){if(isCalm()||!navigator.vibrate)return;
- okSteps.forEach((i,n)=>{const dt=.35+i*.42+(late?1.4:0)+.4,last=n===okSteps.length-1;setTimeout(()=>navigator.vibrate(last?14:7),dt*1000+30)})}
+function ringTicks(okSteps,late){if(isCalm()||!canHap())return;
+ okSteps.forEach((i,n)=>{const dt=.35+i*.42+(late?1.4:0)+.4,last=n===okSteps.length-1;setTimeout(()=>hap(last?14:7),dt*1000+30)})}
 function renderDone(okSteps,late){const s=stats();
  $('#denc').textContent=encourage();
  $('#dstreak').textContent=s.streak>1?'Day '+s.streak+' of your streak':'Your streak starts today';
@@ -1230,20 +1249,32 @@ let bip=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function renderInstall(){const el=$('#pinst');
- if(framed||standalone()||!(bip||isIOS)){el.hidden=true;return}
+ if(NATIVE||framed||standalone()||!(bip||isIOS)){el.hidden=true;return}
  el.hidden=false;$('#pinstb').hidden=!bip;
  $('#pinsts').textContent=bip?'Home-screen icon, full screen, works offline':'In Safari, tap Share, then Add to Home Screen'}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(view==='prog')renderInstall()});
 addEventListener('appinstalled',()=>{bip=null;if(view==='prog')renderInstall()});
 $('#pinstb').addEventListener('click',async()=>{if(!bip)return;bip.prompt();try{await bip.userChoice}catch(e){}bip=null;renderInstall()});
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!framed)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!NATIVE&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!framed)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---------- reminder (daily calendar event with an alert) ---------- */
 function renderRem(){$('#premt').value=S.rt||'07:00';
+ if(NATIVE){$('#premr').hidden=false;$('#premb').textContent=S.rset?'Turn off':'Remind me';
+  $('#prems').textContent=S.remErr||(S.rset?'A gentle notification every morning at '+(S.rt||'07:00')+'.':'Get a gentle notification each morning.');return}
  $('#premr').hidden=framed;
  $('#prems').textContent=framed?'Open the app from GitHub Pages to add a daily reminder.':S.rset?'Added for '+S.rset+'. To change it, delete the old event in your calendar and add a new one.':'A daily calendar alert — it works even when the app is closed.'}
-$('#premt').addEventListener('change',e=>{S.rt=e.target.value||'07:00';saveLocal()});
-$('#premb').addEventListener('click',()=>{const t=(S.rt=$('#premt').value||'07:00'),[h,m]=t.split(':').map(Number),d=new Date();
+$('#premt').addEventListener('change',e=>{S.rt=e.target.value||'07:00';saveLocal();if(NATIVE&&S.rset){schedRem();renderRem()}});
+async function schedRem(){const LN=NP.LocalNotifications;if(!LN)return false;const [h,m]=(S.rt||'07:00').split(':').map(Number);
+ try{await LN.cancel({notifications:[{id:1}]})}catch(e){}
+ try{await LN.schedule({notifications:[{id:1,title:'Good morning',body:'Ten calm minutes for your voice. Ready when you are.',schedule:{on:{hour:h,minute:m},allowWhileIdle:true}}]});S.rset=S.rt||'07:00';return true}catch(e){return false}}
+async function nativeRem(){const LN=NP.LocalNotifications;if(!LN)return;S.remErr='';S.rt=$('#premt').value||'07:00';
+ if(S.rset){try{await LN.cancel({notifications:[{id:1}]})}catch(e){}S.rset=null}
+ else{let p='denied';try{p=(await LN.requestPermissions()).display}catch(e){}
+  if(p!=='granted')S.remErr='Notifications are off for Morning Voice. Turn them on in your phone’s Settings, then try again.';
+  else if(!(await schedRem()))S.remErr='The reminder couldn’t be set. Please try again.'}
+ saveLocal();renderRem()}
+if(NATIVE&&S.rset)schedRem();
+$('#premb').addEventListener('click',()=>{if(NATIVE){nativeRem();return}const t=(S.rt=$('#premt').value||'07:00'),[h,m]=t.split(':').map(Number),d=new Date();
  if(d.getHours()*60+d.getMinutes()>=h*60+m)d.setDate(d.getDate()+1);
  const z=n=>String(n).padStart(2,'0'),u=new Date(),stamp=u.getUTCFullYear()+z(u.getUTCMonth()+1)+z(u.getUTCDate())+'T'+z(u.getUTCHours())+z(u.getUTCMinutes())+z(u.getUTCSeconds())+'Z';
  const url=location.href.split('#')[0];
@@ -1266,6 +1297,14 @@ function closeSheet(v){$('#scrim').classList.remove('on');if(sheetRes){sheetRes(
 $('#shok').addEventListener('click',()=>closeSheet(true));$('#shno').addEventListener('click',()=>closeSheet(false));
 $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#scrim').classList.contains('on'))closeSheet(false)});
+
+/* ---------- Android back button ---------- */
+if(NATIVE&&NP.App)NP.App.addListener('backButton',()=>{
+ if($('#scrim').classList.contains('on')){closeSheet(false);return}
+ if(view==='sess'){$('#quit').click();return}
+ if(view==='done'){$('#dok').click();return}
+ if(view==='set'||view==='prog'){show('home');return}
+ NP.App.minimizeApp().catch(()=>NP.App.exitApp())});
 
 /* ---------- boot ---------- */
 $('#start').addEventListener('click',async()=>{

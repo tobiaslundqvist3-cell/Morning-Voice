@@ -1,0 +1,39 @@
+name: Build apps
+
+# Builds the iOS and Android apps from the same index.html that GitHub Pages serves.
+# Android: an installable debug APK is attached to each run (Actions -> run -> Artifacts).
+# iOS: a simulator build, to prove the Xcode project compiles (signing comes later).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'fonts/**', 'package*.json', 'capacitor.config.json', 'android/**', 'ios/**', 'scripts/**', '.github/workflows/build-apps.yml']
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build && npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morning-voice-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build && npx cap sync ios
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
+        shell: bash -o pipefail {0}
