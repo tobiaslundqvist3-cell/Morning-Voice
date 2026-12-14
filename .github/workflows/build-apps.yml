@@ -28,6 +28,8 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
   ios:
+    # Manual only (Actions -> Build apps -> Run workflow): GitHub hasn't been assigning macOS machines to this repo.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
