@@ -154,8 +154,6 @@ body.home #sky{opacity:1}
 .hcopy{text-align:center;margin:14px 0 22px}
 .hcopy h2{font-size:clamp(24px,6.4vw,30px);font-weight:600;letter-spacing:-.02em;line-height:1.15}
 .hcopy p{color:var(--mute);margin-top:6px;font-size:15px}
-.donechip{display:inline-flex;align-items:center;gap:6px;color:var(--sage);font-weight:600;font-size:15px;margin-top:8px}
-.donechip svg{width:16px;height:16px}
 .week{width:100%;max-width:340px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:22px;text-align:center}
 .week span{font-size:13px;color:var(--mute)}
 .dot{width:12px;height:12px;border-radius:50%;margin:6px auto 0;border:1.5px solid var(--faint)}
@@ -427,6 +425,9 @@ radial-gradient(ellipse 45% 35% at 50% 55%,light-dark(rgba(250,222,184,.3),rgba(
 body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .25 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @media (max-height:720px){.passage{font-size:clamp(20px,5.4vw,22px);line-height:1.45;padding:18px 20px}}
+/* counter sits above the command, a little larger */
+.cue{flex-direction:column;align-items:center;gap:4px}
+.cue span{order:-1;font-size:26px;font-weight:600;line-height:1;min-height:26px;opacity:.75;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -452,7 +453,6 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
       <h2 id="htitle">Your morning voice routine</h2>
       <div class="seg lens" id="hlen" role="group" aria-label="Routine length"></div>
       <p id="hmeta"></p>
-      <div class="donechip" id="hdone" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Today's routine is complete</div>
     </div>
     <button class="btn" id="start">Start routine</button>
     <div class="week" id="hweek" aria-label="This week"></div>
@@ -766,7 +766,7 @@ function renderHome(){const h=new Date().getHours();
  $('#htitle').textContent=h<5||h>=18?'Your evening voice routine':'Your morning voice routine';
  $('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const s=stats();
- const done=!!S.days[today()]?.done;$('#hdone').hidden=!done;$('#start').textContent=done?'Train again':'Start routine';
+ const done=!!S.days[today()]?.done;$('#start').textContent=done?'Train again':'Start routine';
  $('#hweek').innerHTML=weekHTML();
  $('#hlen').innerHTML=LENS.map(([id,t])=>`<button data-len="${id}" aria-pressed="${S.len===id}">${t}</button>`).join('');
  $('#hmeta').textContent='About '+totalMin()+' minutes · six guided steps';
@@ -1277,10 +1277,10 @@ $('#t-home').addEventListener('click',()=>show('home'));
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
 applyLen();applyCalm();applyTheme();
-if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#hdate','#htitle','#hlen','#hmeta','#hdone','#start','#hweek','#hsunnote','#tabs'];
+if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#hdate','#htitle','#hlen','#hmeta','#start','#hweek','#hsunnote','#tabs'];
   renderHome();
   /* the UI settles in slowly: long, soft fades in an overlapping wave */
-  const els=ui.map(q=>$(q)).filter((e,k)=>e&&!(ui[k]==='#hdone'&&e.hidden)),F=[];let at=3.3;
+  const els=ui.map(q=>$(q)).filter(e=>e),F=[];let at=3.3;
   els.forEach((e,k)=>{const du=.95;e.classList.add('iu');e.style.setProperty('--dl',at.toFixed(3)+'s');at+=.24});de.classList.add('intro');setTimeout(()=>de.classList.add('live'),3600);
   setTimeout(()=>{$('#v-home').style.animation='none';de.classList.remove('intro','live');ui.forEach(q=>$(q)?.classList.remove('iu'))},at*1000+1800)}
  show('home')}else{show('onb');renderOnb()}
