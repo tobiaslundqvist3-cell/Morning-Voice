@@ -183,6 +183,11 @@ body.home #sky{opacity:1}
 .passage s.ln{display:block;margin:4px 0}
 .ptitle{margin-bottom:6px}
 .minis{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.minis small{flex-basis:100%;margin:0 0 2px}.minis .pill{font-weight:500;min-height:40px}
+.hcall{margin-top:4px;padding:6px 14px;min-height:36px}
+.dask{width:100%;max-width:340px}.dask .lab{font-size:15px;font-weight:600}
+.daskrow{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap}
+.daskrow input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink)}
+.daskrow .pill{min-height:44px;padding:0 18px;background:var(--btn);color:var(--btnink);border-color:transparent}
 .remrow{display:flex;gap:10px;align-items:center;padding:0 0 14px;border-bottom:1px solid var(--line)}
 .remrow input{font:inherit;font-size:16px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);flex:none}
 .remrow .btn{min-height:48px;font-size:15px;flex:1}
@@ -415,6 +420,7 @@ body.home #sky{opacity:1}
 .chip[aria-checked=true]{background:none;color:var(--ink);border-color:var(--ink);font-weight:600}
 .dweek .week{display:none}
 .dweek .lab{font-size:14px;font-weight:500;color:var(--mute);margin:0}
+.dask .lab{font-size:14px;font-weight:500;color:var(--mute)}
 #dlisten,#dcmp{min-height:40px;border:0;font-size:15px;color:var(--mute);background:none}
 /* ---------- Warm, uneven cream paper ---------- */
 body::before{content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
@@ -517,6 +523,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
       <p id="hmeta"></p>
     </div>
     <button class="btn" id="start">Start routine</button>
+    <button class="linkbtn hcall" id="hcall">Before a call · 4-minute warm-up</button>
     <div class="week" id="hweek" aria-label="This week"></div>
     <p class="sunnote" id="hsunnote"></p>
   </div>
@@ -593,7 +600,9 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     <h1>Your voice is ready.<span>Make today count.</span></h1>
     <p id="denc"></p>
     <div class="feel"><div class="lab" id="dfeell">How does your voice feel?</div><div class="chips" id="dfeel" role="radiogroup" aria-label="How your voice feels"></div></div>
-    <div class="dweek"><div class="lab" id="dstreak"></div><div class="week" id="dweekd"></div></div>
+    <div class="dweek" id="dweek"><div class="lab" id="dstreak"></div><div class="week" id="dweekd"></div></div>
+    <div class="dask" id="dask" hidden><div class="lab" id="daskl">Same time tomorrow?</div>
+      <div class="daskrow" id="daskrow"><input type="time" id="dasktime" aria-label="Reminder time"><button class="pill" id="daskyes">Remind me</button><button class="linkbtn" id="daskno">Not now</button></div></div>
   </div>
   <div class="dfoot">
     <button class="btn ghost" id="dlisten" hidden>Hear today's reading</button>
@@ -728,6 +737,7 @@ const MINI={
   why:'A relaxed “mm-hmm”, the sound you make when you agree with someone, sits right where your natural speaking voice lives. Carrying that easy buzz straight into a short phrase helps you speak from a comfortable, grounded place, without pushing your pitch up or down.',
   how:'Say a relaxed “mm-hmm”, then say the phrase on screen in that same easy voice.',
   tips:['A relaxed “mm-hmm”, like agreeing with a friend','Notice the gentle buzz on your lips','Say the phrase in that same easy voice','No need to go lower — just stay easy','Let each phrase land, then breathe']}};
+const CALL=[{...ROUTINE[0],name:'Low breathing',purpose:'Settle your breath before you speak.',dur:40},{...MINI.hum,dur:55},{...MINI.trill,dur:50},{...MINI.mmhm,dur:66}];
 const MMHM=['Good morning.','That works for me.','Let me explain.','Thanks for waiting.','Here’s what I think.','Nice to meet you.','Let’s get started.','I’ll take it from here.'];
 const PASSAGES=[
  'You are measured by what you do when no one is watching. Get up when the alarm sounds. Keep the promise you made to yourself. Discipline is quiet, but it builds something strong. Today, do the hard thing first, and do it well.',
@@ -946,20 +956,20 @@ function phaseOf(m,t){let p;
 function startSession(){actx();
  applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:locked()?'read':wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
  show('sess');setupStep();wake()}
-function startMini(k){if(!MINI[k]||!S.onboarded||sess)return;
+function startMini(k){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
  if(!$('#pay').hidden)closePay();if($('#scrim').classList.contains('on'))closeSheet(false);
  const de=document.documentElement;if(de.classList.contains('intro')){de.classList.remove('intro','live');document.querySelectorAll('.iu').forEach(e=>e.classList.remove('iu'));$('#v-home').style.animation='none'}
- actx();STEPS=[MINI[k]];setSegs();
+ actx();STEPS=k==='call'?CALL:[MINI[k]];setSegs();
  sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:'read',mini:k,from:view==='set'?'set':'home'};
  show('sess');setupStep();wake()}
 function setupStep(){const st=STEPS[sess.i];
- $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=sess.mini?'':(sess.i+1)+'/'+STEPS.length;
+ $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=sess.mini&&STEPS.length<2?'':(sess.i+1)+'/'+STEPS.length;
  $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('cv',st.mode==='hum'||st.mode==='final');
  $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':st.pat?'Listening · your voice moves the sun':'Listening · your hum moves the sun';
  if(st.mode==='hum'||st.mode==='final')micOn();else micOff();
  $('#stage').hidden=st.mode==='speak';$('#speak').hidden=st.mode!=='speak';
  if(st.mode==='speak')setupSpeak();
- $('#trstep').textContent=sess.mini?'A minute for your voice':sess.i===0?'Step 1 of '+STEPS.length:'Next · '+(sess.i+1)+' of '+STEPS.length;
+ $('#trstep').textContent=sess.mini==='call'?'Before a call · '+(sess.i+1)+' of '+STEPS.length:sess.mini?'A minute for your voice':sess.i===0?'Step 1 of '+STEPS.length:'Next · '+(sess.i+1)+' of '+STEPS.length;
  $('#trname').textContent=st.name;$('#trhow').textContent=st.mode==='speak'&&sess.sk==='lines'?'Say each everyday line twice — slowly, clearly, from the chest.':st.how;
  $('#trans').classList.add('on');
  sess.lc='';sess.ti=-1;sess.si=-1;
@@ -1206,7 +1216,7 @@ $('#trans').addEventListener('click',()=>{if(sess&&sess.ph==='tr'){if(!sess.run)
 $('#sinfo').addEventListener('click',async()=>{if(!sess)return;const st=STEPS[sess.i],was=sess.run;sess.run=false;setPlay();
  await ask(st.name,st.why,'Got it',null);if(sess){sess.run=was;setPlay()}});
 $('#quit').addEventListener('click',async()=>{if(!sess)return;const was=sess.run;sess.run=false;setPlay();
- const ok=sess.mini?await ask('End this exercise?','You can come back to it any time from Settings.','End','Keep going'):await ask('End this session?','Your practice time is saved. The routine counts as complete once you reach the end.','End session','Keep going');
+ const ok=sess.mini?await ask(sess.mini==='call'?'End the warm-up?':'End this exercise?','You can come back to it any time.','End','Keep going'):await ask('End this session?','Your practice time is saved. The routine counts as complete once you reach the end.','End session','Keep going');
  if(!sess)return;if(ok)endSession(false);else{sess.run=was;setPlay()}});
 document.addEventListener('keydown',e=>{if(view!=='sess'||!sess||$('#scrim').classList.contains('on'))return;
  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();togglePlay()}
@@ -1219,10 +1229,10 @@ function back(){if(!sess||view!=='sess')return;wake();const m=STEPS[sess.i].mode
 document.addEventListener('visibilitychange',()=>{if(document.hidden)away();else back()});
 if(NATIVE&&NP.App){NP.App.addListener('pause',away);NP.App.addListener('resume',back)}
 
-function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,okSteps=[...sess.ok],mini=sess.mini,from=sess.from;sess=null;try{wl?.release()}catch(e){}wl=null;if(NATIVE)NP.KeepAwake?.allowSleep().catch(()=>{});
+function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,okSteps=[...sess.ok],mini=sess.mini,from=sess.from,fin=okSteps.includes(STEPS.length-1);sess=null;try{wl?.release()}catch(e){}wl=null;if(NATIVE)NP.KeepAwake?.allowSleep().catch(()=>{});
  if(mini){STEPS=ROUTINE;setSegs();
   if(p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);d.mini=(d.mini||0)+1;save()}
-  show(from||'home');if(okSteps.length){hap(20);ask('Nicely done','Carry that easy voice into your next conversation.','Done',null)}return}
+  show(from||'home');if(fin){hap(20);if(mini==='call')ask('You’re warmed up','Take one low breath before your first word, and let it come slowly.','Done',null);else ask('Nicely done','Carry that easy voice into your next conversation.','Done',null)}return}
  if(done||p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);if(done)d.done++;save()}
  /* ask for a store rating once, on the done screen after the 5th finished routine (native app only; the store decides whether to show it) */
  if(done&&NATIVE&&NP.InAppReview&&!S.rv&&stats().routines>=5){S.rv=today();saveLocal();setTimeout(()=>NP.InAppReview.requestReview().catch(()=>{}),4200)}
@@ -1350,12 +1360,23 @@ function renderDone(okSteps,late){const s=stats();
  $('#dlisten').hidden=!lt||cmp;$('#dcmp').hidden=!cmp;
  renderFeel();
  if(!okSteps)return;
+ remOffer();
  /* finish rings: one arc per exercise, filling in order; skipped exercises stay as a faint track */
  const r=$('#dring'),c=$('#dcheck'),L=(1/6-.03).toFixed(4);
  r.innerHTML=ROUTINE.map((_,i)=>{const rot=`transform="rotate(${-90+i*60+5.4} 50 50)"`;
   return`<circle class="trk" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L}"/>`+(okSteps.includes(i)?`<circle class="seg" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L};--d:${(.35+i*.42+(late?1.4:0)).toFixed(2)}s"/>`:'')}).join('');
  r.classList.remove('on');c.classList.remove('on');void r.getBoundingClientRect();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{r.classList.add('on');c.classList.add('on');ringTicks([...okSteps].sort((x,y)=>x-y),late)}));}
+function remOffer(){const r=stats().routines,n=S.remAsk||0,can=(NATIVE||!framed)&&!S.rset;
+ const go=can&&((r===1&&n===0)||(r>=3&&n===1));$('#dask').hidden=!go;$('#dweek').hidden=go;if(!go)return;
+ S.remAsk=n+1;saveLocal();const d=new Date(),h=d.getHours(),z=x=>String(x).padStart(2,'0');
+ const mm=Math.round((h*60+d.getMinutes())/5)*5;$('#dasktime').value=h>=5&&h<11?z(Math.floor(mm/60)%24)+':'+z(mm%60):S.rt||'07:30';
+ $('#daskl').textContent='Same time tomorrow? A gentle morning reminder helps it stick.';$('#daskrow').hidden=false}
+const fmtT=t=>{const[h,m]=t.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+$('#daskyes').addEventListener('click',async()=>{const t=$('#dasktime').value||'07:30';S.rt=t;$('#premt').value=t;
+ if(NATIVE){if(!S.rset)await nativeRem()}else $('#premb').click();
+ $('#daskrow').hidden=!!S.rset;$('#daskl').textContent=S.rset?'Done. See you tomorrow at '+fmtT(t)+'.':(S.remErr||'The reminder couldn’t be set. You can add it later in Settings.')});
+$('#daskno').addEventListener('click',()=>{$('#dask').hidden=true;$('#dweek').hidden=false});
 function renderFeel(){const f=S.days[today()]?.feel||0;
  $('#dfeel').innerHTML=FEELS.map((t,i)=>`<button class="chip" role="radio" data-f="${i+1}" aria-checked="${f===i+1}">${t}</button>`).join('');
  $('#dfeell').textContent=f?'Noted. Watch the trend in Progress.':'How does your voice feel?'}
@@ -1491,7 +1512,7 @@ function renderDay(){const n=S.dn||0;$('#pdayn').hidden=!NATIVE;
  if(NATIVE)$('#pdayn').innerHTML=DAYN.map(([v,t])=>`<button data-n="${v}" aria-pressed="${n===v}">${t}</button>`).join('');
  $('#pdays').textContent=S.dayErr||(n&&nOff?NOFF:'')||(!NATIVE?'Short exercises and calm-voice reminders during the day, in the phone app.':
   n?'A short exercise or a calm-voice reminder, '+n+' times a day between late morning and late afternoon. Tap an exercise to start it.':'Short exercises and calm-voice reminders during the day.');
- $('#pmini').innerHTML='<small>Try one now · about 90 seconds</small>'+Object.entries(MINI).map(([k,m])=>`<button class="pill" data-mini="${k}">${m.short}</button>`).join('')}
+ $('#pmini').innerHTML='<small>Try one now</small><button class="pill" data-mini="call">Before a call · 4 min</button>'+Object.entries(MINI).map(([k,m])=>`<button class="pill" data-mini="${k}">${m.short}</button>`).join('')}
 $('#pdayn').addEventListener('click',async e=>{const b=e.target.closest('[data-n]'),LN=NP.LocalNotifications;if(!b||!LN)return;const v=+b.dataset.n;S.dayErr='';
  if(v){let p='denied';try{p=(await LN.requestPermissions()).display}catch(x){}
   if(p!=='granted'){S.dayErr='Notifications are off for Morning Voice. Turn them on in your phone’s Settings, then try again.';renderDay();return}}
@@ -1586,10 +1607,11 @@ $('#start').addEventListener('click',async()=>{
   if(rest)return}
  startSession()});
 $('#t-home').addEventListener('click',()=>show('home'));
+$('#hcall').addEventListener('click',()=>startMini('call'));
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
 applyLen();applyCalm();applyTheme();
-if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#hdate','#htitle','#hlen','#hmeta','#start','#hweek','#hsunnote','#tabs'];
+if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#hdate','#htitle','#hlen','#hmeta','#start','#hcall','#hweek','#hsunnote','#tabs'];
   renderHome();
   /* the UI settles in slowly: long, soft fades in an overlapping wave */
   const els=ui.map(q=>$(q)).filter(e=>e),F=[];let at=3.3;

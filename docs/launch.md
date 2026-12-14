@@ -115,6 +115,11 @@ Do each on one iPhone and one Android phone.
       → same; tap a calm-voice tip → the app just opens
 - [ ] Daytime moments → Off → no more daytime notifications
 
+**Reminder offer and warm-up**
+- [ ] After the very first routine the finish screen offers "Same time tomorrow?"; Remind me → notification
+      permission → "Done. See you tomorrow at …"; it arrives the next morning
+- [ ] Home → "Before a call": four short steps, the sun reacts to your voice, ends with "You're warmed up"
+
 **Interruptions and audio** (things only a real phone shows)
 - [ ] Press the home button or lock the phone mid-routine → back in the app the session is paused; play
       continues it and the sun still reacts to your hum
