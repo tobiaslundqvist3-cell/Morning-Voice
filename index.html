@@ -7,7 +7,7 @@
 <title>Morning Voice</title>
 <meta name="claude:search" content="A mobile-first morning voice training app with a guided ten-minute routine: diaphragmatic breathing, humming, pitch slides, yawn-sighs and slow reading practice, finished with a calm breathing session. A glowing sphere expands and contracts to guide each breath, with timers, pause and skip controls, voice recording, streaks and a simple progress view. Similar to a meditation or breathing app, applied to vocal warm-ups and speaking practice.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7ead6">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1322">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,16 +19,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f7ead6,#121315);
---card:light-dark(#fcf3e4,#1a1b1e);
---ink:light-dark(#1b1d1f,#eeece7);
---mute:light-dark(#66696a,#9b9c98);
---faint:light-dark(#b9b4ab,#4a4c50);
---line:light-dark(#e7ddce,#26282c);
+--bg:light-dark(#f7ead6,#0d1322);
+--card:light-dark(#fcf3e4,#151d30);
+--ink:light-dark(#1b1d1f,#e9edf4);
+--mute:light-dark(#66696a,#929fb5);
+--faint:light-dark(#b9b4ab,#3d4960);
+--line:light-dark(#e7ddce,#222c42);
 --sage:light-dark(#6c8276,#93a99b);
 --amber:light-dark(#b5772c,#dba35b);
 --glow:light-dark(rgba(226,98,14,.48),rgba(230,100,16,.42));
---btn:light-dark(#1f2224,#eeece7);--btnink:light-dark(#f5f3ee,#141517);
+--btn:light-dark(#1f2224,#e9edf4);--btnink:light-dark(#f5f3ee,#0f1626);
 --o1:#ef861a;--o2:#e7721a;--o3:#dc6218;--o4:#cf5316;--o5:#c04614;
 --oshadow:light-dark(rgba(150,30,5,.42),rgba(200,60,10,.3));
 --ease:cubic-bezier(.4,0,.2,1)}
@@ -147,7 +147,7 @@ html.intro .iu{animation:uiin 1.7s cubic-bezier(.3,.1,.2,1) both;animation-delay
 #sky{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s}
 body.home #sky{opacity:1}
 #sky i{position:absolute;inset:0;transition:opacity 2.8s var(--ease)}
-#sky .sd{background:linear-gradient(180deg,light-dark(#efe0c9,#0e1116) 0%,light-dark(#f5e6d0,#18141a) 42%,transparent 78%)}
+#sky .sd{background:linear-gradient(180deg,light-dark(#efe0c9,#0a1020) 0%,light-dark(#f5e6d0,#131b30) 42%,transparent 78%)}
 #sky .sy{background:radial-gradient(ellipse 85% 50% at 50% 36%,var(--glow) 0%,transparent 70%);opacity:0}
 #sky.up .sd{opacity:0}
 #sky.up .sy{opacity:.6}
@@ -419,11 +419,11 @@ body.home #sky{opacity:1}
 /* ---------- Warm, uneven cream paper ---------- */
 body::before{content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
 background:
-radial-gradient(ellipse 60% 45% at 18% 12%,light-dark(rgba(255,214,160,.55),rgba(255,150,70,.05)) 0%,transparent 70%),
-radial-gradient(ellipse 55% 40% at 88% 30%,light-dark(rgba(255,248,232,.9),rgba(255,255,255,.015)) 0%,transparent 70%),
-radial-gradient(ellipse 70% 50% at 70% 92%,light-dark(rgba(246,196,140,.42),rgba(255,140,60,.045)) 0%,transparent 72%),
-radial-gradient(ellipse 50% 38% at 8% 70%,light-dark(rgba(255,244,222,.8),rgba(255,255,255,.012)) 0%,transparent 70%),
-radial-gradient(ellipse 45% 35% at 50% 55%,light-dark(rgba(250,222,184,.3),transparent) 0%,transparent 75%)}
+radial-gradient(ellipse 60% 45% at 18% 12%,light-dark(rgba(255,214,160,.55),rgba(90,130,230,.10)) 0%,transparent 70%),
+radial-gradient(ellipse 55% 40% at 88% 30%,light-dark(rgba(255,248,232,.9),rgba(130,160,255,.05)) 0%,transparent 70%),
+radial-gradient(ellipse 70% 50% at 70% 92%,light-dark(rgba(246,196,140,.42),rgba(60,100,210,.12)) 0%,transparent 72%),
+radial-gradient(ellipse 50% 38% at 8% 70%,light-dark(rgba(255,244,222,.8),rgba(110,140,230,.06)) 0%,transparent 70%),
+radial-gradient(ellipse 45% 35% at 50% 55%,light-dark(rgba(250,222,184,.3),rgba(70,105,200,.05)) 0%,transparent 75%)}
 body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.3;mix-blend-mode:multiply;
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .25 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @media (max-height:720px){.passage{font-size:clamp(20px,5.4vw,22px);line-height:1.45;padding:18px 20px}}
@@ -708,7 +708,7 @@ const isDayTime=()=>{const h=new Date().getHours();return h>=5&&h<18};
 function applyTheme(){const t=S.theme||'time',m=t==='time'?(isDayTime()?'light':'dark'):t==='system'?null:t,de=document.documentElement;
  if(m){if(de.dataset.theme!==m)de.dataset.theme=m}else delete de.dataset.theme;
  const sys=matchMedia('(prefers-color-scheme: dark)').matches,dark=m?m==='dark':sys;
- document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.setAttribute('content',m?(dark?'#121315':'#f7ead6'):(e.media.includes('dark')?'#121315':'#f7ead6')))}
+ document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.setAttribute('content',m?(dark?'#0d1322':'#f7ead6'):(e.media.includes('dark')?'#0d1322':'#f7ead6')))}
 setInterval(applyTheme,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});
 mq.addEventListener?.('change',applyCalm);
 
