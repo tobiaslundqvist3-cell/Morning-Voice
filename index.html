@@ -456,6 +456,28 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 @media (max-height:700px){.paysun{width:84px;height:84px;margin-bottom:16px}.payl{margin-top:18px;gap:9px}}
 #scrim{z-index:90}
 .payfine b{display:block;font-weight:600;color:var(--faint);font-size:12px;margin-top:2px}
+/* ---------- your own text ---------- */
+.ptog button .lk{width:11px;height:11px;margin-left:4px;vertical-align:-1px;opacity:.55}
+@media (max-width:400px){.ptog button{padding:0 11px}.swapb .swt{display:none}}
+.ownbar{display:flex;flex-wrap:wrap;gap:2px;margin:14px -12px -10px;font-size:14px}
+.ownbar .linkbtn{padding:8px 12px}
+#ed{position:fixed;inset:0;z-index:72;display:flex;flex-direction:column;background:var(--bg);
+ padding:calc(8px + env(safe-area-inset-top)) 22px calc(14px + env(safe-area-inset-bottom));
+ opacity:0;transform:translateY(16px);transition:opacity .35s var(--ease),transform .45s cubic-bezier(.2,.8,.25,1)}
+#ed.on{opacity:1;transform:none}
+.edtop{display:flex;align-items:center;justify-content:space-between;margin:0 -12px}
+.edtop h2{margin:0;font-size:17px;font-weight:700}
+#edsave{color:light-dark(#c25a14,#f0954a);font-weight:700}
+#edsave:disabled{opacity:.35}
+.edhint{margin:14px 0 12px;font-size:14.5px;line-height:1.5;color:var(--mute)}
+#edta{flex:1;min-height:180px;width:100%;resize:none;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);
+ padding:18px 18px;font:500 clamp(19px,5.2vw,21px)/1.5 Nunito,system-ui,sans-serif;outline:none;transition:border-color .2s}
+#edta:focus{border-color:color-mix(in srgb,var(--o2) 60%,var(--line))}
+#edta::placeholder{color:var(--faint)}
+.edfoot{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin:4px -12px 0;font-size:13px;color:var(--mute)}
+#edn{padding-right:12px;font-variant-numeric:tabular-nums}
+#eddel{color:#b8452f}
+#edn{margin-left:auto}
 </style>
 </head>
 <body>
@@ -607,6 +629,12 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
   </div>
 </section>
 
+<div id="ed" role="dialog" aria-modal="true" aria-labelledby="edh" hidden>
+  <div class="edtop"><button class="linkbtn" id="edcancel">Cancel</button><h2 id="edh">Your own text</h2><button class="linkbtn" id="edsave">Save</button></div>
+  <p class="edhint">A pitch, a toast, words for a hard conversation — anything you want to say with calm and confidence. Short sentences read best.</p>
+  <textarea id="edta" maxlength="1200" placeholder="Write it the way you’d say it out loud…" aria-label="Your text"></textarea>
+  <div class="edfoot"><button class="linkbtn" id="eddel" hidden>Delete text</button><span id="edn"></span></div>
+</div>
 <div id="pay" role="dialog" aria-modal="true" aria-labelledby="payh" hidden>
   <button class="icon" id="payx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="paybody">
@@ -617,6 +645,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     <ul class="payl">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Standard and Deep routines</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Every reading and real-life line</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Write and practise your own texts</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Record and hear your progress</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Weekly voice benchmark</li>
     </ul>
@@ -1157,20 +1186,45 @@ function dayOfYear(){const d=new Date();return Math.floor((d-new Date(d.getFullY
 function setupSpeak(){const d=dayOfYear();pIdx=d%PASSAGES.length;lIdx=Math.floor(d/2)%LINES.length;loadPassage();recUI(lastToday()?'done':'idle')}
 const daysAgo=k=>Math.round((new Date(today()+'T12:00')-new Date(k+'T12:00'))/864e5);
 function wantBench(){if(S.bo===today())return true;if(recs.some(r=>r.p==='b'&&daysAgo(r.date)<7))return false;return!S.bo||daysAgo(S.bo)>=7}
-function loadPassage(){const ln=sess.sk==='lines',bn=sess.sk==='bench';
- sents=ln?LINES[lIdx].l.slice():(bn?BENCH:PASSAGES[pIdx]).match(/[^.!?]+[.!?]+/g).map(s=>s.trim());
+function loadPassage(){if(sess.sk==='own'&&(!S.own||!S.own.length||locked()))sess.sk='read';
+ const ln=sess.sk==='lines',bn=sess.sk==='bench',ow=sess.sk==='own',oi=ow?Math.min(S.oi||0,S.own.length-1):0;
+ sents=ln?LINES[lIdx].l.slice():ow?splitSents(S.own[oi].t):(bn?BENCH:PASSAGES[pIdx]).match(/[^.!?]+[.!?]+/g).map(s=>s.trim());
+ if(!sents.length)sents=['…'];
  let acc=0;stimes=sents.map(s=>{const st=acc;const w=s.split(/\s+/).length/2.1;acc+=ln?w*2+3.2:w+1.6;return st});stotal=acc;
  sess.st0=sess.ph==='act'?sess.t:0;sess.si=-1;const T=STEPS[4].tgt[lenIdx()];
  STEPS[4].dur=sess.st0+Math.max(1,Math.round((T-sess.st0)/stotal))*stotal;
- $('#phd').innerHTML='<div class="ptog" role="group" aria-label="Text type"><button data-k="read" aria-pressed="'+(sess.sk==='read')+'">Reading</button><button data-k="lines" aria-pressed="'+ln+'">Real life</button></div><button class="swapb" id="pswap"'+(bn?' hidden':'')+' aria-label="Show another text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg>Another</button>';
- $('#spurpose').textContent=bn?'Weekly benchmark · the same text each week':ln?LINES[lIdx].t+' · say each line twice':STEPS[4].purpose;
- $('#passage').innerHTML=ln?sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' ');
+ $('#phd').innerHTML='<div class="ptog" role="group" aria-label="Text type"><button data-k="read" aria-pressed="'+(sess.sk==='read')+'">Reading</button><button data-k="lines" aria-pressed="'+ln+'">Real life</button><button data-k="own" aria-pressed="'+ow+'">Yours'+(locked()?IC.lock:'')+'</button></div><button class="swapb" id="pswap"'+(bn||ow?' hidden':'')+' aria-label="Show another text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg><span class="swt">Another</span></button>';
+ $('#spurpose').textContent=ow?'Your own text · read it slowly, with intent':bn?'Weekly benchmark · the same text each week':ln?LINES[lIdx].t+' · say each line twice':STEPS[4].purpose;
+ $('#passage').innerHTML=ln?sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):(ow?sents.map((s,i)=>`<s data-i="${i}">${esc(s)}</s>`+(i<sents.length-1?(sents.brk&&sents.brk.has(i)?'<br>':' '):'')).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' '))
+  +(ow?`<span class="ownbar"><button class="linkbtn" data-own="edit">Edit</button><button class="linkbtn" data-own="new">New text</button>${S.own.length>1?`<button class="linkbtn" data-own="next">Next · ${oi+1}/${S.own.length}</button>`:''}</span>`:'');
  if(view==='sess'&&sess.ph==='act')sess.lc=''}
-$('#phd').addEventListener('click',e=>{if(!sess)return;if(locked()&&(e.target.closest('[data-k=lines]')||e.target.closest('#pswap'))){openPay('lock');return}const k=e.target.closest('[data-k]');
- if(k){if(k.dataset.k===sess.sk)return;sess.sk=k.dataset.k}
+$('#phd').addEventListener('click',e=>{if(!sess)return;if(locked()&&(e.target.closest('[data-k=lines]')||e.target.closest('[data-k=own]')||e.target.closest('#pswap'))){openPay('lock');return}const k=e.target.closest('[data-k]');
+ if(k){if(k.dataset.k===sess.sk)return;if(k.dataset.k==='own'&&!(S.own&&S.own.length)){openEd(null,true);return}sess.sk=k.dataset.k}
  else if(e.target.closest('#pswap')){if(sess.sk==='lines')lIdx=(lIdx+1)%LINES.length;else pIdx=(pIdx+1)%PASSAGES.length}
  else return;
  loadPassage();$('#passage').animate?.([{opacity:.2},{opacity:1}],{duration:isCalm()?1:600,easing:'ease-out'})});
+/* ---------- your own text: write it, then read it like any passage ---------- */
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function splitSents(t){const out=[];out.brk=new Set();for(const line of String(t).split(/\n+/)){const l=line.replace(/\s+/g,' ').trim();if(!l)continue;
+ (l.match(/[^.!?…]+(?:[.!?…]+["'”’)\]]*|$)/g)||[]).forEach(x=>{x=x.trim();if(x)out.push(x)});if(out.length)out.brk.add(out.length-1)}return out}
+const OWN_MAX=1200;let edId=null,edWas=null,edFirst=false;
+function openEd(id,first){edId=id;edFirst=!!first;const o=id&&S.own.find(x=>x.id===id);
+ if(sess&&sess.run){edWas=true;sess.run=false;setPlay()}else edWas=null;
+ $('#edh').textContent=o?'Edit your text':'Your own text';$('#edta').value=o?o.t:'';$('#eddel').hidden=!o;edCount();
+ const el=$('#ed');el.hidden=false;void el.offsetWidth;el.classList.add('on');setTimeout(()=>$('#edta').focus(),80)}
+function closeEd(){const el=$('#ed');el.classList.remove('on');setTimeout(()=>{if(!el.classList.contains('on'))el.hidden=true},400);$('#edta').blur();
+ if(edWas&&sess){sess.run=true;setPlay()}edWas=null}
+function edCount(){const n=$('#edta').value.length;$('#edn').textContent=n+' / '+OWN_MAX;$('#edsave').disabled=!$('#edta').value.trim()}
+$('#edta').addEventListener('input',edCount);
+$('#edcancel').addEventListener('click',closeEd);
+$('#edsave').addEventListener('click',()=>{const t=$('#edta').value.slice(0,OWN_MAX).trim();if(!t)return;S.own=S.own||[];
+ if(edId){const o=S.own.find(x=>x.id===edId);if(o)o.t=t}else{S.own.push({id:Date.now(),t});S.oi=S.own.length-1}
+ save();closeEd();if(sess&&!$('#speak').hidden){sess.sk='own';loadPassage();$('#passage').animate?.([{opacity:.2},{opacity:1}],{duration:isCalm()?1:600,easing:'ease-out'})}});
+$('#eddel').addEventListener('click',async()=>{if(!edId)return;if(!(await ask('Delete this text?','It will be removed from your texts.','Delete','Keep it')))return;
+ S.own=S.own.filter(x=>x.id!==edId);S.oi=Math.max(0,Math.min(S.oi||0,S.own.length-1));save();closeEd();if(sess&&!$('#speak').hidden)loadPassage()});
+$('#passage').addEventListener('click',e=>{const b=e.target.closest('[data-own]');if(!b||!sess)return;const a=b.dataset.own,cur=S.own[Math.min(S.oi||0,S.own.length-1)];
+ if(a==='edit')openEd(cur&&cur.id);else if(a==='new')openEd(null);
+ else if(a==='next'){S.oi=((S.oi||0)+1)%S.own.length;saveLocal();loadPassage();$('#passage').animate?.([{opacity:.2},{opacity:1}],{duration:isCalm()?1:600,easing:'ease-out'})}});
 function drawSpeak(t){const tt=Math.max(0,t-(sess.st0||0))%stotal;let i=0;while(i<stimes.length-1&&tt>=stimes[i+1])i++;
  if(i!==sess.si){sess.si=i;[...$('#passage').querySelectorAll('s')].forEach((e,j)=>{e.classList.toggle('on',j===i);e.classList.toggle('past',j<i)})}}
 
@@ -1214,7 +1268,7 @@ async function startRec(){actx();
  try{const c=actx();if(c){an=c.createAnalyser();an.fftSize=512;abuf=new Float32Array(an.fftSize);c.createMediaStreamSource(mstream).connect(an)}}catch(e){an=null}
  rec.start();recT0=Date.now();hist.fill(0);recUI('rec')}
 function stopRec(){if(mr&&mr.state!=='inactive'){try{mr.stop()}catch(e){}}mr=null}
-async function saveRec(blob,dur){const r={id:Date.now(),date:today(),dur:Math.max(1,dur),blob,type:blob.type,p:!sess?pIdx:sess.sk==='bench'?'b':sess.sk==='lines'?'l'+lIdx:pIdx};await rdb.add(r);recs.unshift(r);if(view==='done')renderDone()}
+async function saveRec(blob,dur){const r={id:Date.now(),date:today(),dur:Math.max(1,dur),blob,type:blob.type,p:!sess?pIdx:sess.sk==='bench'?'b':sess.sk==='lines'?'l'+lIdx:sess.sk==='own'?'o':pIdx};await rdb.add(r);recs.unshift(r);if(view==='done')renderDone()}
 $('#filein').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  const a=new Audio(),u=URL.createObjectURL(f);a.preload='metadata';
  const fin=async d=>{URL.revokeObjectURL(u);await saveRec(f,isFinite(d)&&d>0?d:0);if(view==='sess')recUI('done')};
@@ -1385,7 +1439,7 @@ function unlocked(){S.pro=today();save();hap(20);
 $('#paybuy').addEventListener('click',async()=>{if(await STORE.buy())unlocked()});
 $('#payres').addEventListener('click',async()=>{if(await STORE.restore())unlocked();else ask('No purchase found','We couldn’t find an earlier purchase for this account. If you bought Morning Voice Full on another phone, sign in with the same Apple or Google account.','OK',null)});
 $('#payno').addEventListener('click',closePay);$('#payx').addEventListener('click',closePay);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pay').hidden&&!$('#scrim').classList.contains('on'))closePay()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ed').hidden&&!$('#scrim').classList.contains('on')){closeEd();return}if(e.key==='Escape'&&!$('#pay').hidden&&!$('#scrim').classList.contains('on'))closePay()});
 function renderFull(){const l=trialLeft();
  $('#pfulls').textContent=S.pro?'Unlocked — thank you':l?'Free week · '+l+(l===1?' day':' days')+' left':'Free week ended · Quick routine stays free';
  $('#pfullb').hidden=!!S.pro}
@@ -1395,6 +1449,7 @@ $('#pfullb').addEventListener('click',()=>openPay('lock'));
 if(NATIVE&&NP.App)NP.App.addListener('backButton',()=>{
  if($('#scrim').classList.contains('on')){closeSheet(false);return}
  if(!$('#pay').hidden){closePay();return}
+ if(!$('#ed').hidden){closeEd();return}
  if(view==='sess'){$('#quit').click();return}
  if(view==='done'){$('#dok').click();return}
  if(view==='set'||view==='prog'){show('home');return}
