@@ -182,6 +182,7 @@ body.home #sky{opacity:1}
 .ptog button[aria-pressed=true]{color:var(--btnink);background:var(--btn)}
 .passage s.ln{display:block;margin:4px 0}
 .ptitle{margin-bottom:6px}
+.minis{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.minis small{flex-basis:100%;margin:0 0 2px}.minis .pill{font-weight:500;min-height:40px}
 .remrow{display:flex;gap:10px;align-items:center;padding:0 0 14px;border-bottom:1px solid var(--line)}
 .remrow input{font:inherit;font-size:16px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);flex:none}
 .remrow .btn{min-height:48px;font-size:15px;flex:1}
@@ -632,6 +633,9 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     <div class="row" id="pinst" hidden><div>Install as an app<small id="pinsts"></small></div><button class="pill" id="pinstb" hidden>Install</button></div>
     <div class="row" style="border-bottom:0"><div>Morning reminder<small id="prems"></small></div></div>
     <div class="remrow" id="premr"><input type="time" id="premt" value="07:00" aria-label="Reminder time"><button class="btn ghost" id="premb">Add to calendar</button></div>
+    <div class="row" style="display:block">Daytime moments<small id="pdays"></small>
+      <div class="seg" id="pdayn" role="group" aria-label="Daytime moments"></div>
+      <div class="minis" id="pmini"></div></div>
     <div class="row" style="display:block">Appearance<small id="pthemes"></small>
       <div class="seg" id="ptheme" role="group" aria-label="Appearance"></div></div>
     <div class="row"><div>Reduce motion<small>Calmer, still visuals</small></div><button class="sw" role="switch" id="pcalm" aria-label="Reduce motion"></button></div>
@@ -697,7 +701,7 @@ const IC={
 };
 
 /* ---------- content ---------- */
-const STEPS=[
+const ROUTINE=[
  {name:'Diaphragmatic breathing',purpose:'Steady, low breath to prepare the voice.',dur:120,cyc:10,n:[6,12,15],mode:'breath',why:'Your voice runs on air. Slow belly breathing gives steady, low support, so sound comes from breath instead of a squeezed throat. A calm breath is the foundation of a calm voice.',how:'Breathe through the nose. Belly expands, shoulders stay still.',
   tips:['Breathe slowly through your nose','Let your belly expand — not your shoulders','Exhale slowly and naturally','Neck and shoulders soft']},
  {name:'Deep humming',purpose:'Feel resonance and vibration.',dur:121,cyc:11,n:[5,11,14],mode:'hum',why:'Humming lets you feel resonance — the vibration that makes a voice sound full. Learning where you feel it, on the lips, face and chest, helps you find that fullness when you speak.',how:'Lips gently closed. Hum at an easy pitch and feel the buzz.',
@@ -711,6 +715,20 @@ const STEPS=[
  {name:'Breath work',purpose:'An energizing finish to start strong.',dur:84.52,mode:'final',why:'Slow nose breaths with a candle-style blow settle you and lengthen the exhale. Short, sharp sniffs and a strong breath out then wake up the breathing muscles and lift your energy. A full breath and a comfortable hold finish the routine alert and ready to speak. If you ever feel light-headed, stop and breathe normally.',how:'Three slow breaths: in through the nose, hold, then blow out through the mouth like a candle. Rest, then 30 seconds of two quick sniffs in and one strong breath out. Finish with a big breath and hold — tap the sun when you let go.',
   tips:['In through the nose','Hold it — shoulders soft','Out through the mouth, like blowing out a candle','Rest · breathe normally','Two sharp sniffs in, one strong breath out','Fill up completely — belly, then chest','Hold while it’s comfortable · tap the sun','Let it all go. You’re ready.']}
 ];
+let STEPS=ROUTINE;
+/* daytime mini exercises: one short step each, opened from a notification or from Settings */
+const MINI={
+ hum:{short:'Humming',name:'Humming',purpose:'A minute of easy resonance.',dur:88,mode:'hum',why:ROUTINE[1].why,how:ROUTINE[1].how,tips:ROUTINE[1].tips},
+ glide:{short:'Pitch glide',name:'Pitch glide',purpose:'Loosen up your range.',dur:84,mode:'slide',why:ROUTINE[2].why,how:ROUTINE[2].how,tips:ROUTINE[2].tips},
+ trill:{short:'Lip trills',name:'Lip trills',purpose:'Relax your lips, jaw and breath.',dur:90,mode:'hum',pat:'trill',
+  why:'A lip trill lets air and sound flow together with almost no effort. The light resistance at the lips takes pressure off the throat, so your voice can find an easy balance. Singers and voice coaches use it to reset a tired or tight voice.',
+  how:'Lips loose and together. Blow gently so they flutter, “brrr”, and add an easy hum.',
+  tips:['Lips loose and together','Blow gently so they flutter — “brrr”','Add an easy hum to the flutter','Let it wander up and down, only while it’s easy','Lips won’t flutter? Press lightly at the corners of your mouth']},
+ mmhm:{short:'Hum into speech',name:'Hum into speech',purpose:'Find your easy speaking voice.',dur:88,mode:'hum',pat:'mmhm',
+  why:'A relaxed “mm-hmm”, the sound you make when you agree with someone, sits right where your natural speaking voice lives. Carrying that easy buzz straight into a short phrase helps you speak from a comfortable, grounded place, without pushing your pitch up or down.',
+  how:'Say a relaxed “mm-hmm”, then say the phrase on screen in that same easy voice.',
+  tips:['A relaxed “mm-hmm”, like agreeing with a friend','Notice the gentle buzz on your lips','Say the phrase in that same easy voice','No need to go lower — just stay easy','Let each phrase land, then breathe']}};
+const MMHM=['Good morning.','That works for me.','Let me explain.','Thanks for waiting.','Here’s what I think.','Nice to meet you.','Let’s get started.','I’ll take it from here.'];
 const PASSAGES=[
  'You are measured by what you do when no one is watching. Get up when the alarm sounds. Keep the promise you made to yourself. Discipline is quiet, but it builds something strong. Today, do the hard thing first, and do it well.',
  'Strength is not the absence of doubt. It is moving forward while doubt is still talking. Stand tall, breathe deep, and speak with intent. You were not built to shrink. You were built to carry weight, and to carry it with calm.',
@@ -829,12 +847,12 @@ function encourage(){const s=stats();
  return base}
 
 const lenIdx=()=>Math.max(0,LENS.findIndex(x=>x[0]===S.len));
-function applyLen(){const L=lenIdx();for(const st of STEPS)st.dur=st.mode==='final'?84.52:st.cyc?st.cyc*st.n[L]:st.tgt[L]}
+function applyLen(){const L=lenIdx();for(const st of ROUTINE)st.dur=st.mode==='final'?84.52:st.cyc?st.cyc*st.n[L]:st.tgt[L]}
 function finMarks(){return{A:36,R:44,B:74,H:78}}
-const totalMin=()=>Math.round(STEPS.reduce((a,st)=>a+st.dur,0)/60);
+const totalMin=()=>Math.round(ROUTINE.reduce((a,st)=>a+st.dur,0)/60);
 
 /* ---------- audio cues ---------- */
-let ac=null;
+let ac=null;document.addEventListener('pointerdown',()=>{if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})},{passive:true});
 function actx(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
 /* ---------- views ---------- */
 let view='';
@@ -893,8 +911,8 @@ $('#hlen').addEventListener('click',e=>{const b=e.target.closest('[data-len]');i
 
 /* ---------- session ---------- */
 const orb=$('#orb'),halo=$('#halo'),rings=[...document.querySelectorAll('#fx .ring')],track=$('#track'),trail=$('#trail'),sdot=$('#sdot'),sdotg=$('#sdotg');
-$('#segs').innerHTML=STEPS.map(()=>'<b><i></i></b>').join('');
-const segs=[...$('#segs').children];
+let segs=[];function setSegs(){const g=$('#segs');g.innerHTML=STEPS.map(()=>'<b><i></i></b>').join('');g.style.gridTemplateColumns=`repeat(${STEPS.length},minmax(0,1fr))`;segs=[...g.children]}
+setSegs();
 let sess=null,wl=null;
 const ease=x=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,x))))/2;
 /* infinity track: Bernoulli lemniscate, starting at the top of the left loop and moving right through the centre */
@@ -919,20 +937,29 @@ function phaseOf(m,t){let p;
   p=t%12;if(p<4)return{c:'Inhale',n:4-p,s:ease(p/4),k:'in',f:p/4,ti:0};if(p<8)return{c:'Hold',n:8-p,s:1,k:'hold',f:(p-4)/4,ti:1};return{c:'Blow out',n:12-p,s:1-ease((p-8)/4),k:'blow',f:(p-8)/4,ti:2,bq:p-8}}
  case'hum':p=t%11;return p<3?{c:'Breathe in',n:3-p,s:ease(p/3),k:'in',f:p/3}:{c:'Hum',n:11-p,s:1-ease((p-3)/8),k:'hum',f:(p-3)/8,h:p-3};
  case'slide':{p=t%28;const hf=p>=14?1:0,q=p%14,o={u:hf/2};if(q<2.5)return Object.assign(o,{c:'Breathe in',n:2.5-q,k:'in',f:q/2.5});const m=q-2.5,pp=infMove(m);o.u=(hf+pp)/2;if(m<4.5)return Object.assign(o,{c:'Glide down',n:4.5-m,k:'down',f:m/4.5});if(m<7.5)return Object.assign(o,{c:'Stay low',n:7.5-m,k:'low',f:(m-4.5)/3});return Object.assign(o,{c:'Climb back up',n:11.5-m,k:'up',f:(m-7.5)/4})}
+ case'trill':p=t%10;return p<3?{c:'Breathe in',n:3-p,s:ease(p/3),k:'in',f:p/3}:{c:'Brrr…',n:10-p,s:1-ease((p-3)/7),k:'hum',f:(p-3)/7,h:p-3};
+ case'mmhm':{p=t%11;if(p<2.5)return{c:'Breathe in',n:2.5-p,s:ease(p/2.5),k:'in',f:p/2.5};const s=1-ease((p-2.5)/8.5);
+  if(p<5)return{c:'Mm-hmm',n:5-p,s,k:'hum',f:(p-2.5)/2.5,h:p-2.5};return{c:'“'+MMHM[Math.floor(t/11)%MMHM.length]+'”',n:11-p,s,k:'hum',f:(p-5)/6,h:Math.min(p-2.5,7)}}
  case'yawn':p=t%11.5;if(p<3)return{c:'Breathe in',n:3-p,s:.3+.15*ease(p/3),k:'in',f:p/3};if(p<6.5)return{c:'Yawn open',n:6.5-p,s:.45+.55*ease((p-3)/3.5),k:'in',f:(p-3)/3.5};return{c:'Sigh out',n:11.5-p,s:1-.7*ease((p-6.5)/5),k:'out',f:(p-6.5)/5,g:(p-6.5)/5};
  default:return{c:sess&&sess.sk==='lines'?'Say each line twice':'Read aloud, slowly',k:'speak',f:0}}}
 
 function startSession(){actx();
  applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:locked()?'read':wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
  show('sess');setupStep();wake()}
+function startMini(k){if(!MINI[k]||!S.onboarded||sess)return;
+ if(!$('#pay').hidden)closePay();if($('#scrim').classList.contains('on'))closeSheet(false);
+ const de=document.documentElement;if(de.classList.contains('intro')){de.classList.remove('intro','live');document.querySelectorAll('.iu').forEach(e=>e.classList.remove('iu'));$('#v-home').style.animation='none'}
+ actx();STEPS=[MINI[k]];setSegs();
+ sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:'read',mini:k,from:view==='set'?'set':'home'};
+ show('sess');setupStep();wake()}
 function setupStep(){const st=STEPS[sess.i];
- $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=(sess.i+1)+'/'+STEPS.length;
+ $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=sess.mini?'':(sess.i+1)+'/'+STEPS.length;
  $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('cv',st.mode==='hum'||st.mode==='final');
- $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':'Listening · your hum moves the sun';
+ $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':st.pat?'Listening · your voice moves the sun':'Listening · your hum moves the sun';
  if(st.mode==='hum'||st.mode==='final')micOn();else micOff();
  $('#stage').hidden=st.mode==='speak';$('#speak').hidden=st.mode!=='speak';
  if(st.mode==='speak')setupSpeak();
- $('#trstep').textContent=sess.i===0?'Step 1 of '+STEPS.length:'Next · '+(sess.i+1)+' of '+STEPS.length;
+ $('#trstep').textContent=sess.mini?'A minute for your voice':sess.i===0?'Step 1 of '+STEPS.length:'Next · '+(sess.i+1)+' of '+STEPS.length;
  $('#trname').textContent=st.name;$('#trhow').textContent=st.mode==='speak'&&sess.sk==='lines'?'Say each everyday line twice — slowly, clearly, from the chest.':st.how;
  $('#trans').classList.add('on');
  sess.lc='';sess.ti=-1;sess.si=-1;
@@ -943,7 +970,7 @@ function goStep(i,short){hcv.style.filter='';sess.isc=1;sess.i=i;sess.t=0;sess.h
 function next(auto){stopRec();if(auto||(sess.ph==='act'&&sess.t>=.8*STEPS[sess.i].dur))sess.ok.add(sess.i);if(sess.i>=STEPS.length-1){endSession(true);return}goStep(sess.i+1,!auto)}
 function beginAct(){sess.ph='act';sess.t=0;$('#trans').classList.remove('on')}
 
-function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.mode,t),calm=isCalm();
+function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.pat||st.mode,t),calm=isCalm();
  if(st.mode!=='slide'&&st.mode!=='speak'){const s=ph.s||0;let sc,gl;
   if(st.mode==='hum'){const E=humEnergy(ph,t);sc=.74+.16*s;gl=Math.min(1,.2+.4*s+.55*E);humDraw(calm?.84:sc,E,calm)}
   else if(st.mode==='yawn'){sc=.6+.42*s;gl=.12+.6*s}
@@ -1188,7 +1215,10 @@ document.addEventListener('keydown',e=>{if(view!=='sess'||!sess||$('#scrim').cla
 async function wake(){if(NATIVE&&NP.KeepAwake){NP.KeepAwake.keepAwake().catch(()=>{});return}try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sess)wake()});
 
-function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,okSteps=[...sess.ok];sess=null;try{wl?.release()}catch(e){}wl=null;if(NATIVE)NP.KeepAwake?.allowSleep().catch(()=>{});
+function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,okSteps=[...sess.ok],mini=sess.mini,from=sess.from;sess=null;try{wl?.release()}catch(e){}wl=null;if(NATIVE)NP.KeepAwake?.allowSleep().catch(()=>{});
+ if(mini){STEPS=ROUTINE;setSegs();
+  if(p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);d.mini=(d.mini||0)+1;save()}
+  show(from||'home');if(okSteps.length){hap(20);ask('Nicely done','Carry that easy voice into your next conversation.','Done',null)}return}
  if(done||p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);if(done)d.done++;save()}
  /* ask for a store rating once, on the done screen after the 5th finished routine (native app only; the store decides whether to show it) */
  if(done&&NATIVE&&NP.InAppReview&&!S.rv&&stats().routines>=5){S.rv=today();saveLocal();setTimeout(()=>NP.InAppReview.requestReview().catch(()=>{}),4200)}
@@ -1205,8 +1235,8 @@ function loadPassage(){if(sess.sk==='own'&&(!S.own||!S.own.length||locked()))ses
  sents=ln?LINES[lIdx].l.slice():ow?splitSents(S.own[oi].t):(bn?BENCH:PASSAGES[pIdx]).match(/[^.!?]+[.!?]+/g).map(s=>s.trim());
  if(!sents.length)sents=['…'];
  let acc=0;stimes=sents.map(s=>{const st=acc;const w=s.split(/\s+/).length/2.1;acc+=ln?w*2+3.2:w+1.6;return st});stotal=acc;
- sess.st0=sess.ph==='act'?sess.t:0;sess.si=-1;const T=STEPS[4].tgt[lenIdx()];
- STEPS[4].dur=sess.st0+Math.max(1,Math.round((T-sess.st0)/stotal))*stotal;
+ sess.st0=sess.ph==='act'?sess.t:0;sess.si=-1;const T=ROUTINE[4].tgt[lenIdx()];
+ ROUTINE[4].dur=sess.st0+Math.max(1,Math.round((T-sess.st0)/stotal))*stotal;
  $('#phd').innerHTML='<div class="ptog" role="group" aria-label="Text type"><button data-k="read" aria-pressed="'+(sess.sk==='read')+'">Reading</button><button data-k="lines" aria-pressed="'+ln+'">Real life</button><button data-k="own" aria-pressed="'+ow+'">Yours'+(locked()?IC.lock:'')+'</button></div><button class="swapb" id="pswap"'+(bn||ow?' hidden':'')+' aria-label="Show another text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg><span class="swt">Another</span></button>';
  $('#spurpose').textContent=ow?'Your own text · read it slowly, with intent':bn?'Weekly benchmark · the same text each week':ln?LINES[lIdx].t+' · say each line twice':STEPS[4].purpose;
  $('#passage').innerHTML=ln?sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):(ow?sents.map((s,i)=>`<s data-i="${i}">${esc(s)}</s>`+(i<sents.length-1?(sents.brk&&sents.brk.has(i)?'<br>':' '):'')).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' '))
@@ -1318,7 +1348,7 @@ function renderDone(okSteps,late){const s=stats();
  if(!okSteps)return;
  /* finish rings: one arc per exercise, filling in order; skipped exercises stay as a faint track */
  const r=$('#dring'),c=$('#dcheck'),L=(1/6-.03).toFixed(4);
- r.innerHTML=STEPS.map((_,i)=>{const rot=`transform="rotate(${-90+i*60+5.4} 50 50)"`;
+ r.innerHTML=ROUTINE.map((_,i)=>{const rot=`transform="rotate(${-90+i*60+5.4} 50 50)"`;
   return`<circle class="trk" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L}"/>`+(okSteps.includes(i)?`<circle class="seg" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L};--d:${(.35+i*.42+(late?1.4:0)).toFixed(2)}s"/>`:'')}).join('');
  r.classList.remove('on');c.classList.remove('on');void r.getBoundingClientRect();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{r.classList.add('on');c.classList.add('on');ringTicks([...okSteps].sort((x,y)=>x-y),late)}));}
@@ -1354,7 +1384,7 @@ function renderSet(){
  $('#pcalm').setAttribute('aria-checked',isCalm());
  const th=S.theme||'time';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
  $('#pthemes').textContent={time:'Light by day, dark from 6 pm to 5 am',system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
- renderInstall();renderRem();renderFull()}
+ renderInstall();renderRem();renderDay();renderFull()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function renderCmp(){const B=benches(),el=$('#pcmp');
@@ -1422,6 +1452,44 @@ $('#premb').addEventListener('click',()=>{if(NATIVE){nativeRem();return}const t=
  if(isIOS)location.href=href;else{const a=document.createElement('a');a.href=href;a.download='morning-voice-reminder.ics';document.body.appendChild(a);a.click();a.remove()}
  setTimeout(()=>URL.revokeObjectURL(href),60000);
  S.rset=t;saveLocal();renderRem()});
+
+/* ---------- daytime moments: short exercises and calm-voice reminders during the day (phone app) ---------- */
+const DAYN=[[0,'Off'],[2,'2 a day'],[3,'3 a day']];
+const DSLOTS={2:[[11,0],[15,30]],3:[[10,30],[13,30],[16,30]]};
+const DEX=[['hum','A minute of humming','Hum along with the sun for about 90 seconds. Tap to begin.'],
+ ['trill','Lip trills','Ninety seconds of easy “brrr” to loosen your lips and breath. Tap to begin.'],
+ ['glide','Glide your voice','A short, easy pitch glide to wake up your range. Tap to begin.'],
+ ['mmhm','Hum into speech','Find your easy speaking voice with a relaxed “mm-hmm”. Tap to begin.']];
+const DTIPS=[['Before your next call','Drop your shoulders, take one low breath, and let your first word come slowly.'],
+ ['Let your voice settle','Speak from your relaxed chest voice. Lower only helps when it stays easy.'],
+ ['Slow down a little','In your next conversation, pause at the end of each sentence. Calm sounds confident.'],
+ ['Check your jaw','Is it tight? Let it hang loose for a breath. Your voice follows your body.'],
+ ['Breathe, then speak','One quiet breath through the nose before you answer gives your words a steady start.'],
+ ['Let your sentences land','Finish each thought gently, without rising at the end.'],
+ ['A sip of water','Your voice works best hydrated. Have a glass and give it a quiet minute.'],
+ ['Rest is training too','If your voice feels tired, give it ten quiet minutes. It recovers while it rests.']];
+const DIDS=Array.from({length:40},(_,i)=>({id:100+i}));
+async function schedDay(){const LN=NP.LocalNotifications;if(!LN)return false;
+ try{await LN.cancel({notifications:DIDS})}catch(e){}
+ const n=S.dn||0,sl=DSLOTS[n];if(!sl)return true;const now=Date.now(),list=[];
+ for(let d=0;d<10;d++){const base=new Date();base.setDate(base.getDate()+d);const dn=Math.floor((base-base.getTimezoneOffset()*6e4)/864e5);
+  sl.forEach(([h,m],j)=>{const t=new Date(base),jit=((dn*7+j*13)%31)-15;t.setHours(h,m+jit,0,0);if(t<=now)return;
+   const q=dn*sl.length+j,ex=(dn+j)%2===0,c=ex?DEX[Math.floor(q/2)%DEX.length]:DTIPS[Math.floor(q/2)%DTIPS.length];
+   list.push({id:100+d*4+j,title:ex?c[1]:c[0],body:ex?c[2]:c[1],schedule:{at:t,allowWhileIdle:true},extra:ex?{ex:c[0]}:{tip:1}})})}
+ try{await LN.schedule({notifications:list});return true}catch(e){return false}}
+function renderDay(){const n=S.dn||0;$('#pdayn').hidden=!NATIVE;
+ if(NATIVE)$('#pdayn').innerHTML=DAYN.map(([v,t])=>`<button data-n="${v}" aria-pressed="${n===v}">${t}</button>`).join('');
+ $('#pdays').textContent=S.dayErr||(!NATIVE?'Short exercises and calm-voice reminders during the day, in the phone app.':
+  n?'A short exercise or a calm-voice reminder, '+n+' times a day between late morning and late afternoon. Tap an exercise to start it.':'Short exercises and calm-voice reminders during the day.');
+ $('#pmini').innerHTML='<small>Try one now · about 90 seconds</small>'+Object.entries(MINI).map(([k,m])=>`<button class="pill" data-mini="${k}">${m.short}</button>`).join('')}
+$('#pdayn').addEventListener('click',async e=>{const b=e.target.closest('[data-n]'),LN=NP.LocalNotifications;if(!b||!LN)return;const v=+b.dataset.n;S.dayErr='';
+ if(v){let p='denied';try{p=(await LN.requestPermissions()).display}catch(x){}
+  if(p!=='granted'){S.dayErr='Notifications are off for Morning Voice. Turn them on in your phone’s Settings, then try again.';renderDay();return}}
+ S.dn=v;saveLocal();if(!(await schedDay()))S.dayErr='The reminders couldn’t be set. Please try again.';saveLocal();renderDay()});
+$('#pmini').addEventListener('click',e=>{const b=e.target.closest('[data-mini]');if(b)startMini(b.dataset.mini)});
+if(NATIVE&&NP.LocalNotifications){
+ NP.LocalNotifications.addListener('localNotificationActionPerformed',a=>{const x=a&&a.notification&&a.notification.extra;if(x&&x.ex)setTimeout(()=>startMini(x.ex),view?0:400)});
+ if(S.dn)schedDay();NP.App&&NP.App.addListener('resume',()=>{if(S.dn)schedDay()})}
 
 /* ---------- sheet ---------- */
 let sheetRes=null;
@@ -1519,6 +1587,7 @@ if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#h
   setTimeout(()=>{$('#v-home').style.animation='none';de.classList.remove('intro','live');ui.forEach(q=>$(q)?.classList.remove('iu'))},at*1000+1800)}
  show('home')}else{show('onb');renderOnb()}
 recReady.then(()=>{if(view==='prog')renderRecs()});
+{const m=/^#mini=(\w+)/.exec(location.hash);if(m&&S.onboarded)setTimeout(()=>startMini(m[1]),300)}
 sync.init();
 }
 </script>

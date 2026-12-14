@@ -109,6 +109,11 @@ Do each on one iPhone and one Android phone.
 **Reminder**
 - [ ] Settings → Remind me → allow notifications → arrives the next morning at the set time
 - [ ] Change the time → the new time is used; Turn off → no more notifications
+- [ ] Settings → Daytime moments → 3 a day: allow notifications; the first one arrives at the next slot
+      (around 10:30, 13:30 or 16:30)
+- [ ] Tap an exercise notification with the app closed → that exercise opens straight away; with the app open
+      → same; tap a calm-voice tip → the app just opens
+- [ ] Daytime moments → Off → no more daytime notifications
 
 **Data**
 - [ ] Force-quit and reopen: streak, progress, own texts and recordings are all still there
