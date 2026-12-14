@@ -115,6 +115,14 @@ Do each on one iPhone and one Android phone.
       → same; tap a calm-voice tip → the app just opens
 - [ ] Daytime moments → Off → no more daytime notifications
 
+**Interruptions and audio** (things only a real phone shows)
+- [ ] Press the home button or lock the phone mid-routine → back in the app the session is paused; play
+      continues it and the sun still reacts to your hum
+- [ ] Receive a call during the humming step → same as above
+- [ ] Record your reading, then play it back: it should come from the loudspeaker, not quietly from the
+      earpiece (iPhones sometimes keep the earpiece route after using the microphone)
+- [ ] Recording with AirPods connected, then playback
+
 **Data**
 - [ ] Force-quit and reopen: streak, progress, own texts and recordings are all still there
 - [ ] Airplane mode: everything works

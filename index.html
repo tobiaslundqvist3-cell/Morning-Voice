@@ -1206,14 +1206,18 @@ $('#trans').addEventListener('click',()=>{if(sess&&sess.ph==='tr'){if(!sess.run)
 $('#sinfo').addEventListener('click',async()=>{if(!sess)return;const st=STEPS[sess.i],was=sess.run;sess.run=false;setPlay();
  await ask(st.name,st.why,'Got it',null);if(sess){sess.run=was;setPlay()}});
 $('#quit').addEventListener('click',async()=>{if(!sess)return;const was=sess.run;sess.run=false;setPlay();
- const ok=await ask('End this session?','Your practice time is saved. The routine counts as complete once you reach the end.','End session','Keep going');
+ const ok=sess.mini?await ask('End this exercise?','You can come back to it any time from Settings.','End','Keep going'):await ask('End this session?','Your practice time is saved. The routine counts as complete once you reach the end.','End session','Keep going');
  if(!sess)return;if(ok)endSession(false);else{sess.run=was;setPlay()}});
 document.addEventListener('keydown',e=>{if(view!=='sess'||!sess||$('#scrim').classList.contains('on'))return;
  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();togglePlay()}
  if(e.key==='ArrowRight')next(false);if(e.key==='Enter'&&$('#stage').classList.contains('tap'))releaseHold()});
 
 async function wake(){if(NATIVE&&NP.KeepAwake){NP.KeepAwake.keepAwake().catch(()=>{});return}try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sess)wake()});
+/* leaving the app (home button, lock, a call) pauses the session, stops a recording and releases the mic; coming back reopens the mic */
+function away(){if(!sess)return;if(sess.run){sess.run=false;setPlay()}if(mr)stopRec();if(mic)micOff()}
+function back(){if(!sess||view!=='sess')return;wake();const m=STEPS[sess.i].mode;if((m==='hum'||m==='final')&&!mic)micOn()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away();else back()});
+if(NATIVE&&NP.App){NP.App.addListener('pause',away);NP.App.addListener('resume',back)}
 
 function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,okSteps=[...sess.ok],mini=sess.mini,from=sess.from;sess=null;try{wl?.release()}catch(e){}wl=null;if(NATIVE)NP.KeepAwake?.allowSleep().catch(()=>{});
  if(mini){STEPS=ROUTINE;setSegs();
@@ -1384,7 +1388,7 @@ function renderSet(){
  $('#pcalm').setAttribute('aria-checked',isCalm());
  const th=S.theme||'time';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
  $('#pthemes').textContent={time:'Light by day, dark from 6 pm to 5 am',system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
- renderInstall();renderRem();renderDay();renderFull()}
+ renderInstall();renderRem();renderDay();renderFull();chkN()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function renderCmp(){const B=benches(),el=$('#pcmp');
@@ -1424,10 +1428,10 @@ if(!NATIVE&&'serviceWorker' in navigator&&(location.protocol==='https:'||locatio
 /* ---------- reminder (daily calendar event with an alert) ---------- */
 function renderRem(){$('#premt').value=S.rt||'07:00';
  if(NATIVE){$('#premr').hidden=false;$('#premb').textContent=S.rset?'Turn off':'Remind me';
-  $('#prems').textContent=S.remErr||(S.rset?'A gentle notification every morning at '+(S.rt||'07:00')+'.':'Get a gentle notification each morning.');return}
+  $('#prems').textContent=S.remErr||(S.rset&&nOff?NOFF:'')||(S.rset?'A gentle notification every morning at '+(S.rt||'07:00')+'.':'Get a gentle notification each morning.');return}
  $('#premr').hidden=framed;
  $('#prems').textContent=framed?'Open the app from GitHub Pages to add a daily reminder.':S.rset?'Added for '+S.rset+'. To change it, delete the old event in your calendar and add a new one.':'A daily calendar alert — it works even when the app is closed.'}
-$('#premt').addEventListener('change',e=>{S.rt=e.target.value||'07:00';saveLocal();if(NATIVE&&S.rset){schedRem();renderRem()}});
+$('#premt').addEventListener('change',async e=>{S.rt=e.target.value||'07:00';saveLocal();if(NATIVE&&S.rset){await schedRem();saveLocal();renderRem();if(S.dn)schedDay()}});
 async function schedRem(){const LN=NP.LocalNotifications;if(!LN)return false;const [h,m]=(S.rt||'07:00').split(':').map(Number);
  try{await LN.cancel({notifications:[{id:1}]})}catch(e){}
  try{await LN.schedule({notifications:[{id:1,title:'Good morning',body:'Ten calm minutes for your voice. Ready when you are.',schedule:{on:{hour:h,minute:m},allowWhileIdle:true}}]});S.rset=S.rt||'07:00';return true}catch(e){return false}}
@@ -1436,7 +1440,7 @@ async function nativeRem(){const LN=NP.LocalNotifications;if(!LN)return;S.remErr
  else{let p='denied';try{p=(await LN.requestPermissions()).display}catch(e){}
   if(p!=='granted')S.remErr='Notifications are off for Morning Voice. Turn them on in your phone’s Settings, then try again.';
   else if(!(await schedRem()))S.remErr='The reminder couldn’t be set. Please try again.'}
- saveLocal();renderRem()}
+ saveLocal();renderRem();if(S.dn)schedDay()}
 if(NATIVE&&S.rset)schedRem();
 $('#premb').addEventListener('click',()=>{if(NATIVE){nativeRem();return}const t=(S.rt=$('#premt').value||'07:00'),[h,m]=t.split(':').map(Number),d=new Date();
  if(d.getHours()*60+d.getMinutes()>=h*60+m)d.setDate(d.getDate()+1);
@@ -1472,14 +1476,20 @@ const DIDS=Array.from({length:40},(_,i)=>({id:100+i}));
 async function schedDay(){const LN=NP.LocalNotifications;if(!LN)return false;
  try{await LN.cancel({notifications:DIDS})}catch(e){}
  const n=S.dn||0,sl=DSLOTS[n];if(!sl)return true;const now=Date.now(),list=[];
+ /* keep daytime nudges at least an hour away from the morning reminder */
+ const rm=S.rset&&/^\d+:\d+$/.test(S.rset)?S.rset.split(':').map(Number):null;
  for(let d=0;d<10;d++){const base=new Date();base.setDate(base.getDate()+d);const dn=Math.floor((base-base.getTimezoneOffset()*6e4)/864e5);
-  sl.forEach(([h,m],j)=>{const t=new Date(base),jit=((dn*7+j*13)%31)-15;t.setHours(h,m+jit,0,0);if(t<=now)return;
+  sl.forEach(([h,m],j)=>{const t=new Date(base),jit=((dn*7+j*13)%31)-15;t.setHours(h,m+jit,0,0);if(t<=now)return;if(rm&&Math.abs(t.getHours()*60+t.getMinutes()-(rm[0]*60+rm[1]))<60)return;
    const q=dn*sl.length+j,ex=(dn+j)%2===0,c=ex?DEX[Math.floor(q/2)%DEX.length]:DTIPS[Math.floor(q/2)%DTIPS.length];
    list.push({id:100+d*4+j,title:ex?c[1]:c[0],body:ex?c[2]:c[1],schedule:{at:t,allowWhileIdle:true},extra:ex?{ex:c[0]}:{tip:1}})})}
  try{await LN.schedule({notifications:list});return true}catch(e){return false}}
+/* notifications switched off in the phone's Settings after they were set up */
+let nOff=false;function chkN(){const LN=NP.LocalNotifications;if(!NATIVE||!LN||!(S.rset||S.dn))return;
+ LN.checkPermissions().then(p=>{const o=p.display!=='granted';if(o!==nOff){nOff=o;if(view==='set'){renderRem();renderDay()}}}).catch(()=>{})}
+const NOFF='Notifications are turned off for Morning Voice. Turn them on in your phone’s Settings.';
 function renderDay(){const n=S.dn||0;$('#pdayn').hidden=!NATIVE;
  if(NATIVE)$('#pdayn').innerHTML=DAYN.map(([v,t])=>`<button data-n="${v}" aria-pressed="${n===v}">${t}</button>`).join('');
- $('#pdays').textContent=S.dayErr||(!NATIVE?'Short exercises and calm-voice reminders during the day, in the phone app.':
+ $('#pdays').textContent=S.dayErr||(n&&nOff?NOFF:'')||(!NATIVE?'Short exercises and calm-voice reminders during the day, in the phone app.':
   n?'A short exercise or a calm-voice reminder, '+n+' times a day between late morning and late afternoon. Tap an exercise to start it.':'Short exercises and calm-voice reminders during the day.');
  $('#pmini').innerHTML='<small>Try one now · about 90 seconds</small>'+Object.entries(MINI).map(([k,m])=>`<button class="pill" data-mini="${k}">${m.short}</button>`).join('')}
 $('#pdayn').addEventListener('click',async e=>{const b=e.target.closest('[data-n]'),LN=NP.LocalNotifications;if(!b||!LN)return;const v=+b.dataset.n;S.dayErr='';
@@ -1531,8 +1541,8 @@ const STORE={id:'morningvoice.full',price:'$12.99',test:true,prod:null,ready:nul
  async restore(){if(this.test)return false;await this.ready;
   try{const r=await this.P.restorePurchases();return this.has(r&&r.customerInfo)}catch(e){return false}}};
 STORE.init();
-let payWas=null;
-function openPay(why){
+let payWas=null,payWhy='';
+function openPay(why){payWhy=why;
  if(sess&&sess.run){payWas=true;sess.run=false;setPlay()}else payWas=null;
  const s=stats(),k=Object.keys(S.days).filter(d=>d>=S.trial0),n=k.filter(d=>S.days[d].done).length,m=Math.round(k.reduce((a,d)=>a+(S.days[d].sec||0),0)/60);
  const end=why==='end';
@@ -1551,7 +1561,7 @@ function unlocked(){S.pro=today();save();hap(20);
  setTimeout(closePay,1600)}
 $('#paybuy').addEventListener('click',async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{if(await STORE.buy())unlocked()}finally{b.disabled=false}});
 $('#payres').addEventListener('click',async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;let ok=false;try{ok=await STORE.restore()}finally{b.disabled=false}if(ok)unlocked();else ask('No purchase found','We couldn’t find an earlier purchase for this account. If you bought Morning Voice Full on another phone, sign in with the same Apple or Google account.','OK',null)});
-$('#payno').addEventListener('click',closePay);$('#payx').addEventListener('click',closePay);
+$('#payno').addEventListener('click',()=>{const go=payWhy==='end'&&!sess&&view==='home';closePay();if(go)startSession()});$('#payx').addEventListener('click',closePay);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ed').hidden&&!$('#scrim').classList.contains('on')){closeEd();return}if(e.key==='Escape'&&!$('#pay').hidden&&!$('#scrim').classList.contains('on'))closePay()});
 function renderFull(){const l=trialLeft();
  $('#pfulls').textContent=S.pro?'Unlocked — thank you':l?'Free week · '+l+(l===1?' day':' days')+' left':'Free week ended · Quick routine stays free';
