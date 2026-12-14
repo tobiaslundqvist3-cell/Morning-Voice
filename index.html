@@ -839,7 +839,8 @@ function renderHome(){const h=new Date().getHours();
  $('#hmeta').textContent='About '+totalMin()+' minutes · six guided steps';
  /* growing sun: fuller glow at 7 days, corona at 21, rays at 60 */
  const lv=s.streak>=60?3:s.streak>=21?2:s.streak>=7?1:0,sun=$('#hsun'),sky=$('#sky');
- sun.className='sun lv'+lv+(s.streak===0&&s.routines>0?' dim':'');
+ /* only swap the streak classes: 'live' (touch layer) and 'dawn' belong to the running animation */
+ for(let i=0;i<4;i++)sun.classList.toggle('lv'+i,i===lv);sun.classList.toggle('dim',s.streak===0&&s.routines>0);
  const nx=[[7,'until your voice grows fuller'],[21,'until your voice grows more resonant'],[60,'until your voice reaches full strength']].find(([n])=>s.streak<n);
  $('#hsunnote').textContent=nx?(nx[0]-s.streak)+(nx[0]-s.streak===1?' more morning ':' more mornings ')+nx[1]:'Your voice is at full strength';
  /* sunrise: low and dim until today's routine is done, then it rises */
