@@ -87,6 +87,18 @@ the app stays in test mode (and the web version always does).
 - Android: Play Console → Settings → **License testing** → add your Google account; install from the Internal
   testing link. Test cards are offered at checkout.
 
+## 4b. Wake-up alarm
+**Google Play** (Policy → App content): the app now uses two permissions Google reviews.
+- **Exact alarms** (`SCHEDULE_EXACT_ALARM`): declare that the app has an alarm the user sets
+  ("Wake-up alarm: the user picks a time and it rings like an alarm clock").
+- **Full-screen intent** (`USE_FULL_SCREEN_INTENT`): declare "Alarm" as the use case. Google grants it for alarms;
+  without it the alarm still rings, as a heads-up notification instead of over the lock screen.
+
+**iPhone (AlarmKit, iOS 26+)**: `ios/App/App/WakeAlarmPlugin.swift` was written without a Mac. On the first Xcode
+build, fix any AlarmKit name the compiler flags (the parts not confirmed from Apple's docs: `requestAuthorization()`,
+`AlarmConfiguration.alarm(schedule:attributes:secondaryIntent:sound:)`, `cancel(id:)`, `.named("sunrise.caf")`).
+Older iPhones show "Needs iOS 26 or later" and keep the normal morning reminder.
+
 ## 5. Test on real phones before submitting
 Do each on one iPhone and one Android phone.
 
@@ -119,6 +131,15 @@ Do each on one iPhone and one Android phone.
 - [ ] After the very first routine the finish screen offers "Same time tomorrow?"; Remind me → notification
       permission → "Done. See you tomorrow at …"; it arrives the next morning
 - [ ] Home → "Before a call": four short steps, the sun reacts to your voice, ends with "You're warmed up"
+
+**Wake-up alarm**
+- [ ] Settings → Wake-up alarm on → allow notifications (and on Android "Alarms & reminders") → "Rings tomorrow at …"
+- [ ] Android: "Test: ring in 1 minute", lock the phone → the sunrise sound builds up, the wake screen shows over the
+      lock screen; Snooze → rings again 9 minutes later; I'm up / Start routine → silence, then unlock
+- [ ] Phone on silent / Do Not Disturb → the alarm still rings (Android: alarms allowed in DND; iPhone: AlarmKit)
+- [ ] Restart the phone → the alarm still rings at the next time
+- [ ] iPhone (iOS 26+): the system alarm shows "Good morning" with Stop and Start routine; Start routine opens the
+      wake screen
 
 **Interruptions and audio** (things only a real phone shows)
 - [ ] Press the home button or lock the phone mid-routine → back in the app the session is paused; play

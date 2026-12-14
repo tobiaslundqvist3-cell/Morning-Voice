@@ -4,6 +4,8 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Morning Voice uses an alarm to wake you up at the time you choose, so you can start your routine straight away.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Morning Voice listens while you hum and lets you record your reading. Audio stays on your phone.</string>
 	<key>CFBundleDevelopmentRegion</key>

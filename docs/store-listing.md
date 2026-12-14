@@ -34,6 +34,7 @@ MADE FOR REAL MORNINGS
 • "Real life" lines for introductions, meetings, presenting and holding your ground
 • Write your own texts — a toast, a pitch, a speech — and practise them the same way
 • "Before a call": a 4-minute warm-up for meetings, calls and presentations
+• A wake-up alarm with a gentle sunrise sound that opens straight into your routine
 • A gentle morning reminder
 • Daytime moments: short exercises and calm-voice reminders during the day. Tap one and a 90-second humming, lip trill, pitch glide or hum-into-speech exercise opens right away
 • Light and dark themes, with a calm evening mode

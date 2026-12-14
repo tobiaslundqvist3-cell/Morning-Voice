@@ -183,6 +183,19 @@ body.home #sky{opacity:1}
 .passage s.ln{display:block;margin:4px 0}
 .ptitle{margin-bottom:6px}
 .minis{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.minis small{flex-basis:100%;margin:0 0 2px}.minis .pill{font-weight:500;min-height:40px}
+.wkhead{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.wkrow{display:flex;gap:10px;align-items:center;margin-top:12px}.wkrow input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);flex:none}
+.wkrow .seg{flex:1;margin:0}.wkfix{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.wkfix:empty{display:none}.wkfix .pill{min-height:40px;font-weight:500}
+#v-wake{justify-content:space-between;text-align:center}
+.wkbody{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px}
+.wkorb{width:min(52vw,28vh,240px);animation:wkrise 5.5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes wkrise{from{transform:translateY(32vh) scale(.82);opacity:0;filter:saturate(.6) brightness(.9)}to{transform:none;opacity:1;filter:none}}
+html.calm .wkorb{animation:none}
+.wktime{font-size:clamp(44px,13vw,64px);font-weight:300;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.wkbody h1{font-size:clamp(26px,7vw,32px);font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.wkbody h1 span{display:block;color:var(--mute);font-weight:500;font-size:.8em}
+.wkbody p#wkp{color:var(--mute);max-width:30ch}
+#wkup{justify-self:center}
 .hcall{margin-top:4px;padding:6px 14px;min-height:36px}
 .dask{width:100%;max-width:340px}.dask .lab{font-size:15px;font-weight:600}
 .daskrow{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap}
@@ -590,6 +603,20 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 </section>
 
 <!-- Done -->
+<section class="view" id="v-wake" aria-label="Good morning">
+  <div class="wkbody">
+    <div class="orbwrap wkorb" aria-hidden="true"><div class="halo"></div><div class="orb"></div></div>
+    <p class="wktime" id="wkt"></p>
+    <h1>Good morning<span>Your voice is still waking up.</span></h1>
+    <p id="wkp">Ten calm minutes and it’s ready for the day.</p>
+  </div>
+  <div class="dfoot">
+    <button class="btn" id="wkgo">Start routine</button>
+    <button class="btn ghost" id="wksnz">Snooze 9 min</button>
+    <button class="linkbtn" id="wkup">I’m up</button>
+  </div>
+</section>
+
 <section class="view" id="v-done" aria-label="Routine complete">
   <div class="dhero">
     <div class="orbwrap" style="position:relative">
@@ -645,6 +672,10 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     <div class="row" style="display:block">Daytime moments<small id="pdays"></small>
       <div class="seg" id="pdayn" role="group" aria-label="Daytime moments"></div>
       <div class="minis" id="pmini"></div></div>
+    <div class="row" style="display:block" id="pwake">
+      <div class="wkhead"><div>Wake-up alarm<small id="pwakes"></small></div><button class="sw" role="switch" id="pwakesw" aria-label="Wake-up alarm"></button></div>
+      <div class="wkrow" id="pwakerow"><input type="time" id="pwaket" value="06:45" aria-label="Alarm time"><div class="seg" id="pwaked" role="group" aria-label="Alarm days"></div></div>
+      <div class="wkfix" id="pwakefix"></div></div>
     <div class="row" style="display:block">Appearance<small id="pthemes"></small>
       <div class="seg" id="ptheme" role="group" aria-label="Appearance"></div></div>
     <div class="row"><div>Reduce motion<small>Calmer, still visuals</small></div><button class="sw" role="switch" id="pcalm" aria-label="Reduce motion"></button></div>
@@ -956,9 +987,10 @@ function phaseOf(m,t){let p;
 function startSession(){actx();
  applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:locked()?'read':wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
  show('sess');setupStep();wake()}
+function endIntro(){const de=document.documentElement;if(de.classList.contains('intro')){de.classList.remove('intro','live');document.querySelectorAll('.iu').forEach(e=>e.classList.remove('iu'));$('#v-home').style.animation='none'}}
 function startMini(k){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
  if(!$('#pay').hidden)closePay();if($('#scrim').classList.contains('on'))closeSheet(false);
- const de=document.documentElement;if(de.classList.contains('intro')){de.classList.remove('intro','live');document.querySelectorAll('.iu').forEach(e=>e.classList.remove('iu'));$('#v-home').style.animation='none'}
+ endIntro();
  actx();STEPS=k==='call'?CALL:[MINI[k]];setSegs();
  sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:'read',mini:k,from:view==='set'?'set':'home'};
  show('sess');setupStep();wake()}
@@ -1367,7 +1399,7 @@ function renderDone(okSteps,late){const s=stats();
   return`<circle class="trk" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L}"/>`+(okSteps.includes(i)?`<circle class="seg" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L};--d:${(.35+i*.42+(late?1.4:0)).toFixed(2)}s"/>`:'')}).join('');
  r.classList.remove('on');c.classList.remove('on');void r.getBoundingClientRect();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{r.classList.add('on');c.classList.add('on');ringTicks([...okSteps].sort((x,y)=>x-y),late)}));}
-function remOffer(){const r=stats().routines,n=S.remAsk||0,can=(NATIVE||!framed)&&!S.rset;
+function remOffer(){const r=stats().routines,n=S.remAsk||0,can=(NATIVE||!framed)&&!S.rset&&!S.wkOn;
  const go=can&&((r===1&&n===0)||(r>=3&&n===1));$('#dask').hidden=!go;$('#dweek').hidden=go;if(!go)return;
  S.remAsk=n+1;saveLocal();const d=new Date(),h=d.getHours(),z=x=>String(x).padStart(2,'0');
  const mm=Math.round((h*60+d.getMinutes())/5)*5;$('#dasktime').value=h>=5&&h<11?z(Math.floor(mm/60)%24)+':'+z(mm%60):S.rt||'07:30';
@@ -1409,7 +1441,7 @@ function renderSet(){
  $('#pcalm').setAttribute('aria-checked',isCalm());
  const th=S.theme||'time';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
  $('#pthemes').textContent={time:'Light by day, dark from 6 pm to 5 am',system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
- renderInstall();renderRem();renderDay();renderFull();chkN()}
+ renderInstall();renderRem();renderDay();renderWake();renderFull();chkN()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function renderCmp(){const B=benches(),el=$('#pcmp');
@@ -1522,6 +1554,55 @@ if(NATIVE&&NP.LocalNotifications){
  NP.LocalNotifications.addListener('localNotificationActionPerformed',a=>{const x=a&&a.notification&&a.notification.extra;if(x&&x.ex)setTimeout(()=>startMini(x.ex),view?0:400)});
  if(S.dn)schedDay();NP.App&&NP.App.addListener('resume',()=>{if(S.dn)schedDay()})}
 
+/* ---------- wake-up alarm (phone app): a real alarm with a sunrise sound that opens the routine ----------
+   Android: AlarmManager alarm clock + full-screen notification. iPhone: AlarmKit (iOS 26+). Native code: WakeAlarm plugin. */
+const WK={get P(){return NATIVE&&NP.WakeAlarm||null},st:null};
+const WKDAYS=[[127,'Every day'],[31,'Weekdays']];
+async function wkStatus(){if(!WK.P)return null;try{WK.st=await WK.P.status()}catch(e){WK.st=null}if(WK.st){S.wkOn=!!WK.st.on;saveLocal()}return WK.st}
+function wkNext(h,m,days){const now=new Date();for(let i=0;i<8;i++){const d=new Date(now);d.setDate(now.getDate()+i);d.setHours(h,m,0,0);if(d>now&&days&(1<<((d.getDay()+6)%7)))return d}return null}
+function wkLabel(d){if(!d)return'';const t=d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),n=new Date(),a=new Date(n);a.setDate(n.getDate()+1);
+ return d.toDateString()===n.toDateString()?'today at '+t:d.toDateString()===a.toDateString()?'tomorrow at '+t:d.toLocaleDateString(undefined,{weekday:'long'})+' at '+t}
+function renderWake(){const P=WK.P,st=WK.st,sw=$('#pwakesw'),fix=$('#pwakefix');fix.innerHTML='';
+ const ok=!!P&&!!st&&st.supported!==false;sw.hidden=!ok;$('#pwakerow').hidden=!ok;
+ if(!ok){$('#pwakes').textContent=!NATIVE?'Wake up to a gentle sunrise alarm in the phone app.':P&&st&&st.supported===false?'Needs iOS 26 or later. Your morning reminder still works.':'Wake up to a gentle sunrise sound, then start your routine.';return}
+ const t=S.wkT||(st.on?String(st.hour).padStart(2,'0')+':'+String(st.minute).padStart(2,'0'):'06:45'),days=S.wkD||st.days||127;
+ $('#pwaket').value=t;sw.setAttribute('aria-checked',!!st.on);
+ $('#pwaked').innerHTML=WKDAYS.map(([v,l])=>`<button data-d="${v}" aria-pressed="${days===v}">${l}</button>`).join('');
+ let msg;if(!st.on)msg='Wake up to a gentle sunrise sound, then start your routine.';
+ else if(st.denied)msg='Alarms are turned off for Morning Voice. Allow them in your phone’s Settings.';
+ else if(!st.notifications)msg='Notifications are off for Morning Voice, so the alarm can’t ring. Turn them on in your phone’s Settings.';
+ else if(!st.canExact){msg='One more step: allow “Alarms & reminders” so it can ring on time.';fix.innerHTML='<button class="pill" data-fix="exact">Allow alarms</button>'}
+ else{const[h,m]=t.split(':').map(Number);msg='Rings '+wkLabel(wkNext(h,m,days))+'.';
+  if(!st.canFullScreen){msg+=' Allow full-screen alerts so it shows on your lock screen.';fix.innerHTML='<button class="pill" data-fix="full">Allow full screen</button>'}}
+ if(st.on&&st.snooze&&st.canExact&&st.notifications)fix.innerHTML+='<button class="pill" data-fix="test">Test: ring in 1 minute</button>';
+ $('#pwakes').textContent=S.wkErr||msg}
+async function wkApply(){const P=WK.P;if(!P)return;S.wkErr='';const[h,m]=($('#pwaket').value||'06:45').split(':').map(Number);
+ if(PLAT==='android'&&NP.LocalNotifications){let p='denied';try{p=(await NP.LocalNotifications.requestPermissions()).display}catch(e){}
+  if(p!=='granted'){S.wkErr='Notifications are off for Morning Voice, so the alarm can’t ring. Turn them on in your phone’s Settings.';renderWake();return}}
+ try{WK.st=await P.set({hour:h,minute:m,days:S.wkD||127})}catch(e){WK.st=null}
+ if(!WK.st||WK.st.error){S.wkErr=WK.st&&WK.st.error==='denied'?'Alarms are turned off for Morning Voice. Allow them in your phone’s Settings.':'The alarm couldn’t be set. Please try again.';await wkStatus()}
+ S.wkOn=!!(WK.st&&WK.st.on);saveLocal();renderWake();
+ if(WK.st&&WK.st.on&&WK.st.canExact===false&&await ask('One more step','To ring exactly on time, Morning Voice needs the “Alarms & reminders” permission. Turn it on in the next screen.','Open settings','Later'))P.openExactSettings()}
+$('#pwakesw').addEventListener('click',async()=>{const P=WK.P;if(!P||!WK.st)return;
+ if(WK.st.on){S.wkErr='';try{WK.st=await P.off()}catch(e){}S.wkOn=false;saveLocal();renderWake()}else{S.wkT=$('#pwaket').value||'06:45';await wkApply()}});
+$('#pwaket').addEventListener('change',e=>{S.wkT=e.target.value||'06:45';saveLocal();if(WK.st&&WK.st.on)wkApply();else renderWake()});
+$('#pwaked').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;S.wkD=+b.dataset.d;saveLocal();if(WK.st&&WK.st.on)wkApply();else renderWake()});
+$('#pwakefix').addEventListener('click',async e=>{const b=e.target.closest('[data-fix]'),P=WK.P;if(!b||!P)return;const f=b.dataset.fix;
+ if(f==='exact')P.openExactSettings();else if(f==='full')P.openFullScreenSettings();
+ else if(f==='test'){try{await P.test({seconds:60})}catch(e){}ask('Test alarm set','It will ring in about a minute. Lock your phone to see it the way you will in the morning.','OK',null)}});
+/* opened by the alarm */
+function showWake(kind){if(!kind||kind==='show'||!S.onboarded||sess||view==='wake')return;
+ endIntro();if(!$('#pay').hidden)closePay();if($('#scrim').classList.contains('on'))closeSheet(false);
+ $('#wkt').textContent=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+ $('#wksnz').hidden=!(kind==='ring'&&PLAT==='android');show('wake')}
+$('#wkgo').addEventListener('click',()=>{WK.P&&WK.P.stop().catch(()=>{});show('home');$('#start').click()});
+$('#wksnz').addEventListener('click',()=>{WK.P&&WK.P.snooze().catch(()=>{});show('home')});
+$('#wkup').addEventListener('click',()=>{WK.P&&WK.P.stop().catch(()=>{});show('home')});
+if(WK.P){const P=WK.P,take=()=>P.consumeLaunch().then(r=>showWake(r&&r.kind)).catch(()=>{});
+ P.addListener('wake',e=>{P.consumeLaunch().catch(()=>{});showWake(e&&e.kind)});
+ NP.App&&NP.App.addListener('resume',()=>{take();wkStatus().then(st=>{if(view==='set')renderWake();if(st&&st.on&&st.canExact&&!st.next&&PLAT==='android')wkApply()})});
+ wkStatus().then(()=>{if(view==='set')renderWake()});setTimeout(take,0)}
+
 /* ---------- sheet ---------- */
 let sheetRes=null;
 function ask(h,p,ok,no){$('#shh').textContent=h;$('#shp').textContent=p;$('#shok').textContent=ok;$('#shno').textContent=no||'';$('#shno').hidden=!no;
@@ -1594,6 +1675,7 @@ if(NATIVE&&NP.App)NP.App.addListener('backButton',()=>{
  if($('#scrim').classList.contains('on')){closeSheet(false);return}
  if(!$('#pay').hidden){closePay();return}
  if(!$('#ed').hidden){closeEd();return}
+ if(view==='wake'){$('#wkup').click();return}
  if(view==='sess'){$('#quit').click();return}
  if(view==='done'){$('#dok').click();return}
  if(view==='set'||view==='prog'){show('home');return}
