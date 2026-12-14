@@ -12,16 +12,18 @@
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 400,
+      "launchShowDuration": 900,
       "launchAutoHide": true,
       "backgroundColor": "#f7ead6",
-      "showSpinner": false
+      "showSpinner": false,
+      "launchFadeOutDuration": 400
     },
     "SystemBars": {
       "insetsHandling": "native",
       "initialViewportFitValueHint": "cover"
     },
     "LocalNotifications": {
+      "smallIcon": "ic_stat_sun",
       "iconColor": "#e7721a"
     }
   }

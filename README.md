@@ -22,3 +22,6 @@ npm run android      # opens Android Studio
 Every push to `main` builds both apps on GitHub Actions (`.github/workflows/build-apps.yml`); the Android run attaches an
 installable debug APK. App ID: `com.morningvoice.app` (change it in `capacitor.config.json`, `android/app/build.gradle`
 and the Xcode project before the first store upload, if you want a different one).
+
+App icon, splash screens and the Android notification icon are drawn by `scripts/make-assets.cjs` (sources in `assets/`);
+regenerate every native size with `npx capacitor-assets generate --ios --android` after changing them.
