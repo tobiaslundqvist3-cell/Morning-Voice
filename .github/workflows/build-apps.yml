@@ -27,6 +27,37 @@ jobs:
           name: morning-voice-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
+  android-release:
+    # Manual: Actions -> Build apps -> Run workflow. Produces the signed .aab to upload to Google Play.
+    # Needs repository secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build && npx cap sync android
+      - name: Write upload key
+        env: { KS: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' }
+        run: |
+          if [ -z "$KS" ]; then echo "::error::Add the ANDROID_KEYSTORE_BASE64 secret first (see docs/launch.md)"; exit 1; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - run: ./gradlew bundleRelease --no-daemon
+        working-directory: android
+        env:
+          MV_KEYSTORE: ${{ runner.temp }}/upload.jks
+          MV_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MV_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          MV_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          MV_VERSION_CODE: ${{ github.run_number }}
+      - uses: actions/upload-artifact@v5
+        with:
+          name: morning-voice-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
   ios:
     # Manual only (Actions -> Build apps -> Run workflow): GitHub hasn't been assigning macOS machines to this repo.
     if: github.event_name == 'workflow_dispatch'

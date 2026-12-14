@@ -488,6 +488,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 #v-sess:has(#speak:not([hidden])) .cue span:empty{display:none}
 #v-sess:has(#speak:not([hidden])) .tip{font-size:14px;margin-top:2px}
 @media (max-height:720px){#v-sess:has(#speak:not([hidden])) .stitle h2{font-size:19px}#v-sess:has(#speak:not([hidden])) .ownbar{margin-top:8px}}
+.setlinks a{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -636,6 +637,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     <div class="row"><div>Reduce motion<small>Calmer, still visuals</small></div><button class="sw" role="switch" id="pcalm" aria-label="Reduce motion"></button></div>
     <button class="danger" id="preset">Reset all progress</button>
     <p class="note">Train gently. If your throat feels tight, sore or hoarse, stop and rest. Persistent voice problems deserve a visit to a voice professional.</p>
+    <p class="note setlinks"><a href="https://tobiaslundqvist3-cell.github.io/Morning-Voice/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://tobiaslundqvist3-cell.github.io/Morning-Voice/support.html" target="_blank" rel="noopener">Support</a></p>
   </div>
 </section>
 
@@ -759,7 +761,7 @@ function save(){saveLocal();sync.push()}
 
 const sync={ref:null,busy:false,again:false,
  async init(){try{
-  if(!window.claude||!claude.use)return;
+  if(NATIVE||!window.claude||!claude.use)return;
   const [db,u]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!db||!u)return;
   const id=await u.id();if(!id)return;
@@ -849,7 +851,7 @@ function refresh(){if(view==='home')renderHome();if(view==='prog')renderProg();i
 let ostep=0,pick=S.level;
 const ONB=[
  ()=>`<div class="orbwrap idle" aria-hidden="true"><div class="halo"></div><div class="orb"></div></div>
-  <h1>Wake up. Train your voice.</h1><p>Ten calm minutes each morning to build a fuller, more controlled and naturally resonant voice.</p>`,
+  <h1>Wake up. Train your voice.</h1><p>Ten calm minutes each morning to warm up, relax and speak with a steadier, more grounded voice.</p>`,
  ()=>`<h1>Technique, not tricks.</h1><p>Your natural pitch stays yours. You learn to use all of it — with ease.</p>
   <ul class="plist"><li><b>Breath</b><span>Low, steady support</span></li><li><b>Resonance</b><span>Fullness through vibration</span></li><li><b>Relaxation</b><span>An open, easy throat</span></li><li><b>Control</b><span>Calm pace and clear delivery</span></li></ul>
   <p style="font-size:15px">Never push into a pitch that feels strained.</p>`,
@@ -880,8 +882,8 @@ function renderHome(){const h=new Date().getHours();
  const lv=s.streak>=60?3:s.streak>=21?2:s.streak>=7?1:0,sun=$('#hsun'),sky=$('#sky');
  /* only swap the streak classes: 'live' (touch layer) and 'dawn' belong to the running animation */
  for(let i=0;i<4;i++)sun.classList.toggle('lv'+i,i===lv);sun.classList.toggle('dim',s.streak===0&&s.routines>0);
- const nx=[[7,'until your voice grows fuller'],[21,'until your voice grows more resonant'],[60,'until your voice reaches full strength']].find(([n])=>s.streak<n);
- $('#hsunnote').textContent=nx?(nx[0]-s.streak)+(nx[0]-s.streak===1?' more morning ':' more mornings ')+nx[1]:'Your voice is at full strength';
+ const nx=[[7,'until your sun grows fuller'],[21,'until your sun gains its corona'],[60,'until your sun shines at full strength']].find(([n])=>s.streak<n);
+ $('#hsunnote').textContent=nx?(nx[0]-s.streak)+(nx[0]-s.streak===1?' more morning ':' more mornings ')+nx[1]:'Your sun shines at full strength';
  /* sunrise: low and dim until today's routine is done, then it rises */
  if(rising){rising=false;sun.classList.add('dawn');sky.classList.remove('up');void sun.offsetWidth;
   setTimeout(()=>{sun.classList.remove('dawn');sky.classList.add('up')},350)}
@@ -1188,6 +1190,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,okSteps=[...sess.ok];sess=null;try{wl?.release()}catch(e){}wl=null;if(NATIVE)NP.KeepAwake?.allowSleep().catch(()=>{});
  if(done||p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);if(done)d.done++;save()}
+ /* ask for a store rating once, on the done screen after the 5th finished routine (native app only; the store decides whether to show it) */
+ if(done&&NATIVE&&NP.InAppReview&&!S.rv&&stats().routines>=5){S.rv=today();saveLocal();setTimeout(()=>NP.InAppReview.requestReview().catch(()=>{}),4200)}
  if(done){show('done');renderDone(okSteps,fromBurst)}else show('home')}
 
 /* ---------- speaking + recording ---------- */
@@ -1430,7 +1434,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#scrim').classLi
 
 /* ---------- paywall ----------
    STORE is a placeholder: buy() and restore() will call the App Store / Google Play (via RevenueCat) later. */
-const STORE={price:'$12.99',test:true,
+const STORE={id:'morningvoice.full',price:'$12.99',test:true,
  async buy(){return ask('Test purchase','This is a test build, so no payment is taken. Unlock the full routine?','Unlock','Cancel')},
  async restore(){return false}};
 let payWas=null;
@@ -1474,7 +1478,7 @@ if(NATIVE&&NP.App)NP.App.addListener('backButton',()=>{
 $('#start').addEventListener('click',async()=>{
  if(locked()&&!S.payShown){S.payShown=today();saveLocal();openPay('end');return}
  if((S.days[today()]?.done||0)>=2){actx();
-  const rest=await ask('Time for a vocal rest','You have already trained twice today. Your voice gets stronger while it rests, not while it works, much like any muscle. Extra rounds today won’t speed up progress, and too much use can leave your voice tired or hoarse. Come back tomorrow morning, fresh.','Rest until tomorrow','Train gently anyway');
+  const rest=await ask('Time for a vocal rest','You have already trained twice today. Your voice recovers while it rests, not while it works, much like any muscle. Extra rounds today won’t speed up progress, and too much use can leave your voice tired or hoarse. Come back tomorrow morning, fresh.','Rest until tomorrow','Train gently anyway');
   if(rest)return}
  startSession()});
 $('#t-home').addEventListener('click',()=>show('home'));

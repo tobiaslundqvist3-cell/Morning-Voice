@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "com.morningvoice.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI sets MV_VERSION_CODE so every Play upload gets a higher number
+        versionCode((System.getenv('MV_VERSION_CODE') ?: '1') as int)
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +23,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing (Play upload key). The key never lives in the repo: CI writes it from GitHub secrets.
+    def ks = System.getenv('MV_KEYSTORE')
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('MV_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('MV_KEY_ALIAS')
+                keyPassword System.getenv('MV_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (ks) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
