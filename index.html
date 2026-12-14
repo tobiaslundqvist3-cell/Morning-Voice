@@ -478,6 +478,16 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 #edn{padding-right:12px;font-variant-numeric:tabular-nums}
 #eddel{color:#b8452f}
 #edn{margin-left:auto}
+/* ---------- reading step: everything on one screen ---------- */
+#v-sess:has(#speak:not([hidden])) .stitle{padding-top:10px}
+#v-sess:has(#speak:not([hidden])) .speak{gap:12px}
+#v-sess:has(#speak:not([hidden])) .passage{padding:18px 20px}
+#v-sess:has(#speak:not([hidden])) .passage s.ln{margin:2px 0}
+#v-sess:has(#speak:not([hidden])) .cueblock{min-height:0;padding-top:14px}
+#v-sess:has(#speak:not([hidden])) .cue{font-size:clamp(23px,6.2vw,28px)}
+#v-sess:has(#speak:not([hidden])) .cue span:empty{display:none}
+#v-sess:has(#speak:not([hidden])) .tip{font-size:14px;margin-top:2px}
+@media (max-height:720px){#v-sess:has(#speak:not([hidden])) .stitle h2{font-size:19px}#v-sess:has(#speak:not([hidden])) .ownbar{margin-top:8px}}
 </style>
 </head>
 <body>
@@ -1197,7 +1207,7 @@ function loadPassage(){if(sess.sk==='own'&&(!S.own||!S.own.length||locked()))ses
  $('#spurpose').textContent=ow?'Your own text · read it slowly, with intent':bn?'Weekly benchmark · the same text each week':ln?LINES[lIdx].t+' · say each line twice':STEPS[4].purpose;
  $('#passage').innerHTML=ln?sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):(ow?sents.map((s,i)=>`<s data-i="${i}">${esc(s)}</s>`+(i<sents.length-1?(sents.brk&&sents.brk.has(i)?'<br>':' '):'')).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' '))
   +(ow?`<span class="ownbar"><button class="linkbtn" data-own="edit">Edit</button><button class="linkbtn" data-own="new">New text</button>${S.own.length>1?`<button class="linkbtn" data-own="next">Next · ${oi+1}/${S.own.length}</button>`:''}</span>`:'');
- if(view==='sess'&&sess.ph==='act')sess.lc=''}
+ if(view==='sess'&&sess.ph==='act')sess.lc='';requestAnimationFrame(fitPassage)}
 $('#phd').addEventListener('click',e=>{if(!sess)return;if(locked()&&(e.target.closest('[data-k=lines]')||e.target.closest('[data-k=own]')||e.target.closest('#pswap'))){openPay('lock');return}const k=e.target.closest('[data-k]');
  if(k){if(k.dataset.k===sess.sk)return;if(k.dataset.k==='own'&&!(S.own&&S.own.length)){openEd(null,true);return}sess.sk=k.dataset.k}
  else if(e.target.closest('#pswap')){if(sess.sk==='lines')lIdx=(lIdx+1)%LINES.length;else pIdx=(pIdx+1)%PASSAGES.length}
@@ -1225,6 +1235,11 @@ $('#eddel').addEventListener('click',async()=>{if(!edId)return;if(!(await ask('D
 $('#passage').addEventListener('click',e=>{const b=e.target.closest('[data-own]');if(!b||!sess)return;const a=b.dataset.own,cur=S.own[Math.min(S.oi||0,S.own.length-1)];
  if(a==='edit')openEd(cur&&cur.id);else if(a==='new')openEd(null);
  else if(a==='next'){S.oi=((S.oi||0)+1)%S.own.length;saveLocal();loadPassage();$('#passage').animate?.([{opacity:.2},{opacity:1}],{duration:isCalm()?1:600,easing:'ease-out'})}});
+/* the reading step never scrolls: if the page is taller than the screen, ease the text size down (to 16px at most) until it fits */
+function fitPassage(){const P=$('#passage');if(!P||view!=='sess'||$('#speak').hidden)return;P.style.fontSize='';
+ const over=()=>document.scrollingElement.scrollHeight-innerHeight>1;let f=parseFloat(getComputedStyle(P).fontSize),n=0;
+ while(over()&&f>16&&n++<30){f-=.5;P.style.fontSize=f+'px'}}
+addEventListener('resize',()=>requestAnimationFrame(fitPassage));document.fonts?.ready.then(()=>fitPassage());
 function drawSpeak(t){const tt=Math.max(0,t-(sess.st0||0))%stotal;let i=0;while(i<stimes.length-1&&tt>=stimes[i+1])i++;
  if(i!==sess.si){sess.si=i;[...$('#passage').querySelectorAll('s')].forEach((e,j)=>{e.classList.toggle('on',j===i);e.classList.toggle('past',j<i)})}}
 
