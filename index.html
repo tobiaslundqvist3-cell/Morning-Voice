@@ -454,6 +454,14 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 @media (max-height:700px){.paysun{width:84px;height:84px;margin-bottom:16px}.payl{margin-top:18px;gap:9px}}
 #scrim{z-index:90}
 .payfine b{display:block;font-weight:600;color:var(--faint);font-size:12px;margin-top:2px}
+/* soft white light in the corners and along the edges: the sun warms the middle, the page fades to white at its rim */
+#edges{position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(ellipse 62% 42% at 0% 0%,light-dark(rgba(255,255,255,.88),transparent) 0%,light-dark(rgba(255,255,255,.4),transparent) 38%,transparent 72%),
+  radial-gradient(ellipse 62% 42% at 100% 0%,light-dark(rgba(255,255,255,.88),transparent) 0%,light-dark(rgba(255,255,255,.4),transparent) 38%,transparent 72%),
+  radial-gradient(ellipse 62% 40% at 0% 100%,light-dark(rgba(255,255,255,.8),transparent) 0%,light-dark(rgba(255,255,255,.35),transparent) 38%,transparent 72%),
+  radial-gradient(ellipse 62% 40% at 100% 100%,light-dark(rgba(255,255,255,.8),transparent) 0%,light-dark(rgba(255,255,255,.35),transparent) 38%,transparent 72%),
+  radial-gradient(ellipse 120% 95% at 50% 46%,transparent 58%,light-dark(rgba(255,255,255,.4),transparent) 100%)}
 </style>
 </head>
 <body>
@@ -605,6 +613,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
   </div>
 </section>
 
+<div id="edges" aria-hidden="true"></div>
 <div id="pay" role="dialog" aria-modal="true" aria-labelledby="payh" hidden>
   <button class="icon" id="payx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="paybody">
