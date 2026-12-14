@@ -90,12 +90,12 @@ h1,h2,h3,p{margin:0}
 
 /* home */
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.topr{display:flex;align-items:center;gap:2px;margin-right:-10px}
-#hset{width:48px;height:48px;color:var(--mute)}
+
+
 #v-home .top{padding-top:8px}
 /* controls always sit above the sun's layers and the scrolling content */
 #tabs{z-index:20}
-.top{position:relative;z-index:10}#hset svg{width:21px;height:21px}
+.top{position:relative;z-index:10}
 .sethead{display:flex;align-items:center;gap:6px;margin-left:-10px}
 .sethead .ph{font-size:clamp(24px,6.4vw,30px)}
 .setlist{margin-top:14px}
@@ -360,7 +360,7 @@ body.home #sky{opacity:1}
 #hlen button[data-len=quick]{--pc:light-dark(#d9610a,#ec7d0c)}
 #hlen button[data-len=std]{--pc:light-dark(#a52206,#e2552a)}
 #hlen button[data-len=deep]{--pc:light-dark(#1f4f82,#79a6dc)}
-#hstreak{border-color:transparent;padding-right:0;font-weight:500;color:var(--mute)}
+
 .sw{width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .25s}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s var(--ease)}
 .sw[aria-checked=true]{background:var(--sage)}
@@ -434,7 +434,6 @@ body.home #sky{opacity:1}
 <section class="view" id="v-home" aria-label="Today">
   <div class="top">
     <div><h1 id="greet">Good morning</h1><p id="hdate"></p></div>
-    <div class="topr"><span class="pill" id="hstreak"><i></i><span></span></span><button class="icon" id="hset" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <div class="hero">
     <div class="sun lv0" id="hsun" aria-hidden="true"><svg class="rays" viewBox="0 0 100 100"><line x1="77.00" y1="50.00" x2="85.50" y2="50.00"/><line x1="76.08" y1="56.99" x2="80.91" y2="58.28"/><line x1="73.38" y1="63.50" x2="80.74" y2="67.75"/><line x1="69.09" y1="69.09" x2="72.63" y2="72.63"/><line x1="63.50" y1="73.38" x2="67.75" y2="80.74"/><line x1="56.99" y1="76.08" x2="58.28" y2="80.91"/><line x1="50.00" y1="77.00" x2="50.00" y2="85.50"/><line x1="43.01" y1="76.08" x2="41.72" y2="80.91"/><line x1="36.50" y1="73.38" x2="32.25" y2="80.74"/><line x1="30.91" y1="69.09" x2="27.37" y2="72.63"/><line x1="26.62" y1="63.50" x2="19.26" y2="67.75"/><line x1="23.92" y1="56.99" x2="19.09" y2="58.28"/><line x1="23.00" y1="50.00" x2="14.50" y2="50.00"/><line x1="23.92" y1="43.01" x2="19.09" y2="41.72"/><line x1="26.62" y1="36.50" x2="19.26" y2="32.25"/><line x1="30.91" y1="30.91" x2="27.37" y2="27.37"/><line x1="36.50" y1="26.62" x2="32.25" y2="19.26"/><line x1="43.01" y1="23.92" x2="41.72" y2="19.09"/><line x1="50.00" y1="23.00" x2="50.00" y2="14.50"/><line x1="56.99" y1="23.92" x2="58.28" y2="19.09"/><line x1="63.50" y1="26.62" x2="67.75" y2="19.26"/><line x1="69.09" y1="30.91" x2="72.63" y2="27.37"/><line x1="73.38" y1="36.50" x2="80.74" y2="32.25"/><line x1="76.08" y1="43.01" x2="80.91" y2="41.72"/></svg><div class="corona"></div><div class="rglow"></div><div class="orbwrap idle"><div class="halo"></div><div class="orb"></div></div><canvas id="scv"></canvas></div>
@@ -755,7 +754,7 @@ function renderHome(){const h=new Date().getHours();
  $('#greet').textContent=h<5?'Good evening':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
  $('#htitle').textContent=h<5||h>=18?'Your evening voice routine':'Your morning voice routine';
  $('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
- const s=stats();$('#hstreak span').textContent=s.streak?s.streak+'-day streak':'Day one';
+ const s=stats();
  const done=!!S.days[today()]?.done;$('#hdone').hidden=!done;$('#start').textContent=done?'Train again':'Start routine';
  $('#hweek').innerHTML=weekHTML();
  $('#hlen').innerHTML=LENS.map(([id,t])=>`<button data-len="${id}" aria-pressed="${S.len===id}">${t}</button>`).join('');
@@ -1208,7 +1207,7 @@ function renderRecs(){renderCmp();$('#prc').textContent=recs.length?recs.length+
 $('#precs').addEventListener('click',async e=>{const p=e.target.closest('[data-p]'),d=e.target.closest('[data-d]');
  if(p){const r=recs.find(x=>x.id===+p.dataset.p);if(r)playRec(r,p)}
  if(d&&await ask('Delete this recording?','It will be removed from this device.','Delete','Cancel')){const id=+d.dataset.d;if(playing===id){player.pause();playing=null;pbtn=null}await rdb.del(id);recs=recs.filter(x=>x.id!==id);renderRecs()}});
-$('#hset').addEventListener('click',()=>show('set'));$('#t-set').addEventListener('click',()=>show('set'));$('#setback').addEventListener('click',()=>show('home'));
+$('#t-set').addEventListener('click',()=>show('set'));$('#setback').addEventListener('click',()=>show('home'));
 $('#plevel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=b.dataset.l;save();renderSet()});
 $('#ptheme').addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;S.theme=b.dataset.theme;save();applyTheme();renderSet()});
 $('#pcalm').addEventListener('click',()=>{S.calm=!isCalm();if(!S.calm&&mq.matches)S.calm=false;save();applyCalm();renderSet()});
@@ -1267,7 +1266,7 @@ $('#t-home').addEventListener('click',()=>show('home'));
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
 applyLen();applyCalm();applyTheme();
-if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#hdate','#hstreak','#hset','#htitle','#hlen','#hmeta','#hdone','#start','#hweek','#hsunnote','#tabs'];
+if(S.onboarded){if(!isCalm()){const de=document.documentElement,ui=['#greet','#hdate','#htitle','#hlen','#hmeta','#hdone','#start','#hweek','#hsunnote','#tabs'];
   renderHome();
   /* the UI settles in slowly: long, soft fades in an overlapping wave */
   const els=ui.map(q=>$(q)).filter((e,k)=>e&&!(ui[k]==='#hdone'&&e.hidden)),F=[];let at=3.3;
