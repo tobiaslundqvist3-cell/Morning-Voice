@@ -291,7 +291,7 @@ html.calm .wkorb{animation:none}
 .play svg{width:26px;height:26px}
 .paused .stage .orb{filter:saturate(.55) brightness(.92)}
 /* exercise screen, minimal: thin progress, no step count, quiet title, time only when paused, light controls */
-.stepn{display:none}
+.stepn{font-size:13px;font-weight:600;opacity:.75;letter-spacing:.02em}
 .segs{gap:4px}.segs b{height:2px}
 .stitle{padding-top:18px}
 .stitle h2{font-size:clamp(19px,5.2vw,22px);font-weight:600;letter-spacing:0}
@@ -301,7 +301,6 @@ html.calm .wkorb{animation:none}
 .cue{font-weight:600;letter-spacing:-.01em}.cue b{font-weight:600}
 .tip{font-size:15px;opacity:.85}
 .time{visibility:hidden;font-size:14px;margin-bottom:8px}
-.paused .time{visibility:visible}
 .ctrls .icon{width:48px;height:48px;opacity:.55}
 .ctrls .icon svg{width:20px;height:20px}
 .play{width:60px;height:60px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
@@ -584,7 +583,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
   <div class="shead">
     <button class="icon" id="quit" aria-label="End session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="segs" id="segs"></div>
-    <span class="stepn" id="stepn">1/6</span>
+    <span class="stepn" id="stepn" title="Time left in this exercise"></span>
   </div>
   <div class="sbody" id="sbody">
     <div class="stitle"><h2><button class="sname" id="sinfo" aria-label="Why this exercise"><span id="sname"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button></h2><p id="spurpose"></p></div>
@@ -805,6 +804,13 @@ const MINI={
   why:'A relaxed “mm-hmm”, the sound you make when you agree with someone, sits right where your natural speaking voice lives. Carrying that easy buzz straight into a short phrase helps you speak from a comfortable, grounded place, without pushing your pitch up or down.',
   how:'Say a relaxed “mm-hmm”, then say the phrase on screen in that same easy voice.',
   tips:['A relaxed “mm-hmm”, like agreeing with a friend','Notice the gentle buzz on your lips','Say the phrase in that same easy voice','No need to go lower — just stay easy','Let each phrase land, then breathe']}};
+/* one short line per exercise: the thing that matters most, shown for the whole exercise */
+{const N={'Diaphragmatic breathing':'Slow nose breaths. Belly rises, shoulders stay still.','Deep humming':'Lips closed, teeth apart. Hum easy and feel the buzz.',
+ 'Descending pitch slides':'Hum and follow the sun. Glide low, never strain.','Yawn-sigh':'Yawn wide, throat open, then let a soft sigh fall.',
+ 'Slow speaking':'Slower than normal, your natural pitch. Let each sentence land.','Breath work':'Blow out like a candle. On the last breath, hold, then tap the sun to let go.',
+ 'Humming':'Lips closed, teeth apart. Hum easy and feel the buzz.','Pitch glide':'Hum and follow the sun. Glide low, never strain.',
+ 'Lip trills':'Loose lips. Blow a gentle “brrr” and add an easy hum.','Hum into speech':'A relaxed “mm-hmm”, then the phrase in that same easy voice.'};
+ for(const st of [...ROUTINE,...Object.values(MINI)])st.note=N[st.name]||st.how}
 const CALL=[{...ROUTINE[0],name:'Low breathing',purpose:'Settle your breath before you speak.',dur:40},{...MINI.hum,dur:55},{...MINI.trill,dur:50},{...MINI.mmhm,dur:66}];
 const MMHM=['Good morning.','That works for me.','Let me explain.','Thanks for waiting.','Here’s what I think.','Nice to meet you.','Let’s get started.','I’ll take it from here.'];
 const PASSAGES=[
@@ -1059,7 +1065,7 @@ function startMini(k,arr){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
  sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:'read',mini:k,from:view==='set'?'set':'home'};
  show('sess');setupStep();if(arr)arrived();wake()}
 function setupStep(seam){const st=STEPS[sess.i];
- $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=sess.mini&&STEPS.length<2?'':(sess.i+1)+'/'+STEPS.length;
+ $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;
  $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('cv',st.mode==='hum'||st.mode==='final');
  $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':st.pat?'Listening · your voice moves the sun':'Listening · your hum moves the sun';
  if(st.mode==='hum'||st.mode==='final')micOn();else micOff();
@@ -1111,10 +1117,9 @@ function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.
  if(ph.c!==sess.lc){$('#cue').textContent=ph.c;sess.lc=ph.c}
  
  $('#phfill').style.width=(Math.min(1,ph.f||0)*100).toFixed(1)+'%';
- const ti=ph.ti!=null?ph.ti:Math.min(st.tips.length-1,Math.floor(t/(st.dur/st.tips.length)));
  $('#stage').classList.toggle('tap',ph.k==='holdx');
- if(ti!==sess.ti){sess.ti=ti;const tp=$('#tip');tp.textContent=st.tips[ti];tp.classList.remove('in');void tp.offsetWidth;tp.classList.add('in')}
- $('#tleft').textContent=fmt(st.dur-t);
+ if(sess.ti!==0){sess.ti=0;const tp=$('#tip');tp.textContent=st.note;tp.classList.remove('in');void tp.offsetWidth;tp.classList.add('in')}
+ {const r=fmt(st.dur-t);$('#tleft').textContent=r;const sn=$('#stepn');if(sn.textContent!==r)sn.textContent=r}
  segs.forEach((b,i)=>{b.classList.toggle('cur',i===sess.i);b.firstChild.style.width=(i<sess.i?100:i>sess.i?0:t/st.dur*100)+'%'});
  $('#trfill').style.width=(sess.ph==='tr'?Math.min(1,sess.trT/sess.trDur)*100:100)+'%';
  if(st.mode==='speak')drawSpeak(t)}
