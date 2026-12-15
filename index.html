@@ -305,6 +305,9 @@ html.calm .wkorb{animation:none}
 .ctrls .icon svg{width:20px;height:20px}
 .play{width:60px;height:60px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .play svg{width:20px;height:20px}
+/* paused: the play button turns a warm mid orange, inviting you back in */
+.play{transition:transform .2s,background-color .5s var(--ease),border-color .5s var(--ease),color .5s var(--ease)}
+.paused .play{--po:light-dark(#d9682a,#ea7a35);background:var(--po);border-color:var(--po);color:#fff}
 /* Start: the home text fades away, the sun alone glides down to its exercise spot, then the session gathers around it */
 body.going{pointer-events:none}
 body.going #v-home>*:not(.hero),body.going .hero>*:not(#hsun),body.going #tabs,body.going #hsun .rays,body.going #hsun .corona,body.going #hsun .rglow{opacity:0!important;transition:opacity .7s var(--ease)!important;animation:none!important}
