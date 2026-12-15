@@ -162,6 +162,9 @@ body.home #sky{opacity:1}
 #sky.up .sy{opacity:.6}
 .hcopy{text-align:center;margin:14px 0 22px}
 /* home, minimal: one quiet centred title above the sun, like the exercise screens */
+/* only the sun's disc takes touches; its rays and glow reach past it and must never cover the length choice */
+#hsun{pointer-events:none}#hsun .hit{pointer-events:auto}
+.hcopy{position:relative;z-index:2}
 #v-home .top{justify-content:center;text-align:center;padding-top:18px}
 #v-home .top h1.htop{font-size:clamp(19px,5.2vw,22px);font-weight:600;letter-spacing:0;line-height:1.2}
 .hcopy h2{font-size:clamp(24px,6.4vw,30px);font-weight:600;letter-spacing:-.02em;line-height:1.15}
