@@ -50,6 +50,8 @@ h1,h2,h3,p{margin:0}
 /* buttons */
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:999px;background:var(--btn);color:var(--btnink);font-weight:600;font-size:17px;letter-spacing:.005em;transition:transform .2s var(--ease),opacity .2s}
 .btn:active{transform:scale(.98)}
+/* the main start pill: a deep, quiet sunset orange with soft white rounded lettering */
+#start{background:linear-gradient(180deg,#c7602b,#b4521f);color:#fff;font-weight:800;letter-spacing:.01em;box-shadow:0 6px 18px -8px rgba(160,70,20,.55)}
 .btn:disabled{opacity:.35;cursor:default}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .icon{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
@@ -961,7 +963,7 @@ $('#onext').addEventListener('click',()=>{if(ostep<2){ostep++;renderOnb();return
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 function renderHome(){
  const s=stats();
- const done=!!S.days[today()]?.done;$('#start').textContent=done?'Train again':'Start routine';
+ const done=!!S.days[today()]?.done;$('#start').textContent='Start routine';
  setH($('#hweek'),weekHTML());
  if(locked()&&S.len!=='quick'){S.len='quick';applyLen();saveLocal()}
  setH($('#hlen'),LENS.map(([id,t])=>`<button data-len="${id}" aria-pressed="${S.len===id}">${t}${locked()&&id!=='quick'?IC.lock:''}</button>`).join(''));
