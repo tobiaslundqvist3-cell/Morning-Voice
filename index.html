@@ -50,8 +50,8 @@ h1,h2,h3,p{margin:0}
 /* buttons */
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:999px;background:var(--btn);color:var(--btnink);font-weight:600;font-size:17px;letter-spacing:.005em;transition:transform .2s var(--ease),opacity .2s}
 .btn:active{transform:scale(.98)}
-/* the main start pill: a deep, quiet sunset orange with soft white rounded lettering */
-#start{background:linear-gradient(180deg,#c7602b,#b4521f);color:#fff;font-weight:800;letter-spacing:.01em;box-shadow:0 6px 18px -8px rgba(160,70,20,.55)}
+/* the main start pill: a quiet sunset-orange outline, a touch heavier than the other pills, with bold rounded lettering */
+#start{--sc:light-dark(#bd5a24,#e98a4c);background:none;color:var(--sc);border:2px solid var(--sc);font-weight:800;letter-spacing:.01em}
 .btn:disabled{opacity:.35;cursor:default}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .icon{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
