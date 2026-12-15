@@ -1,0 +1,1131 @@
+'use strict';
+// ── The Hollow House · game flow, input, rendering and HUD ──────────────────────
+
+// ── persistent save: knowledge is never lost ────────────────────────────────────
+const SAVE_KEY = 'hollowhouse.save.v1';
+function defaultSave() {
+  return { funding: 0, upgrades: {}, weapons: ['knife'], relics: [], shards: [], truenorth: false, equip: { weapon: 'knife', relic: null },
+    journal: { pages: [], beasts: {}, clues: {}, learned: {}, entries: [] }, map: { nodes: {}, edges: [] },
+    runs: 0, deaths: 0, extractions: 0, deepest: 0, bossDown: 0, vaneDown: false, hints: {}, sound: true, totalFunding: 0 };
+}
+let S = (() => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.journal) return Object.assign(defaultSave(), s); } catch (e) {} return defaultSave(); })();
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+// observations Elias writes down when he learns how the house works
+const OBS = {
+  fire: 'A torch laid against wood or cloth will set it burning, given a few seconds. Several torches together catch faster. Burning furniture lights a room better than any torch, for a while.',
+  combo_wave: 'Swung through a flame, the sabre drags the fire along with it in a low wave. It sets alight whatever it crosses.',
+  combo_stone: 'A flint fired through a flame comes out burning. It hits harder and sets alight what it strikes.',
+  combo_poker: 'Leave the poker in a fire for a moment and the iron holds the heat. Its blows then set creatures burning.',
+  oil: 'Lamp oil makes a slick that waits for a spark. Furniture splashed with oil catches three times as fast.',
+  lure: 'Lamp moths prefer the brightest flame. A torch thrown aside keeps them busy; a fire kills them.',
+  snuffer: 'The Snuffer walks to the nearest flame. It will not cross a real blaze.',
+  lintel_front: 'The Doorwarden\'s face is stone. Blows from the front glance off. Its back is timber.',
+  curator_light: 'Blows pass through the Curator\'s shroud unless it stands in strong light.',
+  curator_shroud: 'Fire on the Curator\'s shroud burns it away, and then it can be harmed anywhere.'
+};
+
+function journalToast(text) { UI.toast(text); }
+function learn(id) {
+  if (!G.run) return;
+  G.run.learned[id] = true;
+  if (OBS[id] && !S.journal.learned[id]) { S.journal.learned[id] = true; save(); journalToast('Journal · new observation'); Audio.discover(); }
+}
+function knowBeast(kind, level) {
+  if (!BESTIARY[kind]) return;
+  const cur = S.journal.beasts[kind] || 0;
+  if (cur >= level) return;
+  S.journal.beasts[kind] = level; save();
+  journalToast(level === 1 ? 'Journal · ' + BESTIARY[kind].name : 'Journal · ' + BESTIARY[kind].name + ' (understood)');
+  if (level === 1 && kind !== 'curator' && kind !== 'vane') Audio.discover();
+}
+function addPage(i) {
+  if (S.journal.pages.includes(i)) return;
+  S.journal.pages.push(i); save();
+  journalToast('Journal · page found: ' + LORE[i].t); Audio.discover();
+}
+function hint(id, text, delay = 0) {
+  if (S.hints[id]) return;
+  S.hints[id] = 1; save();
+  setTimeout(() => UI.hint(text), delay);
+}
+
+// ── runs ────────────────────────────────────────────────────────────────────────
+function startRun() {
+  const up = S.upgrades;
+  S.runs++; save();
+  G.run = {
+    depth: 0, torches: 60 + 8 * (up.crates || 0), stones: 10 + 6 * (up.pouch || 0), oil: (up.oilworks || 0), camphor: up.apothecary ? 1 : 0,
+    maxHp: 3 + (up.surgeon || 0), hp: 3 + (up.surgeon || 0), weapon: S.equip.weapon || 'knife', relic: S.equip.relic, bag: [], learned: {},
+    stats: { thrown: 0, burned: 0, kills: 0, shots: 0, rooms: 0 }, sinceBell: 0, prevName: 'Society Camp', firstRun: S.runs === 1, weapons: S.weapons.slice()
+  };
+  if (S.truenorth) G.run.hasKey = true;
+  const spec = { type: 'start', arch: 'parlor', name: 'The Foyer', depth: 0, seed: (rnd() * 1e9) | 0, firstRun: G.run.firstRun, exits: G.run.firstRun ? 1 : 2 };
+  enterRoom(spec, null);
+  G.player.held = 1;
+  Audio.setAmbience(1);
+  if (G.run.firstRun) {
+    hint('move', matchMedia('(pointer: coarse)').matches ? 'Move with your left thumb. The torch in your hand burns down; your pack holds the rest.' : 'WASD to move, Shift to run. Click to strike, hold Space to aim a torch, right-click for the slingshot, E to use. The torch in your hand burns down; your pack holds the rest.', 600);
+  }
+}
+
+function bagAdd(id, qty = 1) { const b = G.run.bag.find(o => o.id === id); if (b) b.qty += qty; else G.run.bag.push({ id, qty }); }
+function bagHas(id) { return G.run && G.run.bag.some(b => b.id === id); }
+
+const POOLS = [['hollowling', 0, 1], ['moth', 3, 1], ['snuffer', 5, 2], ['mimic', 7, 2], ['shade', 9, 2], ['lintel', 11, 4]];
+function enemiesFor(type, d, r) {
+  const avail = POOLS.filter(p => d >= p[1]);
+  if (type === 'resource') return d >= 4 && r.chance(0.6) ? [r.pick(avail.slice(0, 2))[0]] : [];
+  // a new creature is first met alone
+  const fresh = avail.find(p => p[1] > 0 && !S.journal.beasts[p[0]]);
+  if (fresh) return [fresh[0]];
+  let budget = Math.floor(2 + d * 0.42), out = [];
+  for (let i = 0; i < 12 && budget > 0 && out.length < 6; i++) {
+    const p = r.pick(avail);
+    if (p[2] > budget) continue;
+    out.push(p[0]); budget -= p[2];
+  }
+  return out;
+}
+function nextPage() { for (let i = 0; i < LORE.length; i++) if (!S.journal.pages.includes(i) && !G.run.pagesQueued?.includes(i)) return i; return null; }
+
+function makeChoices() {
+  const d = G.run.depth + 1, seed0 = (rnd() * 1e9) | 0, r = RNG(seed0);
+  const ch = [];
+  if (d === 4 && !S.shards.includes('shard1') && !bagHas('shard1')) {
+    ch.push({ type: 'boss', arch: 'gallery', name: 'The Shrouded Gallery', danger: 5, seed: r.int(1, 1e9), bell: true,
+      reward: 'Needle Shard I · a way home', desc: 'Dust sheets over every frame. Something tall stands under one of them, waiting.', omen: 'The gallery\'s guardian. The way back to camp lies beyond it.' });
+    return ch;
+  }
+  const archs = r.shuffle(Object.keys(ARCH));
+  const bellDue = G.run.sinceBell >= 3;
+  const mk = (type, i) => {
+    const arch = type === 'puzzle' ? 'study' : archs[i];
+    const c = { type, arch, seed: r.int(1, 1e9), depth: d };
+    if (type === 'puzzle') {
+      const kinds = ['braziers', 'plates', 'altar'];
+      c.puzzle = kinds[(d + r.int(0, 2)) % 3];
+      c.name = PUZZLE_RULES[c.puzzle].name; c.danger = 1;
+      c.desc = { braziers: 'Four cold braziers before a painted wall. The air smells of old candle wax.', plates: 'Brass plates set in the floor, and a single silver one, polished as if by worried hands.', altar: 'Four portraits watch a scorched altar. One of them looks guilty.' }[c.puzzle];
+      c.reward = 'A sealed chest · knowledge';
+    } else {
+      c.name = r.pick(ARCH[arch].names);
+      c.danger = type === 'resource' ? (d >= 4 ? 2 : 1) : Math.min(5, 2 + Math.floor(d / 3));
+      c.reward = type === 'resource' ? 'Torches · flint · supplies' : 'Curios · rare finds';
+      c.desc = roomDesc(arch, type, r);
+    }
+    const bc = type === 'resource' ? 0.4 : type === 'risk' ? 0.3 : 0.2;
+    c.bell = d >= 2 && r.chance(bc);
+    return c;
+  };
+  ch.push(mk('resource', 0), mk(d >= 2 ? 'risk' : 'risk', 1), mk('puzzle', 2));
+  if (d < 2) ch[1].danger = 2;
+  if (bellDue && !ch.some(c => c.bell)) r.pick(ch).bell = true;
+  for (const c of ch) c.omen = c.bell ? 'A bell rings, faintly, somewhere beyond this door.' : '';
+  if (G.run.hasKey && d >= 6 && !S.vaneDown) {
+    ch.push({ type: 'final', arch: 'study', name: 'The Unmapped Door', danger: 5, seed: r.int(1, 1e9), reward: 'The end of the map', desc: 'The compass needle swings and holds. There is a door here that was never on any plan.', omen: 'True North points here.' });
+  }
+  return ch;
+}
+function roomDesc(arch, type, r) {
+  const D = {
+    parlor: ['Armchairs arranged for a conversation that ended long ago.', 'A clock ticks somewhere inside. The hands are moving backwards.'],
+    library: ['Shelves to the ceiling, every spine blank.', 'Smell of old paper. Very dry. Very flammable.'],
+    dining: ['A table laid for guests. The plates are clean. The chairs are warm.', 'Silverware, set out with great care for no one.'],
+    study: ['A desk buried in measurements of rooms that do not exist.', 'Drafting tools, a cold cup, and a chair pushed back in a hurry.'],
+    nursery: ['A rocking horse. A crib. A very quiet room.', 'Toys arranged in a circle, facing inward.'],
+    gallery: ['Statues with their faces turned to the wall.', 'Portraits whose eyes have been painted over.'],
+    conserv: ['Glass roof, moonlight, plants that should not grow in the dark.', 'Dead leaves rustle without any wind.'],
+    cellar: ['Barrels of lamp oil and stacked crates. Mind your torch.', 'Lumber, rope and old oil. One spark would be plenty.'],
+    bedroom: ['A bed made with care. Someone has been sleeping here.', 'The wardrobe door is open a crack.']
+  };
+  const s = r.pick(D[arch]);
+  return type === 'risk' ? s + ' Something has been feeding here.' : s;
+}
+
+function specFromChoice(c) {
+  const d = G.run.depth + 1, r = RNG(c.seed ^ 0xabc);
+  const spec = { type: c.type, arch: c.arch, name: c.name, depth: d, seed: c.seed, bell: c.bell, puzzle: c.puzzle };
+  if (c.type === 'resource' || c.type === 'risk') {
+    spec.enemies = enemiesFor(c.type, d, r);
+    if (c.type === 'risk') {
+      if (d >= 3 && !G.run.weapons.includes('sabre') && r.chance(0.45)) spec.weapon = 'sabre';
+      else if (d >= 5 && !G.run.weapons.includes('poker') && r.chance(0.4)) spec.weapon = 'poker';
+      const relics = ['wickguard', 'monocle', 'ember'].filter(x => !S.relics.includes(x) && !bagHas(x));
+      if (relics.length && r.chance(0.3)) spec.relic = r.pick(relics);
+      if (d >= 9 && !S.shards.includes('shard3') && !bagHas('shard3') && r.chance(0.6)) spec.shard = 'shard3';
+    }
+    if (r.chance(c.type === 'risk' ? 0.6 : 0.3)) { const pg = nextPage(); if (pg != null) { spec.page = pg; (G.run.pagesQueued = G.run.pagesQueued || []).push(pg); } }
+  }
+  if (c.type === 'puzzle') {
+    const loot = [];
+    if (d >= 6 && !S.shards.includes('shard2') && !bagHas('shard2')) loot.push('shard2');
+    else {
+      const relics = ['wickguard', 'monocle', 'ember'].filter(x => !S.relics.includes(x) && !bagHas(x));
+      if (relics.length && r.chance(0.5)) loot.push(r.pick(relics)); else loot.push(r.pick(['eye', 'wren', 'wren', 'astrolabe']));
+    }
+    loot.push(r.pick(['torch5', 'oil', 'camphor', 'stone6']));
+    const pg = nextPage(); if (pg != null && r.chance(0.7)) { loot.push('page' + pg); (G.run.pagesQueued = G.run.pagesQueued || []).push(pg); }
+    spec.loot = loot;
+  }
+  return spec;
+}
+
+function enterRoom(spec, fromDoor) {
+  const R = Room(spec);
+  G.room = R; G.torches = []; G.projs = []; G.enemies = []; G.parts = []; G.fires = []; G.floats = []; G.flow = null; G.boss = null;
+  Light.build(R);
+  const p = G.player;
+  G.player = makePlayer(R.spawn.x, R.spawn.y);
+  if (p) { G.player.held = p.held; }
+  G.run.depth = spec.depth; G.run.stats.rooms = spec.depth;
+  G.run.sinceBell = spec.bell ? 0 : G.run.sinceBell + 1;
+  S.deepest = Math.max(S.deepest, spec.depth);
+  // spawn inhabitants
+  for (const s of R.spawns) {
+    if (s.kind === 'mimic') {
+      const f = makeFurn('wardrobe', s.x - 10, 2 * TILE + 1);
+      R.furn.push(f);
+      const e = spawnEnemy('mimic', f.x + 10, f.y + f.d + 1, { furn: f }); f.mimic = e;
+    } else spawnEnemy(s.kind, s.x, s.y, { dormant: s.dormant });
+  }
+  // record the map: from where, through which door, to which room
+  const name = spec.name;
+  S.map.nodes[name] = S.map.nodes[name] || { arch: spec.arch, type: spec.type, visits: 0, bell: 0 };
+  S.map.nodes[name].visits++;
+  if (spec.bell) S.map.nodes[name].bell++;
+  if (fromDoor) S.map.edges.push({ from: G.run.prevName, side: fromDoor.side, to: name, run: S.runs });
+  G.run.prevName = name;
+  save();
+  G.cam.x = G.player.x - VIEW.w / 2; G.cam.y = G.player.y - VIEW.h / 2; clampCam(true);
+  showBanner(spec.name, spec.type === 'start' ? 'The Quill House · Hollow Rise' : 'Room ' + spec.depth + ' · ' + ROOM_TYPES[spec.type].label);
+  G.mode = 'run';
+  // knowledge carried between expeditions helps
+  if (spec.type === 'puzzle' && S.journal.clues[spec.puzzle]) setTimeout(() => UI.hint('From your journal: ' + PUZZLE_RULES[spec.puzzle].clue), 1500);
+  if (spec.type === 'puzzle' && !S.journal.clues[spec.puzzle]) hint('puzzle1', 'Puzzle rooms hold one mechanism. Look for clues, but only light shows them. Study what you find.', 1200);
+  if (spec.bell) setTimeout(() => { Audio.bell(0.035); }, 2500);
+  G.ambientT = 5 + rnd() * 6;
+}
+
+// ── doors and the three choices ─────────────────────────────────────────────────
+function useDoor(door) {
+  if (door.kind === 'entrance') { Audio.locked(); floatText(G.player.x, G.player.y - 30, 'IT WILL NOT OPEN', P.paper); hint('entrance', 'The door behind you will not open from this side. The house only goes forward.'); return; }
+  if (door.kind === 'final') return;
+  const choices = makeChoices();
+  G.mode = 'choose';
+  Audio.door();
+  UI.showChoices(choices, (c) => {
+    G.mode = 'run';
+    door.openT = 0.01; door.opening = true;
+    const p = G.player;
+    startInteract(p, 0.4, () => {
+      fadeOut(() => { enterRoom(specFromChoice(c), door); fadeIn(); });
+    });
+  }, () => { G.mode = 'run'; });
+}
+
+let fadeCb = null;
+function fadeOut(cb) { G.fadeDir = 1; fadeCb = cb; }
+function fadeIn() { G.fadeDir = -1; }
+
+// ── extraction ──────────────────────────────────────────────────────────────────
+function pullBell() {
+  const b = G.room.bell;
+  if (!b || b.state !== 'up') return;
+  b.state = 'descending'; b.t = 0; Audio.chain(); Audio.bell(0.07);
+  setTimeout(() => Audio.bell(0.05), 900);
+  noise(b.x, b.y, 200);
+  hint('bell', 'The Bell-Cage. Step inside to return to camp with everything you carry. Stay, and you might find more, or lose it all.');
+}
+function boardCage() {
+  UI.confirm('Return to camp?', 'The cage will carry you up and out of the house. Everything in your satchel will be kept.', 'Ring and ascend', 'Not yet', () => {
+    const b = G.room.bell, p = G.player;
+    p.x = b.x + 12; p.y = b.y + b.d - 6; p.hidden = true;
+    b.state = 'rising'; b.t = 0; Audio.chain(); Audio.bell(0.08);
+    G.mode = 'extracting';
+    setTimeout(() => fadeOut(() => { finishExtraction(); }), 1700);
+  });
+}
+function finishExtraction() {
+  const run = G.run, lines = [];
+  let funding = 0;
+  for (const b of run.bag) {
+    const it = ITEMS[b.id];
+    if (it.kind === 'curio') { funding += it.value * b.qty; lines.push([b.id, `${it.name}${b.qty > 1 ? ' ×' + b.qty : ''}`, `+${it.value * b.qty} funding`]); }
+    else if (it.kind === 'relic') { if (!S.relics.includes(b.id)) S.relics.push(b.id); lines.push([b.id, it.name, 'Kept at camp']); }
+    else if (it.kind === 'weapon') { if (!S.weapons.includes(it.weapon)) S.weapons.push(it.weapon); lines.push([b.id, it.name, 'Added to the armoury']); }
+    else if (it.kind === 'shard') { if (!S.shards.includes(b.id)) S.shards.push(b.id); lines.push([b.id, it.name, 'Kept at camp']); }
+  }
+  if (G.boss === null && run.beatCurator) {}
+  S.funding += funding; S.totalFunding += funding; S.extractions++;
+  save();
+  G.mode = 'summary';
+  Audio.setAmbience(0);
+  UI.summary(true, lines, run, funding, '');
+}
+function killPlayer(why) {
+  const p = G.player;
+  if (p.dead) return;
+  p.dead = true; p.deadT = 0; G.mode = 'dying';
+  Audio.die(); shake(4);
+  S.deaths++; save();
+  setTimeout(() => fadeOut(() => {
+    const lines = G.run.bag.map(b => [b.id, ITEMS[b.id].name + (b.qty > 1 ? ' ×' + b.qty : ''), 'Lost']);
+    G.mode = 'summary'; Audio.setAmbience(0);
+    UI.summary(false, lines, G.run, 0, why);
+  }), 2400);
+}
+function beginDarkness() {
+  G.run.darkT = 0.001;
+  UI.hint('Your last torch gutters out. The dark leans closer.');
+  Audio.snuff();
+}
+
+// ── interaction targets ─────────────────────────────────────────────────────────
+function findInteract() {
+  const p = G.player, R = G.room;
+  if (!p || p.dead || p.hidden) return null;
+  let best = null, bd = 99;
+  const consider = (x, y, range, label, fn) => { const d = dist(p.x, p.y, x, y); if (d < range && d < bd) { bd = d; best = { x, y, label, fn }; } };
+  for (const door of R.doors) {
+    const x = door.tx * TILE + 8, y = door.side === 'N' ? 2 * TILE + 2 : door.side === 'S' ? door.ty * TILE : door.ty * TILE + 8;
+    const dx = door.side === 'W' ? x + 12 : door.side === 'E' ? x - 12 : x;
+    consider(dx, y, door.kind === 'entrance' ? 10 : 16, door.kind === 'entrance' ? 'DOOR' : 'OPEN', () => useDoor(door));
+  }
+  if (R.bell) {
+    const b = R.bell;
+    if (b.state === 'up') consider(b.x + 21, b.y + b.d - 4, 16, 'PULL', () => startInteract(p, 0.35, pullBell));
+    if (b.state === 'down') consider(b.x + 12, b.y + b.d + 2, 18, 'BOARD', () => boardCage());
+  }
+  if (R.chest && !R.chest.open) consider(R.chest.x + 8, R.chest.y + 8, 16, R.chest.locked ? 'LOCKED' : 'OPEN', () => openChest(R.chest));
+  for (const pk of R.pickups) {
+    if (pk.taken) continue;
+    const L = Light.at(pk.x, pk.y - 2, G.lights);
+    if (pk.hidden && !pk.revealed) continue;
+    if (L < 0.18) continue;
+    consider(pk.x, pk.y, 14, 'TAKE', () => startInteract(p, 0.25, () => takePickup(pk), 'pickup'));
+  }
+  for (const t of G.torches) if (t.state === 'lit' && t.owner === 'player' && t.z < 14) consider(t.x, t.y, 12, t.life > t.max * 0.6 ? 'RETRIEVE' : 'SPENT', () => retrieveTorch(t));
+  for (const f of R.furn) if (f.lightable && !f.lit) consider(f.x + f.w / 2, f.y + f.d + 2, 14, 'LIGHT', () => startInteract(p, 0.45, () => lightFurn(f)));
+  if (R.puzzle) {
+    const pz = R.puzzle;
+    if (pz.painting) consider(pz.painting.x + 20, 2 * TILE + 2, 22, 'STUDY', () => study('painting'));
+    if (pz.inscription) consider(pz.inscription.x, pz.inscription.y, 18, 'STUDY', () => study('inscription'));
+  }
+  return best;
+}
+function takePickup(pk) {
+  if (pk.taken) return;
+  pk.taken = true; Audio.pickup();
+  const it = ITEMS[pk.id];
+  if (pk.id === 'torch') { G.run.torches += pk.qty; floatText(pk.x, pk.y - 14, '+' + pk.qty + ' TORCHES', P.amber2); }
+  else if (pk.id === 'stone') { G.run.stones += pk.qty; floatText(pk.x, pk.y - 14, '+' + pk.qty + ' FLINT', P.stone3); }
+  else if (pk.id === 'oil') { G.run.oil++; floatText(pk.x, pk.y - 14, 'LAMP OIL', P.amber); hint('oil', 'Lamp oil: use the flask button (or F) to throw it. A spark turns the slick into a blaze.'); }
+  else if (pk.id === 'camphor') { G.run.camphor++; floatText(pk.x, pk.y - 14, 'CAMPHOR', P.teal4); }
+  else if (pk.id === 'page') { addPage(pk.page); UI.page(pk.page); }
+  else if (it.kind === 'weapon') {
+    bagAdd(pk.id); if (!G.run.weapons.includes(it.weapon)) G.run.weapons.push(it.weapon);
+    G.run.weapon = it.weapon; floatText(pk.x, pk.y - 14, WEAPONS[it.weapon].name.toUpperCase(), P.paper);
+    UI.inspect(pk.id, 'Found. Equipped for this expedition. Extract to keep it for good.');
+  } else {
+    bagAdd(pk.id); floatText(pk.x, pk.y - 14, it.name.toUpperCase(), P.brass3);
+    if (it.kind === 'shard' || it.kind === 'relic') UI.inspect(pk.id, it.kind === 'relic' ? 'Extract to keep it, then equip it at camp.' : 'One of three. Extract to keep it.');
+    hint('curio', 'Valuables are only yours once you bring them home. Find a Bell-Cage and ride it up, or lose everything you carry.');
+  }
+  noise(pk.x, pk.y, 30);
+}
+function retrieveTorch(t) {
+  if (t.life > t.max * 0.6) { t.state = 'gone'; G.run.torches++; Audio.snuff(); floatText(t.x, t.y - 10, '+1 TORCH', P.amber2); G.torches.splice(G.torches.indexOf(t), 1); }
+  else { floatText(t.x, t.y - 10, 'BURNED TOO LOW', P.paperD); }
+}
+function lightFurn(f) { if (f.lit) return; f.lit = true; Audio.ignite(); onLightableLit(f); }
+function openChest(c) {
+  if (c.locked) { Audio.locked(); floatText(c.x + 8, c.y - 10, 'SEALED', P.paperD); return; }
+  c.open = true; Audio.door(); Audio.discover();
+  let i = 0;
+  for (const l of c.loot) {
+    const x = c.x + 8 + (i - 1) * 12, y = c.y + 20; i++;
+    if (l === 'torch5') addPickup(G.room, 'torch', 5, x, y, false);
+    else if (l === 'stone6') addPickup(G.room, 'stone', 6, x, y, false);
+    else if (l.startsWith('page')) addPickup(G.room, 'page', 1, x, y, false, { page: +l.slice(4) });
+    else addPickup(G.room, l, 1, x, y, false);
+  }
+}
+function study(what) {
+  const R = G.room, pz = R.puzzle;
+  if (what === 'painting') {
+    const L = Light.at(pz.painting.x + 20, 2 * TILE, G.lights);
+    if (L < 0.35) { floatText(G.player.x, G.player.y - 30, 'TOO DARK TO SEE', P.paperD); return; }
+    UI.studyPainting(pz);
+  } else {
+    const L = Light.at(pz.inscription.x, pz.inscription.y, G.lights);
+    if (L < 0.55) { floatText(G.player.x, G.player.y - 30, 'NEEDS MORE LIGHT', P.paperD); hint('insc', 'Something is cut into the floor here, but your light is too weak to read it. Bring more light.'); return; }
+    UI.studyInscription(pz);
+  }
+}
+
+// ── puzzles ─────────────────────────────────────────────────────────────────────
+function onLightableLit(f) {
+  const pz = G.room.puzzle;
+  if (!pz || pz.solved || pz.kind !== 'braziers' || f.idx == null) return;
+  if (pz.order[pz.progress] === f.idx) {
+    pz.progress++; Audio.tone ? 0 : 0; Audio.pickup();
+    if (pz.progress >= pz.order.length) solvePuzzle();
+  } else {
+    // a cold draught: every flame in the chapel goes out
+    pz.progress = 0; Audio.wrong(); Audio.snuff(); shake(1);
+    setTimeout(() => {
+      for (const b of pz.braziers) b.lit = false;
+      for (const t of G.torches) if (t.state === 'lit' && pz.braziers.some(b => dist(t.x, t.y, b.x + 6, b.y + 6) < 16)) t.life = 0;
+      for (const b of pz.braziers) burst(b.x + 6, b.y - 4, 6, { kind: 'smoke', c: '#3a3640', speed: 8, up: 12, life: 1.5 });
+      UI.hint('A cold draught snuffs every brazier. The order was wrong.');
+    }, 400);
+  }
+}
+function updatePuzzle(dt) {
+  const R = G.room, pz = R.puzzle;
+  // any lightable furniture can be lit by a torch lying at its foot, a flaming stone or a wave
+  for (const f of R.furn) {
+    if (!f.lightable || f.lit) continue;
+    const cx = f.x + f.w / 2, cy = f.y + f.d / 2;
+    if (G.torches.some(t => t.state === 'lit' && dist(t.x, t.y, cx, cy) < 11) || G.projs.some(p => (p.kind === 'wave' || (p.kind === 'stone' && p.fire)) && dist(p.x, p.y + 8, cx, cy) < 10)) { f.lit = true; Audio.ignite(); onLightableLit(f); }
+  }
+  if (!pz || pz.solved) return;
+  if (pz.kind === 'plates') {
+    let allSun = true, moon = false;
+    for (const p of pz.plates) {
+      const L = Light.at(p.x, p.y, G.lights);
+      const f = R.furn.find(o => o.plate && Math.abs(o.x + 7 - p.x) < 2 && Math.abs(o.y + 7 - p.y) < 2);
+      if (p.kind === 'sun') { const lit = L > 0.42; if (!lit) allSun = false; if (f) f.glow = lerp(f.glow || 0, lit ? 1 : clamp(L / 0.42, 0, 0.6) * 0.5, dt * 4); }
+      else { moon = L > 0.3; if (f) { f.glow = lerp(f.glow || 0, clamp(L, 0, 1), dt * 4); f.warn = moon && Math.sin(G.t * 12) > 0; } }
+    }
+    pz.hold = allSun && !moon ? (pz.hold || 0) + dt : 0;
+    if (pz.hold > 0.6) solvePuzzle();
+    if (allSun && moon && !pz.warned) { pz.warned = true; UI.hint('The silver plate shivers in the light. Something resists.'); }
+  } else if (pz.kind === 'altar') {
+    for (const f of pz.portraits) {
+      if ((f.burning || f.charred) && !pz.burned.includes(f.figure)) {
+        pz.burned.push(f.figure);
+        if (f.figure === pz.answer) solvePuzzle();
+        else {
+          Audio.wrong(); Audio.screech(0);
+          for (let i = 0; i < 2; i++) { const h = spawnEnemy('hollowling', f.x + 8 + (i ? 8 : -8), 2 * TILE + 12); h.alert = 8; burst(h.x, h.y - 8, 10, { kind: 'dust', c: '#6a6058', speed: 30, life: 0.8 }); }
+          UI.hint('The wrong face burned. Its frame empties, and what was inside steps out.');
+        }
+      }
+    }
+  }
+}
+function solvePuzzle() {
+  const R = G.room, pz = R.puzzle;
+  pz.solved = true; R.chest.locked = false;
+  Audio.puzzle(); shake(1);
+  showBanner('The mechanism yields', 'The chest is unsealed');
+  if (!S.journal.clues[pz.kind]) { S.journal.clues[pz.kind] = true; save(); journalToast('Journal · ' + PUZZLE_RULES[pz.kind].name + ' understood'); }
+}
+
+// ── ambient suspense ────────────────────────────────────────────────────────────
+function updateAmbient(dt) {
+  G.ambientT -= dt;
+  if (G.ambientT > 0) return;
+  G.ambientT = 9 + rnd() * 14;
+  const p = G.player, R = G.room, k = rnd();
+  if (k < 0.45) Audio.distant();
+  else if (k < 0.65) {
+    // furniture shifts somewhere just outside your light
+    const far = R.furn.filter(f => !f.decor && !f.flat && !f.charred && dist(f.x, f.y, p.x, p.y) > 60 && dist(f.x, f.y, p.x, p.y) < 160);
+    if (far.length) { const f = far[(rnd() * far.length) | 0]; f.shake = 0.5; if (f.type === 'horse') { f.rocking = true; setTimeout(() => f.rocking = false, 5000); } Audio.creak((f.x - p.x) / 200, 0.05); }
+    else Audio.distant();
+  } else if (k < 0.8) {
+    // dust sifts down from the ceiling
+    for (let i = 0; i < 10; i++) part('dust', p.x + (rnd() - 0.5) * 60, p.y + (rnd() - 0.5) * 40, { z: 40 + rnd() * 20, life: 2, c: '#8a8478' });
+    Audio.creak(0, 0.03);
+  } else {
+    // a shape passes along the edge of the light
+    const a = rnd() * TAU;
+    G.parts.push({ kind: 'shadow', x: p.x + Math.cos(a) * 56, y: p.y + Math.sin(a) * 40, z: 0, vx: -Math.sin(a) * 90, vy: Math.cos(a) * 60, vz: 0, life: 0.5, max: 0.5 });
+    Audio.breath(Math.cos(a), 0.035);
+  }
+}
+
+// ── banners ─────────────────────────────────────────────────────────────────────
+function showBanner(title, sub) { G.banner = { title, sub, t: 0 }; UI.banner(title, sub); }
+
+// ── view and canvas ─────────────────────────────────────────────────────────────
+const VIEW = { w: 320, h: 180, scale: 3, dpr: 1 };
+let canvas, ctx;
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const cw = window.innerWidth, ch = window.innerHeight;
+  const short = Math.min(cw, ch) * dpr;
+  const scale = Math.max(1, Math.round(short / 165));
+  VIEW.scale = scale; VIEW.dpr = dpr;
+  VIEW.w = Math.ceil(cw * dpr / scale); VIEW.h = Math.ceil(ch * dpr / scale);
+  canvas.width = VIEW.w; canvas.height = VIEW.h;
+  canvas.style.width = (VIEW.w * scale / dpr) + 'px'; canvas.style.height = (VIEW.h * scale / dpr) + 'px';
+  ctx.imageSmoothingEnabled = false;
+  Light.resize(VIEW.w, VIEW.h);
+  layoutButtons();
+}
+function clampCam(snap) {
+  const R = G.room; if (!R) return;
+  const c = G.cam;
+  if (R.pw <= VIEW.w) c.x = (R.pw - VIEW.w) / 2; else c.x = clamp(c.x, -6, R.pw - VIEW.w + 6);
+  if (R.ph <= VIEW.h) c.y = (R.ph - VIEW.h) / 2; else c.y = clamp(c.y, -16, R.ph - VIEW.h + 8);
+}
+
+// ── input ───────────────────────────────────────────────────────────────────────
+const IN = { keys: {}, mouse: { x: 0, y: 0, down: false, rdown: false }, touch: false, stick: null, btn: {}, aim: null, usedTouch: false };
+const BTN = {};
+function layoutButtons() {
+  const W = VIEW.w, H = VIEW.h, m = 6;
+  const s = Math.min(1.15, Math.max(0.85, H / 190));
+  BTN.attack = { x: W - m - 18 * s, y: H - m - 20 * s, r: 15 * s, icon: 'weapon' };
+  BTN.torch = { x: W - m - 50 * s, y: H - m - 13 * s, r: 12 * s, icon: 'torch', aim: true };
+  BTN.sling = { x: W - m - 16 * s, y: H - m - 52 * s, r: 11 * s, icon: 'slingshot', aim: true };
+  BTN.interact = { x: W - m - 46 * s, y: H - m - 44 * s, r: 11 * s, icon: 'hand' };
+  BTN.flask = { x: W - m - 78 * s, y: H - m - 10 * s, r: 9 * s, icon: 'oil', aim: true };
+  BTN.satchel = { x: W - 14, y: 14, r: 10, icon: 'satchel' };
+}
+function toInternal(cx, cy) { return { x: cx * VIEW.dpr / VIEW.scale, y: cy * VIEW.dpr / VIEW.scale }; }
+function worldFromScreen(x, y) { return { x: x + G.cam.x, y: y + G.cam.y }; }
+function hitBtn(x, y) {
+  for (const k of ['satchel', 'attack', 'torch', 'sling', 'interact', 'flask']) {
+    const b = BTN[k];
+    if (k === 'interact' && !G.interact) continue;
+    if (k === 'flask' && (!G.run || G.run.oil <= 0)) continue;
+    if (dist(x, y, b.x, b.y) <= b.r + 5) return k;
+  }
+  return null;
+}
+function setupInput() {
+  window.addEventListener('keydown', e => {
+    Audio.init();
+    if (UI.open()) { if (e.key === 'Escape') UI.closeTop(); return; }
+    IN.keys[e.code] = true;
+    if (G.mode !== 'run') return;
+    const p = G.player; if (!p || p.dead) return;
+    if (e.code === 'KeyE' || e.code === 'Enter') doInteract();
+    if (e.code === 'Space' || e.code === 'KeyQ') { if (!IN.aim) beginAim('torch', 'key'); e.preventDefault(); }
+    if (e.code === 'KeyF') { if (!IN.aim && G.run.oil > 0) beginAim('flask', 'key'); }
+    if (e.code === 'KeyI' || e.code === 'Tab') { UI.satchel(); e.preventDefault(); }
+    if (e.code === 'KeyJ') UI.journal();
+    if (e.code === 'Escape') UI.pause();
+    if (e.code === 'KeyR') { if (!IN.aim) beginAim('sling', 'key'); }
+    if (e.code === 'KeyX' || e.code === 'KeyK') doAttack();
+  });
+  window.addEventListener('keyup', e => {
+    IN.keys[e.code] = false;
+    if (IN.aim && IN.aim.src === 'key' && ((IN.aim.kind === 'torch' && (e.code === 'Space' || e.code === 'KeyQ')) || (IN.aim.kind === 'flask' && e.code === 'KeyF') || (IN.aim.kind === 'sling' && e.code === 'KeyR'))) releaseAim();
+  });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    Audio.init();
+    const pt = toInternal(e.clientX, e.clientY);
+    if (G.mode === 'title' || G.mode === 'camp') { UI.canvasClick(pt.x, pt.y); return; }
+    if (G.mode !== 'run') return;
+    canvas.setPointerCapture(e.pointerId);
+    if (e.pointerType === 'mouse') {
+      IN.mouse.x = pt.x; IN.mouse.y = pt.y;
+      const b = IN.touch ? hitBtn(pt.x, pt.y) : (hitBtn(pt.x, pt.y) === 'satchel' ? 'satchel' : null);
+      if (b) { pressButton(b, e.pointerId, pt); return; }
+      if (e.button === 0) doAttack(true);
+      if (e.button === 2) beginAim('sling', 'mouse');
+      return;
+    }
+    IN.touch = true; IN.usedTouch = true; document.body.classList.add('touch');
+    const b = hitBtn(pt.x, pt.y);
+    if (b) { pressButton(b, e.pointerId, pt); return; }
+    if (pt.x < VIEW.w * 0.55 && !IN.stick) IN.stick = { id: e.pointerId, ox: pt.x, oy: pt.y, x: pt.x, y: pt.y };
+  });
+  canvas.addEventListener('pointermove', e => {
+    const pt = toInternal(e.clientX, e.clientY);
+    if (e.pointerType === 'mouse') { IN.mouse.x = pt.x; IN.mouse.y = pt.y; }
+    if (IN.stick && IN.stick.id === e.pointerId) { IN.stick.x = pt.x; IN.stick.y = pt.y; }
+    if (IN.aim && IN.aim.id === e.pointerId) { IN.aim.x = pt.x; IN.aim.y = pt.y; }
+  });
+  const up = e => {
+    if (IN.stick && IN.stick.id === e.pointerId) IN.stick = null;
+    if (IN.aim && IN.aim.id === e.pointerId) releaseAim();
+    if (e.pointerType === 'mouse' && IN.aim && IN.aim.src === 'mouse' && e.button === 2) releaseAim();
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  window.addEventListener('blur', () => { IN.keys = {}; IN.stick = null; IN.aim = null; if (G.mode === 'run') UI.pause(); });
+}
+function pressButton(b, id, pt) {
+  const p = G.player;
+  if (b === 'satchel') { UI.satchel(); return; }
+  if (!p || p.dead) return;
+  if (b === 'attack') doAttack();
+  else if (b === 'interact') doInteract();
+  else if (b === 'torch' || b === 'sling' || b === 'flask') beginAim(b, 'touch', id, pt);
+}
+function beginAim(kind, src, id, pt) {
+  if (kind === 'torch' && G.run.torches <= 0) { floatText(G.player.x, G.player.y - 30, 'NO TORCHES', P.red3); Audio.locked(); return; }
+  if (kind === 'sling' && G.run.stones <= 0) { floatText(G.player.x, G.player.y - 30, 'NO FLINT', P.red3); Audio.locked(); return; }
+  IN.aim = { kind, src, id, ox: pt ? pt.x : 0, oy: pt ? pt.y : 0, x: pt ? pt.x : 0, y: pt ? pt.y : 0, t: 0 };
+  G.run.aiming = true;
+  if (kind === 'sling') { Audio.pull(); }
+  if (kind === 'torch') hint('throw', 'Drag to aim, release to throw. Torches land on tables and shelves, stop at walls, and light whatever they reach.');
+}
+// the throw target in world space, from whatever is aiming
+function aimTarget() {
+  const p = G.player, a = IN.aim;
+  if (!a) return null;
+  if (a.src === 'touch') {
+    const dx = a.x - a.ox, dy = a.y - a.oy, m = Math.hypot(dx, dy);
+    if (m < 6) {
+      // a tap: throw in the facing direction, or sling at the nearest seen enemy
+      const t = autoTarget(140);
+      if (a.kind === 'sling' && t) return { x: t.x, y: t.y - 6, ang: Math.atan2(t.y - 6 - p.y + 9, t.x - p.x) };
+      const d = a.kind === 'sling' ? 100 : 56;
+      return { x: p.x + Math.cos(p.aim) * d, y: p.y + Math.sin(p.aim) * d, ang: p.aim };
+    }
+    const ang = Math.atan2(dy, dx), d = a.kind === 'sling' ? 120 : clamp(18 + (m - 6) * 2.3, 18, 136);
+    return { x: p.x + Math.cos(ang) * d, y: p.y + Math.sin(ang) * d, ang };
+  }
+  const w = worldFromScreen(IN.mouse.x, IN.mouse.y);
+  let ang = Math.atan2(w.y - p.y, w.x - p.x), d = clamp(dist(p.x, p.y, w.x, w.y), 14, 136);
+  return { x: p.x + Math.cos(ang) * d, y: p.y + Math.sin(ang) * d, ang };
+}
+function releaseAim() {
+  const a = IN.aim; if (!a) return;
+  const t = aimTarget(); IN.aim = null; G.run.aiming = false;
+  const p = G.player; if (!p || p.dead || !t) return;
+  if (a.kind === 'torch') startThrow(p, t.x, t.y, 'torch');
+  else if (a.kind === 'flask') startThrow(p, t.x, t.y, 'oil');
+  else if (a.kind === 'sling') { p.aim = t.ang; fireStone(p, Math.atan2(t.y - (p.y - 9), t.x - p.x), clamp(a.t / 0.5, 0.2, 1)); p.action = { kind: 'sling', t: 0, dur: 0.18 }; }
+}
+function autoTarget(range) {
+  const p = G.player; let best = null, bd = range;
+  for (const e of G.enemies) {
+    if (e.dead || e.untargetable || (e.kind === 'mimic' && e.state === 'dormant')) continue;
+    const d = dist(p.x, p.y, e.x, e.y);
+    if (d < bd && Light.at(e.x, e.y - 4, G.lights) > 0.2 && Light.los(p.x, p.y - 4, e.x, e.y - 4)) { bd = d; best = e; }
+  }
+  return best;
+}
+function doAttack(mouse) {
+  const p = G.player;
+  let ang = p.aim;
+  if (mouse && !IN.touch) { const w = worldFromScreen(IN.mouse.x, IN.mouse.y); ang = Math.atan2(w.y - p.y, w.x - p.x); }
+  else { const t = autoTarget(WEAPONS[G.run.weapon].range + 18); if (t) ang = Math.atan2(t.y - p.y, t.x - p.x); }
+  startMelee(p, ang);
+}
+function doInteract() { const it = G.interact; if (it) it.fn(); }
+function readMove() {
+  let mx = 0, my = 0, run = false;
+  const k = IN.keys;
+  if (k.KeyW || k.ArrowUp) my -= 1; if (k.KeyS || k.ArrowDown) my += 1; if (k.KeyA || k.ArrowLeft) mx -= 1; if (k.KeyD || k.ArrowRight) mx += 1;
+  if (mx || my) { const m = Math.hypot(mx, my); mx /= m; my /= m; run = !!(k.ShiftLeft || k.ShiftRight); }
+  if (IN.stick) {
+    const dx = IN.stick.x - IN.stick.ox, dy = IN.stick.y - IN.stick.oy, R = 22, m = Math.hypot(dx, dy);
+    if (m > 2) { const c = Math.min(1, m / R); mx = dx / m * c; my = dy / m * c; run = m > R * 0.95; }
+    if (m > R * 1.4) { IN.stick.ox = IN.stick.x - dx / m * R * 1.4; IN.stick.oy = IN.stick.y - dy / m * R * 1.4; }
+  }
+  return { mx, my, run };
+}
+
+// ── update ──────────────────────────────────────────────────────────────────────
+let exploreT = 0;
+function update(dt) {
+  G.t += dt;
+  if (G.fadeDir) {
+    G.fade = clamp(G.fade + G.fadeDir * dt * 2.2, 0, 1);
+    if (G.fade >= 1 && G.fadeDir > 0) { G.fadeDir = 0; const cb = fadeCb; fadeCb = null; cb && cb(); }
+    if (G.fade <= 0 && G.fadeDir < 0) G.fadeDir = 0;
+  }
+  if (G.mode !== 'run' && G.mode !== 'dying' && G.mode !== 'extracting') return;
+  const p = G.player;
+  if (IN.aim) IN.aim.t += dt;
+  const inp = G.mode === 'run' ? readMove() : { mx: 0, my: 0, run: false };
+  if (IN.aim && IN.aim.src !== 'touch' && G.mode === 'run') { const t = aimTarget(); if (t) p.aim = t.ang; }
+  if (IN.aim && IN.aim.src === 'touch') { const t = aimTarget(); if (t && Math.hypot(IN.aim.x - IN.aim.ox, IN.aim.y - IN.aim.oy) > 6) p.aim = t.ang; }
+  if (!p.hidden) updatePlayer(p, dt, inp);
+  // door opening animation
+  for (const d of G.room.doors) if (d.opening) d.openT = Math.min(1, d.openT + dt * 3);
+  // bell cage animation
+  const b = G.room.bell;
+  if (b) { b.t += dt; if (b.state === 'descending' && b.t > 1.6) { b.state = 'down'; b.t = 0; Audio.stoneHit(); shake(1); } }
+  G.flowT -= dt; if (G.flowT <= 0 || !G.flow) { G.flowT = 0.35; computeFlow(); }
+  updateTorches(dt); updateProjs(dt); updateFire(dt); updateEnemies(dt); updatePuzzle(dt); updateParts(dt);
+  if (G.mode === 'run') updateAmbient(dt);
+  collectLights();
+  exploreT -= dt; if (exploreT <= 0) { exploreT = 0.2; Light.explore(G.lights); }
+  // light reveals hidden things
+  for (const pk of G.room.pickups) if (pk.hidden && !pk.revealed && !pk.taken && Light.at(pk.x, pk.y - 2, G.lights) > 0.5) { pk.revealed = true; Audio.discover(); part('spark', pk.x, pk.y, { z: 6, life: 0.6, c: P.amber3, add: true }); }
+  for (const tr of G.room.traps) if (!tr.revealed && Light.at(tr.x, tr.y, G.lights) > 0.55) { tr.revealed = true; hint('trap', 'Rotten boards, revealed by the light. In the dark you would have stepped right onto them.'); }
+  G.interact = G.mode === 'run' ? findInteract() : null;
+  // darkness: with no torches left, the house closes in
+  if (G.run.darkT) { G.run.darkT += dt; if (G.run.darkT > 7 && !p.dead) killPlayer('The last light went out.'); }
+  // the boss's death
+  if (G.boss && G.boss.dead && !G.boss.handled) { G.boss.handled = true; onBossDown(G.boss); }
+  // first-encounter teaching
+  if (G.run.firstRun) {
+    if (G.t > 4 && G.room.type === 'start') hint('throw0', 'Hold the torch button (Space, or Q) and drag to aim. Release to throw. Light shows what the dark hides.', 0);
+    if (G.room.furn.some(f => dist(f.x + f.w / 2, f.y + f.d / 2, p.x, p.y) < 40 && MAT[f.mat] && MAT[f.mat].burns && !f.decor)) hint('fire0', 'Wood and cloth burn. A torch laid against them sets them alight, and a fire will hold back what fears it.', 0);
+  }
+  if (G.enemies.some(e => !e.dead && e.seen)) hint('enemy0', 'Creatures here are slow, but you are fragile. Watch for the wind-up, step aside, then strike.', 0);
+  // camera: smooth follow, lead slightly toward aim
+  const lead = IN.aim ? 18 : 6;
+  const tx = p.x + Math.cos(p.aim) * lead - VIEW.w / 2, ty = p.y - 10 + Math.sin(p.aim) * lead - VIEW.h / 2;
+  G.cam.x = lerp(G.cam.x, tx, 1 - Math.pow(0.02, dt)); G.cam.y = lerp(G.cam.y, ty, 1 - Math.pow(0.02, dt));
+  clampCam();
+  G.shake = Math.max(0, G.shake - dt * 10);
+  G.hurtFlash = Math.max(0, G.hurtFlash - dt);
+  // audio bed: crackle follows nearby flames
+  let flame = 0;
+  for (const L of G.lights) if (L.flame) { const d = dist(L.x, L.y, p.x, p.y); if (d < 120) flame += (L.big ? 1.5 : 0.5) * (1 - d / 120); }
+  Audio.update(dt, flame);
+}
+function onBossDown(e) {
+  if (e.kind === 'curator') {
+    S.bossDown++; save();
+    G.run.beatCurator = true;
+    if (!S.shards.includes('shard1') && !bagHas('shard1')) addPickup(G.room, 'shard1', 1, e.x, e.y + 6, false);
+    addPickup(G.room, 'astrolabe', 1, e.x + 14, e.y + 4, false);
+    showBanner('The Curator falls', 'Its frames clatter to the floor, empty');
+    // the way home descends
+    if (G.room.bell) { G.room.bell.state = 'up'; }
+    setTimeout(() => { if (G.room.bell) pullBell(); }, 1800);
+  }
+  if (e.kind === 'vane') {
+    S.vaneDown = true; save();
+    G.mode = 'ending';
+    setTimeout(() => UI.ending(), 2200);
+  }
+}
+function afterEnding() {
+  G.mode = 'run';
+  const R = G.room;
+  if (!R.bell) { R.bell = { x: (R.w >> 1) * TILE - 12, y: 3 * TILE, w: 24, d: 20, state: 'up', t: 0 }; }
+  setTimeout(pullBell, 800);
+}
+
+// ── lights each frame ───────────────────────────────────────────────────────────
+function collectLights() {
+  const L = [], p = G.player, R = G.room;
+  const old = G.lightCache || new Map(); const next = new Map();
+  const get = (key, o) => { const l = old.get(key) || {}; Object.assign(l, o); next.set(key, l); L.push(l); return l; };
+  if (p && !p.dead && p.held > 0 && !p.hidden) {
+    const h = torchHand(p.dir, p.action && p.action.kind === 'throw' && p.action.t < 0.2 ? 'throw1' : null);
+    const dark = G.run.darkT ? Math.max(0, 1 - G.run.darkT / 7) : 1;
+    get('player', { x: p.x + (p.dir === 'l' ? -h.x : h.x), y: p.y + h.y + 12, r: (58 + 22 * Math.min(1, p.held * 1.5)) * dark, i: 1, seed: 1, flame: true });
+  } else if (p && G.run.darkT && !p.dead) {
+    get('player', { x: p.x, y: p.y, r: 30 * Math.max(0, 1 - G.run.darkT / 7), i: 0.5, seed: 1 });
+  }
+  for (const t of G.torches) {
+    if (t.state === 'fly') get(t, { x: t.x, y: t.y, r: 40, i: 0.8, seed: t.seed });
+    else if (t.state === 'lit') { const k = t.life < 10 ? 0.45 + 0.55 * t.life / 10 : 1; get(t, { x: t.x, y: t.y + (t.z ? 2 : 0), r: torchRadius() * k, i: 0.95, seed: t.seed, flame: true }); }
+  }
+  for (const f of R.furn) {
+    if (f.burning) {
+      const ramp = Math.min(1, (f.fuelMax - f.fuel) / 2), fade = Math.min(1, f.fuel / 4);
+      get(f, { x: f.x + f.w / 2, y: f.decor ? 2 * TILE + 4 : f.y + f.d / 2, r: (62 + Math.min(46, f.w * 1.1)) * (0.5 + 0.5 * ramp) * (0.4 + 0.6 * fade), i: 1.1, seed: f.seed, flame: true, big: true });
+    } else if (f.lightable && f.lit) get(f, { x: f.x + f.w / 2, y: f.y + f.d, r: f.type === 'brazier' ? 70 : 62, i: 0.85, seed: f.seed, flame: true });
+    else if (f.type === 'window') get(f, { x: f.x + 7, y: 2 * TILE + 6, r: 58, i: 0.32, color: [120, 175, 210], steady: true, seed: 0 });
+  }
+  for (const g of G.fires) if (g.burning) get(g, { x: g.x, y: g.y, r: 54, i: 0.95, seed: g.x, flame: true, big: true });
+  for (const pr of G.projs) if (pr.kind === 'wave' || (pr.kind === 'stone' && pr.fire)) get(pr, { x: pr.x, y: pr.y + 8, r: pr.kind === 'wave' ? 44 : 28, i: 0.8, seed: 2 });
+  if (R.bell && R.bell.state !== 'up') get(R.bell, { x: R.bell.x + 12, y: R.bell.y + R.bell.d - 6, r: 30, i: 0.55, color: [95, 224, 200], steady: true });
+  else if (R.bell) get(R.bell, { x: R.bell.x + 12, y: R.bell.y + R.bell.d - 6, r: 16, i: 0.4, color: [95, 224, 200], steady: true });
+  for (const e of G.enemies) if (e.kind === 'vane' && !e.dead && !e.dark) get(e, { x: e.x, y: e.y - 6, r: 34, i: 0.6, seed: 4, flame: true });
+  G.lightCache = next; G.lights = L;
+}
+
+// ── render ──────────────────────────────────────────────────────────────────────
+function render() {
+  const W = VIEW.w, H = VIEW.h;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  if (G.mode === 'title' || G.mode === 'camp') { renderScene(G.mode); return; }
+  if (!G.room) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
+  const t = G.t, R = G.room;
+  const sh = G.shake > 0.05 ? G.shake : 0;
+  const cam = { x: Math.round(G.cam.x + (sh ? (rnd() - 0.5) * sh * 2 : 0)), y: Math.round(G.cam.y + (sh ? (rnd() - 0.5) * sh * 2 : 0)) };
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(R.bg, -cam.x, -cam.y);
+  const S2 = (x, y) => [Math.round(x - cam.x), Math.round(y - cam.y)];
+  // wall decor, doors, flat things
+  for (const d of R.doors) { const [x, y] = S2(d.tx * TILE, d.ty * TILE); drawDoor(ctx, d, x, y, t, R); }
+  for (const f of R.furn) if (f.decor) { const [x, y] = S2(f.x, f.y); drawFurn(ctx, f, x, -cam.y + 0, t); }
+  if (R.puzzle && R.puzzle.painting) drawPaintingWall(R.puzzle, cam, t);
+  for (const f of R.furn) if (f.flat) { const [x, y] = S2(f.x, f.y); drawFurn(ctx, f, x, y, t); }
+  // traps
+  for (const tr of R.traps) {
+    const [x, y] = S2(tr.x, tr.y);
+    if (tr.sprung) { rect(ctx, x - 6, y - 3, 12, 6, '#050404'); rect(ctx, x - 6, y - 3, 12, 1, P.woodD); }
+    else if (tr.revealed) { ctx.fillStyle = 'rgba(10,6,4,0.55)'; ctx.fillRect(x - 6, y - 3, 12, 6); for (let i = -5; i < 6; i += 3) rect(ctx, x + i, y - 3 + (i & 1), 1, 5, '#1a0e08'); }
+  }
+  // oil slicks and ground fires
+  for (const g of G.fires) { const [x, y] = S2(g.x, g.y); ctx.fillStyle = g.burning ? 'rgba(30,14,6,0.7)' : 'rgba(40,30,12,0.55)'; ctx.beginPath(); ctx.ellipse(x, y, g.r, g.r * 0.6, 0, 0, TAU); ctx.fill(); }
+  // altar inscription, only legible in strong light
+  if (R.puzzle && R.puzzle.inscription) drawInscription(R.puzzle, cam, t);
+  // y-sorted world
+  const list = [];
+  for (const f of R.furn) if (!f.decor && !f.flat) list.push({ y: f.y + f.d, f });
+  for (const pk of R.pickups) if (!pk.taken && (!pk.hidden || pk.revealed || (G.run.relic === 'monocle'))) list.push({ y: pk.y + (pk.z ? 30 : 0), pk });
+  for (const tt of G.torches) if (tt.state !== 'fly') list.push({ y: tt.y + (tt.on ? tt.on.d : 0), tt });
+  for (const e of G.enemies) if (!(e.kind === 'mimic' && e.state === 'dormant')) list.push({ y: e.y, e });
+  if (G.player && !G.player.hidden) list.push({ y: G.player.y, pl: G.player });
+  if (R.chest) list.push({ y: R.chest.y + R.chest.d, ch: R.chest });
+  if (R.bell) list.push({ y: R.bell.y + R.bell.d, bell: R.bell });
+  list.sort((a, b) => a.y - b.y);
+  // character shadows first
+  for (const it of list) if (it.e || it.pl) { const o = it.e || it.pl; if (o.dead && o.deathT > 0.6) continue; const [x, y] = S2(o.x, o.y); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y, (o.r || 4) + 1, 2, 0, 0, TAU); ctx.fill(); }
+  const flames = [];
+  for (const it of list) {
+    if (it.f) { const [x, y] = S2(it.f.x, it.f.y); drawFurn(ctx, it.f, x, y, t); if (it.f.burning) drawFurnFire(it.f, x, y, t, flames); }
+    else if (it.pk) { const [x, y] = S2(it.pk.x, it.pk.y); const a = it.pk.hidden && !it.pk.revealed ? 0 : 1; if (a) drawPickup(ctx, it.pk, x, y, t); }
+    else if (it.tt) { const tt = it.tt; const [x, y] = S2(tt.x, tt.y); drawTorchObj(ctx, x, y, tt.z * 0.6, tt.ang, t, tt.seed, tt.state === 'lit' ? tt.life / tt.max * 2 : 0, null); if (tt.state === 'lit') flames.push([x + 3 * (Math.cos(tt.ang) >= 0 ? 1 : -1), y - tt.z * 0.6 - 3, 0.8]); }
+    else if (it.e) drawEnemy(it.e, S2, t);
+    else if (it.pl) { const fl = drawPlayerFull(it.pl, S2, t); if (fl) flames.push([fl.x, fl.y, 1]); }
+    else if (it.ch) { const [x, y] = S2(it.ch.x, it.ch.y); drawChest(ctx, it.ch, x, y, t); }
+    else if (it.bell) { const [x, y] = S2(it.bell.x, it.bell.y); drawBellCage(ctx, it.bell, x, y, t, it.bell.state === 'down'); if (it.bell.state === 'rising' && G.player.hidden) { /* Elias inside */ } }
+  }
+  // flying things
+  for (const tt of G.torches) if (tt.state === 'fly') { const [x, y] = S2(tt.x, tt.y); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - 2, y, 5, 1); drawTorchObj(ctx, x, y, tt.z * 0.6, tt.ang, t, tt.seed, 1, tt.spin); flames.push([x, y - tt.z * 0.6, 0.6]); }
+  for (const pr of G.projs) {
+    const [x, y] = S2(pr.x, pr.y);
+    if (pr.kind === 'stone') { for (let i = 0; i < pr.trail.length - 2; i += 2) { const [tx, ty] = S2(pr.trail[i], pr.trail[i + 1]); px(ctx, tx, ty, pr.fire ? P.orange : 'rgba(200,200,210,0.35)'); } rect(ctx, x - 1, y - 1, 2, 2, pr.fire ? P.amber2 : P.stone3); if (pr.fire) flames.push([x, y, 0.4]); }
+    else if (pr.kind === 'flask') { const yy = y - pr.z * 0.6; rect(ctx, x - 1, yy - 2, 3, 4, '#a8742a'); px(ctx, x, yy - 3, P.wood2); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - 1, y, 3, 1); }
+    else if (pr.kind === 'wave') { for (let i = -2; i <= 2; i++) drawFlame(ctx, x + Math.cos(pr.ang + Math.PI / 2) * i * 3, y + Math.sin(pr.ang + Math.PI / 2) * i * 2, 1 - Math.abs(i) * 0.15, t, i * 2); flames.push([x, y - 3, 1.2]); }
+  }
+  for (const g of G.fires) if (g.burning) { const [x, y] = S2(g.x, g.y); for (let i = 0; i < 4; i++) drawFlame(ctx, x - g.r * 0.6 + i * g.r * 0.4, y + ((i * 3) % 4) - 2, 0.9, t, g.x + i); flames.push([x, y - 4, 1.4]); }
+  // non-additive particles
+  for (const p of G.parts) {
+    if (p.add || p.kind === 'shadow') continue;
+    const [x, y] = S2(p.x, p.y - p.z);
+    const a = clamp(p.life / p.max, 0, 1);
+    if (p.kind === 'smoke') { ctx.fillStyle = p.c; ctx.globalAlpha = a * 0.45; ctx.fillRect(x - p.s / 2, y - p.s / 2, p.s, p.s); ctx.globalAlpha = 1; }
+    else { ctx.globalAlpha = Math.min(1, a * 1.5); px(ctx, x, y, p.c); ctx.globalAlpha = 1; }
+  }
+  // ── lighting
+  const ambient = R.type === 'final' ? '#06040a' : '#05050b';
+  Light.render(cam, G.lights, t, ambient);
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.drawImage(Light.canvas(), 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  // flame glows, embers, eyes in the dark
+  for (const [x, y, s] of flames) glowDot(ctx, x, y, 7 * s + flick(t, x) * 0.6, 'rgba(255,170,90,A)', 0.35);
+  for (const p of G.parts) if (p.add) { const [x, y] = S2(p.x, p.y - p.z); const a = clamp(p.life / p.max, 0, 1); ctx.globalAlpha = a; px(ctx, x, y, p.c); ctx.globalAlpha = 1; }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const e of G.enemies) drawEnemyEyes(e, S2, t);
+  if (G.run.relic === 'monocle') for (const pk of R.pickups) if (!pk.taken && pk.hidden && !pk.revealed && dist(pk.x, pk.y, G.player.x, G.player.y) < 90 && Math.sin(t * 2 + pk.x) > 0.7) { const [x, y] = S2(pk.x, pk.y); px(ctx, x, y - 3, P.turq2); }
+  for (const p of G.parts) if (p.kind === 'shadow') { const [x, y] = S2(p.x, p.y); ctx.fillStyle = `rgba(0,0,0,${0.7 * p.life / p.max})`; ctx.beginPath(); ctx.ellipse(x, y - 10, 5, 12, 0, 0, TAU); ctx.fill(); }
+  // throw preview
+  if (IN.aim && G.mode === 'run') drawAimPreview(S2, t);
+  // floating text and interact label
+  for (const f of G.floats) { const [x, y] = S2(f.x, f.y); const w = textWidth(f.str); ctx.globalAlpha = Math.min(1, f.life * 1.5); drawText(ctx, f.str, x - w / 2, y, f.c, 1, '#000'); ctx.globalAlpha = 1; }
+  if (G.interact && !IN.touch) { const [x, y] = S2(G.interact.x, G.interact.y); const s = '[E] ' + G.interact.label; drawText(ctx, s, x - textWidth(s) / 2, y - 26, P.paper, 1, '#000'); }
+  else if (G.interact) { const [x, y] = S2(G.interact.x, G.interact.y); rect(ctx, x - 1, y - 22 + Math.round(Math.sin(t * 4)), 3, 3, P.amber2); }
+  // vignette and hurt
+  drawVignette(W, H);
+  if (G.hurtFlash > 0) { ctx.fillStyle = `rgba(150,20,20,${G.hurtFlash * 0.5})`; ctx.fillRect(0, 0, W, H); }
+  drawHUD(t);
+  if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, W, H); }
+}
+let vigC = null, vigK = '';
+function drawVignette(W, H) {
+  const k = W + 'x' + H;
+  if (vigK !== k) {
+    vigK = k; let vx; [vigC, vx] = makeCanvas(W, H);
+    const g = vx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,8,0.55)'); vx.fillStyle = g; vx.fillRect(0, 0, W, H);
+  }
+  ctx.drawImage(vigC, 0, 0);
+  const p = G.player;
+  if (p && p.hp === 1 && !p.dead) { ctx.globalAlpha = 0.35 + Math.sin(G.t * 3) * 0.15; ctx.drawImage(vigC, 0, 0); ctx.globalAlpha = 1; }
+}
+function drawFurnFire(f, x, y, t, flames) {
+  const vh = Math.round(f.h * 0.6);
+  const n = Math.max(2, Math.round(f.w / 7)), ramp = Math.min(1, (f.fuelMax - f.fuel) / 2), fade = Math.min(1, f.fuel / 4);
+  const s = (0.7 + Math.min(0.9, f.w / 40)) * ramp * (0.4 + 0.6 * fade);
+  for (let i = 0; i < n; i++) {
+    const fx = x + 2 + (i + 0.5) * (f.w - 4) / n, fy = f.decor ? 30 - Math.round(G.cam.y) + 0 : y - vh + f.d * 0.6 + ((i * 7) % 3);
+    drawFlame(ctx, fx, f.decor ? y + 30 - (i % 2) * 6 : fy, s * (0.8 + ((i * 13) % 5) / 10), t, f.seed + i * 1.7);
+    if (i % 2 === 0) flames.push([fx, (f.decor ? y + 24 : fy - 4), s]);
+  }
+}
+function drawPlayerFull(p, S2, t) {
+  const [x, y] = S2(p.x, p.y);
+  if (p.dead) {
+    // fallen: hat tumbled off, torch guttering on the floor
+    const k = Math.min(1, p.deadT * 3);
+    rect(ctx, x - 8, y - 4, 14, 5, EL.coat); rect(ctx, x - 9, y - 3, 3, 3, EL.skin); rect(ctx, x + 6, y - 3, 3, 3, EL.boot); rect(ctx, x - 2, y - 5, 6, 2, EL.pack); rect(ctx, x - 4, y - 6, 3, 2, EL.tube);
+    rect(ctx, x - 14 - k * 4, y + 1, 6, 2, EL.hat); rect(ctx, x - 13 - k * 4, y, 4, 1, EL.band);
+    return null;
+  }
+  const a = p.action;
+  const pose = a && a.kind === 'throw' ? (a.t < 0.2 ? 'throw1' : 'throw2') : null;
+  const flash = p.inv > 0 && Math.floor(p.inv * 12) % 2 === 0 && p.inv > 0.6;
+  drawPlayer(ctx, x, y, { dir: p.dir, phase: p.phase, moving: p.moving, run: p.running, pose, crouch: a && (a.kind === 'pickup' || a.kind === 'interact'), flash }, t);
+  let fl = null;
+  if (p.held > 0) {
+    const pos = drawHeldTorch(ctx, x, y + (a && (a.kind === 'pickup' || a.kind === 'interact') ? 2 : 0), p.dir, pose, t, Math.min(1, p.held * 2), flash);
+    if (pos) fl = { x: pos.x, y: pos.y };
+  }
+  if (pose === 'throw1') { const h = torchHand(p.dir, 'throw1'); const hx = x + (p.dir === 'l' ? -h.x : h.x), hy = y + h.y; rect(ctx, hx, hy - 3, 1, 5, P.wood2); drawFlame(ctx, hx, hy - 3, 0.7, t, 7); }
+  // weapon swing: the blade sweeps across an arc with a faint trail
+  if (a && a.kind === 'melee') {
+    const w = a.w, k = clamp((a.t - w.wind) / w.active, 0, 1);
+    const wind = a.t < w.wind;
+    const sweep = wind ? -w.arc / 2 - 0.4 * (a.t / w.wind) : -w.arc / 2 + w.arc * ease(k);
+    const ang = a.ang + sweep * (Math.cos(a.ang) < 0 ? -1 : 1);
+    const ox = x, oy = y - 9;
+    const len = a.weapon === 'knife' ? 9 : a.weapon === 'sabre' ? 15 : 13;
+    const col = a.weapon === 'poker' ? (p.heat > 0 ? P.orange2 : P.iron3) : '#d8dee8';
+    for (let i = 3; i < len; i++) px(ctx, ox + Math.cos(ang) * i, oy + Math.sin(ang) * i * 0.8, col);
+    px(ctx, ox + Math.cos(ang) * 3, oy + Math.sin(ang) * 2.4, P.brass2);
+    if (!wind && k < 1) {
+      // slash trail
+      for (let j = 1; j < 6; j++) { const aa = ang - j * 0.14 * (Math.cos(a.ang) < 0 ? -1 : 1); ctx.globalAlpha = 0.5 - j * 0.08; for (let i = len - 3; i < len + 2; i++) px(ctx, ox + Math.cos(aa) * i, oy + Math.sin(aa) * i * 0.8, '#fff'); }
+      ctx.globalAlpha = 1;
+    }
+  }
+  // slingshot drawn back while aiming
+  if (IN.aim && IN.aim.kind === 'sling' && G.mode === 'run') {
+    const ang = p.aim, pull = clamp(IN.aim.t / 0.5, 0, 1);
+    const fx = x + Math.cos(ang) * 7, fy = y - 9 + Math.sin(ang) * 5;
+    rect(ctx, fx - 1, fy - 2, 3, 1, P.wood3); px(ctx, fx - 1, fy - 3, P.wood3); px(ctx, fx + 1, fy - 3, P.wood3); px(ctx, fx, fy - 1, P.wood3);
+    const bx = fx - Math.cos(ang) * (2 + pull * 5), by = fy - Math.sin(ang) * (2 + pull * 4);
+    ctx.strokeStyle = '#7a4a3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(fx - 1.5, fy - 2.5); ctx.lineTo(bx, by); ctx.lineTo(fx + 1.5, fy - 2.5); ctx.stroke();
+    rect(ctx, bx - 1, by - 1, 2, 2, P.stone3);
+  }
+  if (p.heat > 0 && rnd() < 0.3) part('ember', p.x + Math.cos(p.aim) * 6, p.y, { z: 8, vz: 10, life: 0.4, c: P.orange, add: true });
+  return fl;
+}
+function drawEnemy(e, S2, t) {
+  const [x, y] = S2(e.x, e.y);
+  if (e.dead) {
+    const k = e.deathT;
+    if (k > 1.2) return;
+    ctx.globalAlpha = Math.max(0, 1 - k / 1.2);
+  }
+  const fns = { hollowling: drawHollowling, moth: drawMoth, snuffer: drawSnuffer, mimic: drawMimicAwake, lintel: drawLintel, curator: drawCurator, vane: drawVane };
+  if (e.kind === 'shade') drawShadeBody(ctx, e, x, y, t);
+  else if (e.dead && e.kind === 'hollowling') { rect(ctx, x - 2, y - 3, 5, 4, P.bone); px(ctx, x - 1, y - 2, '#111'); px(ctx, x + 1, y - 2, '#111'); rect(ctx, x + 2, y - 2, 2, 1, P.paperD); }
+  else fns[e.kind](ctx, e, x, y - (e.dead ? 0 : 0), t);
+  if (e.burning && !e.dead && e.kind !== 'lintel' && e.kind !== 'curator') { drawFlame(ctx, x - 2, y - (e.hgt || 8) * 0.6, 0.6, t, e.seed); drawFlame(ctx, x + 2, y - (e.hgt || 8) * 0.4, 0.5, t, e.seed + 2); }
+  // wind-up telegraph: a small warm warning mark above the head
+  if (!e.dead && e.state === 'wind' && e.kind !== 'shade') { const yy = y - (e.hgt || 8) * 2 - 8; rect(ctx, x, yy, 1, 3, P.red3); px(ctx, x, yy + 4, P.red3); }
+  ctx.globalAlpha = 1;
+}
+function drawEnemyEyes(e, S2, t) {
+  if (e.dead) return;
+  const [x, y] = S2(e.x, e.y);
+  const p = G.player, d = dist(e.x, e.y, p.x, p.y);
+  const L = Light.at(e.x, e.y - 6, G.lights);
+  const range = G.run.relic === 'monocle' ? 150 : 110;
+  if (e.kind === 'curator' && !e.unshrouded && L < 0.45 && d < 170) {
+    // a pale shape in the dark: you can see it is there, not what it is doing
+    ctx.globalAlpha = 0.16 + Math.sin(t * 0.8) * 0.04; ctx.fillStyle = '#cfc8b8';
+    for (let i = 0; i < 40; i += 2) { const w = 6 + i / 4; ctx.fillRect(x - w, y - 42 + i, w * 2, 2); }
+    ctx.globalAlpha = 1; return;
+  }
+  if (e.kind === 'shade') { if (d < range && L < 0.35) { const blink = Math.sin(t * 0.9 + e.seed) > -0.95; if (blink) drawEyes(ctx, x, y - 16, e.state === 'wind' ? '#ffffff' : '#d8e0f0', 1, e.face); } return; }
+  if (L > 0.22 || d > range) return;
+  // in the dark, only eyes and pale masks give them away, and only sometimes
+  if (e.kind === 'hollowling' && Math.sin(t * 0.7 + e.seed) > 0.2) { ctx.globalAlpha = 0.35; rect(ctx, x - 1 + (e.face < 0 ? -1 : 0), y - 13, 4, 4, '#8a8478'); ctx.globalAlpha = 1; }
+  if (e.kind === 'snuffer' && Math.sin(t * 0.5 + e.seed) > 0.4) { ctx.globalAlpha = 0.5; rect(ctx, x - 2, y - 34, 5, 2, P.brassD); ctx.globalAlpha = 1; }
+  if (e.kind === 'moth') { drawEyes(ctx, x, y - 11, 'rgba(95,224,200,0.6)', 1); }
+  if (e.kind === 'mimic' && e.state !== 'dormant') drawEyes(ctx, x, y - 20, P.amber2, 1);
+  if (e.kind === 'lintel') px(ctx, x, y - 34, e.state === 'wind' ? P.red3 : P.turq);
+  if (e.kind === 'vane' && Math.sin(t * 1.3) > 0.3) px(ctx, x + (e.face < 0 ? -2 : 2), y - 21, P.turq2);
+  if (e.kind === 'curator' && e.unshrouded) { px(ctx, x - 2, y - 46, P.turq2); px(ctx, x + 1, y - 46, P.turq2); }
+}
+function drawPaintingWall(pz, cam, t) {
+  // the clue painting: four symbols, each crowned with a number of candles
+  const x = pz.painting.x - cam.x, y = 16 - cam.y + 1;
+  rect(ctx, x, y, 40, 14, P.brass); rect(ctx, x + 1, y + 1, 38, 12, P.brassD); rect(ctx, x + 2, y + 2, 36, 10, '#1a1420');
+  for (let i = 0; i < 4; i++) {
+    const sx = x + 4 + i * 9;
+    drawSymbol(ctx, pz.syms[i], sx, y + 6, P.bone);
+    for (let c = 0; c < pz.counts[i]; c++) { px(ctx, sx + c + (c >= 2 ? 1 : 0), y + 4, P.bone); px(ctx, sx + c + (c >= 2 ? 1 : 0), y + 3, P.amber); }
+  }
+}
+function drawInscription(pz, cam, t) {
+  const L = Light.at(pz.inscription.x, pz.inscription.y, G.lights);
+  const a = clamp((L - 0.45) * 3, 0, 1);
+  const x = pz.inscription.x - cam.x, y = pz.inscription.y - cam.y;
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y, 16, 9, 0, 0, TAU); ctx.stroke();
+  if (a <= 0) return;
+  ctx.globalAlpha = a;
+  ctx.strokeStyle = P.amber; ctx.beginPath(); ctx.ellipse(x, y, 14, 8, 0, 0, TAU); ctx.stroke();
+  drawSymbol(ctx, pz.syms[pz.answer], x - 2, y - 2, P.amber2);
+  for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; px(ctx, x + Math.cos(an) * 11, y + Math.sin(an) * 6, P.amber); }
+  ctx.globalAlpha = 1;
+}
+function drawAimPreview(S2, t) {
+  const p = G.player, tg = aimTarget(); if (!tg) return;
+  const a = IN.aim;
+  if (a.kind === 'sling') {
+    // a short sight line
+    for (let i = 10; i < 70; i += 6) { const [x, y] = S2(p.x + Math.cos(tg.ang) * i, p.y - 9 + Math.sin(tg.ang) * i); ctx.globalAlpha = 0.6 - i / 140; px(ctx, x, y, P.paper); }
+    ctx.globalAlpha = 1; return;
+  }
+  // simulate the arc so the preview matches the real throw, walls included
+  const sim = { x: p.x, y: p.y, z: 16 };
+  const d = clamp(dist(p.x, p.y, tg.x, tg.y), 10, 140), ang = Math.atan2(tg.y - p.y, tg.x - p.x), tf = 0.42 + d / 380;
+  Object.assign(sim, { vx: Math.cos(ang) * d / tf, vy: Math.sin(ang) * d / tf, vz: (0.5 * GRAV * tf * tf - 16) / tf, state: 'fly', spin: 0 });
+  let land = null; const pts = [];
+  for (let i = 0; i < 80 && sim.state === 'fly'; i++) { flyArc(sim, 1 / 60, o => { land = o; }); if (i % 3 === 0) pts.push([sim.x, sim.y - sim.z * 0.6]); }
+  const col = a.kind === 'flask' ? '#c8a050' : P.amber2;
+  pts.forEach(([x, y], i) => { const [sx, sy] = S2(x, y); ctx.globalAlpha = 0.25 + 0.5 * (i / pts.length); px(ctx, sx, sy, col); });
+  ctx.globalAlpha = 1;
+  if (land) {
+    const [lx, ly] = S2(land.x, land.y - (land.z || 0) * 0.6);
+    const pulse = Math.round(Math.sin(t * 6));
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.ellipse(lx, ly, 5 + pulse, 3, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+    if (land.on) drawText(ctx, 'ON ' + land.on.type.toUpperCase(), lx - textWidth('ON ' + land.on.type.toUpperCase()) / 2, ly - 14, P.paper, 1, '#000');
+  }
+}
+
+// ── HUD: brass, leather and pixel numerals ──────────────────────────────────────
+function drawPlate(x, y, w, h) {
+  rect(ctx, x, y, w, h, '#120c08'); rect(ctx, x + 1, y + 1, w - 2, h - 2, '#2a1a10'); rect(ctx, x + 1, y + 1, w - 2, 1, '#4a2e1a');
+  px(ctx, x + 2, y + 2, P.brass); px(ctx, x + w - 3, y + 2, P.brass); px(ctx, x + 2, y + h - 3, P.brassD); px(ctx, x + w - 3, y + h - 3, P.brassD);
+}
+function drawCoin(b, active, t, label) {
+  const x = Math.round(b.x), y = Math.round(b.y), r = Math.round(b.r);
+  ctx.globalAlpha = 0.92;
+  ellipse(ctx, x, y + 1, r, r, 'rgba(0,0,0,0.5)');
+  ellipse(ctx, x, y, r, r, active ? P.brass2 : P.brassD);
+  ellipse(ctx, x, y, r - 1, r - 1, active ? P.brass : '#5a4420');
+  ellipse(ctx, x, y, r - 3, r - 3, active ? '#4a2e1a' : '#24160c');
+  ellipse(ctx, x, y - 1, r - 4, r - 4, active ? '#5a3a22' : '#2e1c10');
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; px(ctx, x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2), P.brass3); }
+  ctx.globalAlpha = 1;
+}
+function drawHUD(t) {
+  const W = VIEW.w, H = VIEW.h, run = G.run, p = G.player;
+  if (!run || !p) return;
+  // hearts
+  drawPlate(4, 4, 8 + run.maxHp * 9, 13);
+  for (let i = 0; i < run.maxHp; i++) {
+    const x = 8 + i * 9, y = 7, full = i < p.hp;
+    const c = full ? P.red3 : '#2a1414', hl = full ? '#e08070' : '#3a2020';
+    rect(ctx, x, y + 1, 7, 3, c); rect(ctx, x + 1, y, 2, 1, c); rect(ctx, x + 4, y, 2, 1, c); rect(ctx, x + 1, y + 4, 5, 1, c); rect(ctx, x + 2, y + 5, 3, 1, c); px(ctx, x + 3, y + 6, c); px(ctx, x + 1, y + 1, hl);
+  }
+  // torches: count and the burning torch in hand
+  const ty = 20;
+  drawPlate(4, ty, 58, 15);
+  drawIcon(ctx, 'torch', 2, ty - 1, t);
+  const low = run.torches <= 8;
+  drawText(ctx, String(run.torches), 17, ty + 4, low ? (Math.sin(t * 4) > 0 ? P.red3 : P.amber2) : P.amber2, 1);
+  // burn gauge for the torch in hand
+  const gx = 37, gy = ty + 5, gw = 21;
+  rect(ctx, gx, gy, gw, 5, '#0a0604'); rect(ctx, gx + 1, gy + 1, Math.round((gw - 2) * clamp(p.held, 0, 1)), 3, p.held < 0.2 ? P.red3 : P.orange2);
+  rect(ctx, gx + 1, gy + 1, Math.round((gw - 2) * clamp(p.held, 0, 1)), 1, P.amber2);
+  // flint
+  drawPlate(4, ty + 17, 40, 13);
+  drawIcon(ctx, 'stone', 3, ty + 15, t);
+  drawText(ctx, String(run.stones), 19, ty + 20, P.stone3, 1);
+  // depth marker
+  const dtxt = run.depth ? 'ROOM ' + run.depth : 'FOYER';
+  if (!(G.boss && !G.boss.dead)) drawText(ctx, dtxt, W / 2 - textWidth(dtxt) / 2, 5, 'rgba(232,220,188,0.45)', 1);
+  // boss bar
+  const boss = G.boss;
+  if (boss && !boss.dead) {
+    const bw = Math.min(180, W - 80), bx = Math.round(W / 2 - bw / 2), by = 15;
+    drawPlate(bx - 3, by - 2, bw + 6, 9);
+    rect(ctx, bx, by + 1, bw, 3, '#0a0604'); rect(ctx, bx, by + 1, Math.round(bw * boss.hp / boss.maxHp), 3, boss.kind === 'vane' ? P.teal4 : P.bone);
+    const nm = boss.kind === 'vane' ? 'THEODRIC VANE' : 'THE SHROUDED CURATOR';
+    drawText(ctx, nm, W / 2 - textWidth(nm) / 2, by + 9, P.paper, 1, '#000');
+  }
+  // satchel button (always)
+  drawCoin(BTN.satchel, true, t); drawIcon(ctx, 'satchel', BTN.satchel.x - 8, BTN.satchel.y - 8, t);
+  if (run.bag.length) { const n = run.bag.reduce((a, b) => a + b.qty, 0); ellipse(ctx, BTN.satchel.x + 8, BTN.satchel.y + 7, 4, 4, P.red2); drawText(ctx, n > 9 ? '+' : String(n), BTN.satchel.x + 6, BTN.satchel.y + 4, P.paper); }
+  // equipped weapon tag (desktop)
+  if (!IN.touch) {
+    const wn = WEAPONS[run.weapon].name.toUpperCase().replace("EXPLORER'S ", '');
+    const pw = 26 + textWidth(wn);
+    drawPlate(4, H - 20, pw, 16);
+    drawIcon(ctx, ITEMS['w_' + run.weapon].icon, 4, H - 20, t);
+    drawText(ctx, wn, 21, H - 15, P.paper, 1);
+    if (run.oil > 0) { drawPlate(pw + 7, H - 20, 46, 16); drawIcon(ctx, 'oil', pw + 7, H - 20, t); drawText(ctx, 'F ' + run.oil, pw + 24, H - 15, P.amber, 1); }
+    return;
+  }
+  // touch controls
+  if (IN.stick) {
+    const s = IN.stick;
+    ctx.globalAlpha = 0.5; ellipse(ctx, s.ox, s.oy, 22, 22, 'rgba(20,12,8,0.6)'); ctx.strokeStyle = P.brassD; ctx.beginPath(); ctx.arc(s.ox, s.oy, 22, 0, TAU); ctx.stroke();
+    const dx = s.x - s.ox, dy = s.y - s.oy, m = Math.min(22, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+    ctx.globalAlpha = 0.85; drawCoin({ x: s.ox + Math.cos(a) * m, y: s.oy + Math.sin(a) * m, r: 8 }, true, t); ctx.globalAlpha = 1;
+  }
+  const aimK = IN.aim && IN.aim.kind;
+  drawCoin(BTN.attack, true, t); drawIcon(ctx, ITEMS['w_' + run.weapon].icon, BTN.attack.x - 8, BTN.attack.y - 8, t);
+  drawCoin(BTN.torch, aimK === 'torch' || run.torches > 0, t); drawIcon(ctx, 'torch', BTN.torch.x - 8, BTN.torch.y - 9, t);
+  drawCoin(BTN.sling, aimK === 'sling' || run.stones > 0, t); drawIcon(ctx, 'slingshot', BTN.sling.x - 8, BTN.sling.y - 8, t);
+  if (run.oil > 0) { drawCoin(BTN.flask, true, t); drawIcon(ctx, 'oil', BTN.flask.x - 8, BTN.flask.y - 8, t); drawText(ctx, String(run.oil), BTN.flask.x + 4, BTN.flask.y + 3, P.amber2, 1, '#000'); }
+  if (G.interact) {
+    const b = BTN.interact;
+    drawCoin(b, true, t);
+    const lab = G.interact.label;
+    rect(ctx, b.x - 3, b.y - 4, 6, 7, P.paper); rect(ctx, b.x - 4, b.y - 1, 1, 3, P.paper); rect(ctx, b.x - 2, b.y - 6, 1, 2, P.paper); rect(ctx, b.x, b.y - 6, 1, 2, P.paper); rect(ctx, b.x + 2, b.y - 5, 1, 2, P.paper);
+    drawText(ctx, lab, b.x - textWidth(lab) / 2, b.y - b.r - 9, P.paper, 1, '#000');
+  }
+  // aiming line from the button drag
+  if (IN.aim && IN.aim.src === 'touch') { ctx.strokeStyle = 'rgba(240,168,74,0.5)'; ctx.beginPath(); ctx.moveTo(IN.aim.ox, IN.aim.oy); ctx.lineTo(IN.aim.x, IN.aim.y); ctx.stroke(); }
+}
+
+// ── title and camp scenes on canvas ─────────────────────────────────────────────
+const sceneCv = makeCanvas(320, 180);
+function sceneXform() {
+  const W = VIEW.w, H = VIEW.h, land = W >= H;
+  const s = land ? Math.max(W / 320, H / 180) : Math.min(W / 320, H / 180) * 1.0;
+  return { s, ox: (W - 320 * s) / 2, oy: (H - 180 * s) / 2 };
+}
+function renderScene(mode) {
+  const [c, x] = sceneCv;
+  if (mode === 'title') drawTitle(x, G.t);
+  else drawCamp(x, G.t, { crates: S.upgrades.crates || 0, medic: !!S.upgrades.surgeon, stored: S.relics.length + S.shards.length + S.weapons.length, weapons: S.weapons.length, writing: false });
+  const f = sceneXform();
+  ctx.fillStyle = '#05060c'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, Math.round(f.ox), Math.round(f.oy), Math.round(320 * f.s), Math.round(180 * f.s));
+  if (mode === 'camp') {
+    // gentle pulsing markers on each station
+    for (const [k, sp] of Object.entries(CAMP_SPOTS)) {
+      const cx = f.ox + (sp.x + sp.w / 2) * f.s, cy = f.oy + (sp.y - 4) * f.s;
+      const a = 0.5 + Math.sin(G.t * 2 + sp.x) * 0.3;
+      ctx.globalAlpha = a; rect(ctx, cx - 1, cy - 1, 3, 3, k === 'descend' ? P.amber2 : P.turq); ctx.globalAlpha = 1;
+    }
+  }
+  if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, VIEW.w, VIEW.h); }
+}
+
+// ── boot ────────────────────────────────────────────────────────────────────────
+let lastT = 0;
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - lastT) / 1000 || 0.016); lastT = ts;
+  let sdt = dt;
+  if (G.hitstop > 0) { G.hitstop -= dt; sdt = dt * 0.05; }
+  if (UI.open() && (G.mode === 'run')) sdt = 0;
+  if (G.mode === 'title' || G.mode === 'camp') G.t += dt;
+  if (G.mode === 'title' || G.mode === 'camp') { if (G.fadeDir) { G.fade = clamp(G.fade + G.fadeDir * dt * 2.2, 0, 1); if (G.fade >= 1 && G.fadeDir > 0) { G.fadeDir = 0; const cb = fadeCb; fadeCb = null; cb && cb(); } if (G.fade <= 0 && G.fadeDir < 0) G.fadeDir = 0; } }
+  else update(sdt);
+  render();
+  requestAnimationFrame(frame);
+}
+function boot() {
+  canvas = document.getElementById('game'); ctx = canvas.getContext('2d');
+  Light.init(320, 180);
+  resize(); window.addEventListener('resize', resize);
+  setupInput();
+  Audio.setEnabled(S.sound !== false);
+  UI.init();
+  UI.title();
+  requestAnimationFrame(frame);
+}
+function goCamp() {
+  G.mode = 'camp'; G.room = null; G.run = null; G.player = null; G.boss = null;
+  IN.aim = null; IN.stick = null;
+  G.fade = 1; fadeIn();
+  UI.camp();
+}
+function beginExpedition() {
+  Audio.init(); Audio.door();
+  fadeOut(() => { UI.hideCamp(); startRun(); G.fade = 1; fadeIn(); });
+}
+window.addEventListener('load', boot);

@@ -1,0 +1,493 @@
+'use strict';
+// ── Art I: characters, flames, furniture and world objects (procedural pixel art) ──
+
+// A tiny drawing context: origin at the sprite's feet, optional mirror and white flash.
+function pen(ctx, ox, oy, mirror = false, flash = false, alpha = 1) {
+  return {
+    r(x, y, w, h, c) { ctx.fillStyle = flash ? '#fff' : c; ctx.globalAlpha = alpha; ctx.fillRect(Math.round(mirror ? ox - x - w : ox + x), Math.round(oy + y), w, h); ctx.globalAlpha = 1; },
+    p(x, y, c) { this.r(x, y, 1, 1, c); }
+  };
+}
+
+// ── Flame: a calm, layered teardrop. Base at (x,y).
+function drawFlame(ctx, x, y, s, t, seed, alpha = 1) {
+  const f = flick(t * 0.9, seed);
+  const h = Math.max(2, Math.round((5 + f * 0.8) * s)), w = Math.max(1, Math.round(2.2 * s));
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < h; i++) {
+    const k = i / h;
+    const sway = Math.round(Math.sin(t * 2.2 + seed + i * 0.5) * k * 1.1 * Math.min(1.5, s));
+    const ww = Math.max(0, Math.round(w * Math.sin(Math.PI * Math.pow(1 - k, 0.75)) * (1 - k * 0.35)));
+    const yy = Math.round(y - i - 1), xx = Math.round(x + sway);
+    if (ww <= 0 && k > 0.7) { if (k < 0.95) { ctx.fillStyle = P.orange2; ctx.fillRect(xx, yy, 1, 1); } continue; }
+    ctx.fillStyle = k > 0.75 ? P.orange : P.orange2; ctx.fillRect(xx - ww, yy, ww * 2 + 1, 1);
+    const w2 = Math.round(ww * 0.62);
+    if (w2 >= 0 && k < 0.8) { ctx.fillStyle = P.amber; ctx.fillRect(xx - w2, yy, w2 * 2 + 1, 1); }
+    const w3 = Math.round(ww * 0.28);
+    if (k < 0.45) { ctx.fillStyle = P.amber3; ctx.fillRect(xx - w3, yy, w3 * 2 + 1, 1); }
+  }
+  ctx.globalAlpha = 1;
+}
+// additive glow dot for flames, drawn after lighting
+function glowDot(ctx, x, y, r, col, a) {
+  if (!(r > 1)) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0));
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+// ── The explorer: Elias Penwick ────────────────────────────────────────────────
+const EL = {
+  hat: '#1d2033', hatL: '#2c3150', band: P.orange, coat: '#1b4f52', coatL: '#2a6e6a', coatD: '#123a3e',
+  scarf: P.orange2, scarfD: P.orange, skin: P.skin, skinD: P.skinD, hair: '#4a2c1e', boot: '#5a1e1e', bootL: '#7a2e28',
+  pack: '#6a4126', packL: '#87573a', packD: '#4a2c18', tube: P.paper, tubeD: P.paperD, cap: P.red2, trou: '#2b2622', brass: P.brass2
+};
+
+// player pose helper: where the held torch's flame sits relative to the feet
+function torchHand(dir, pose) {
+  if (pose === 'throw1') return dir === 'u' ? { x: -2, y: -26 } : dir === 'd' ? { x: 4, y: -26 } : { x: -5, y: -25 };
+  if (dir === 'd') return { x: 6, y: -15 };
+  if (dir === 'u') return { x: -6, y: -15 };
+  return { x: 5, y: -15 }; // side (mirrored for left)
+}
+
+function drawPlayer(ctx, sx, sy, st, t) {
+  const { dir, phase, moving, run, pose, crouch, flash, aimAng, draw: slDraw } = st;
+  const mirror = dir === 'l';
+  const side = dir === 'l' || dir === 'r';
+  const q = pen(ctx, sx, sy + (crouch ? 2 : 0), mirror, flash);
+  const step = moving ? Math.floor(phase) % 4 : -1;
+  const bob = moving ? (step % 2 === 1 ? -1 : 0) : (Math.sin(t * 1.6) > 0.6 ? -1 : 0);
+  const scarfWave = Math.round(Math.sin(t * (moving ? 7 : 2) ) * 1);
+  const lift = s => (step === s ? -1 : 0);
+  if (dir === 'd') {
+    // boots
+    q.r(-4, -4 + lift(0), 3, 4, EL.boot); q.r(1, -4 + lift(2), 3, 4, EL.boot);
+    q.r(-4, -4 + lift(0), 3, 1, EL.bootL); q.r(1, -4 + lift(2), 3, 1, EL.bootL);
+    q.r(-3, -6, 6, 2, EL.trou);
+    // coat body and tails
+    const y0 = -16 + bob;
+    q.r(-5, y0 + 2, 10, 9, EL.coat); q.r(-6, y0 + 9, 12, 3, EL.coat); q.r(-6, y0 + 11, 4, 1, EL.coatD); q.r(2, y0 + 11, 4, 1, EL.coatD);
+    q.r(-5, y0 + 2, 1, 9, EL.coatL); q.r(-1, y0 + 4, 2, 8, EL.coatD);
+    q.p(0, y0 + 5, EL.brass); q.p(0, y0 + 8, EL.brass);
+    q.r(-5, y0 + 8, 10, 1, EL.packD); q.p(-1, y0 + 8, EL.brass); // belt, buckle
+    // map case on the hip
+    q.r(-6, y0 + 7, 2, 4, EL.pack); q.p(-6, y0 + 7, EL.brass);
+    // arms
+    q.r(-7, y0 + 3, 2, 6, EL.coat); q.r(-7, y0 + 9, 2, 2, EL.skin);
+    if (pose !== 'throw1' && pose !== 'throw2') { q.r(5, y0 + 3, 2, 5, EL.coat); q.r(5, y0 + 8, 2, 2, EL.skin); q.r(6, y0 + 1, 1, 7, EL.packL); q.r(5, y0, 3, 2, '#2a1a12'); }
+    // pack straps over shoulders
+    q.r(-4, y0 + 2, 1, 4, EL.packD); q.r(3, y0 + 2, 1, 4, EL.packD);
+    // scarf
+    q.r(-4, y0, 8, 3, EL.scarf); q.r(-4, y0 + 2, 8, 1, EL.scarfD); q.r(-3 + scarfWave * 0, y0 + 3, 2, 4 + (scarfWave > 0 ? 1 : 0), EL.scarf); q.p(-3, y0 + 7, EL.scarfD);
+    // head and face
+    q.r(-3, y0 - 5, 6, 5, EL.skin); q.r(-3, y0 - 1, 6, 1, EL.skinD);
+    q.r(-3, y0 - 5, 1, 3, EL.hair); q.r(2, y0 - 5, 1, 3, EL.hair);
+    q.r(-2, y0 - 3, 2, 1, P.turq); q.r(1, y0 - 3, 2, 1, P.turq); q.p(0, y0 - 3, EL.brass); // round spectacles
+    q.p(-1, y0 - 3, P.turq2);
+    // hat: wide brim, felt crown, orange band, brass compass pin
+    q.r(-7, y0 - 6, 14, 2, EL.hat); q.r(-6, y0 - 6, 12, 1, EL.hatL);
+    q.r(-4, y0 - 10, 8, 4, EL.hat); q.r(-4, y0 - 10, 8, 1, EL.hatL); q.r(-4, y0 - 7, 8, 1, EL.band); q.p(2, y0 - 7, P.brass3);
+    // map tubes over the right shoulder (screen left), the silhouette's signature
+    q.r(-8, y0 - 3, 2, 5, EL.tube); q.p(-8, y0 - 4, EL.cap); q.p(-7, y0 - 4, EL.cap); q.r(-9, y0 - 1, 1, 3, EL.tubeD);
+  } else if (dir === 'u') {
+    q.r(-4, -4 + lift(0), 3, 4, EL.boot); q.r(1, -4 + lift(2), 3, 4, EL.boot);
+    q.r(-3, -6, 6, 2, EL.trou);
+    const y0 = -16 + bob;
+    q.r(-5, y0 + 2, 10, 9, EL.coat); q.r(-6, y0 + 9, 12, 3, EL.coat); q.r(-1, y0 + 9, 2, 3, EL.coatD); q.r(5, y0 + 2, 1, 9, EL.coatL);
+    q.r(-7, y0 + 3, 2, 6, EL.coat); q.r(5, y0 + 3, 2, 6, EL.coat); q.r(5, y0 + 9, 2, 2, EL.skin);
+    if (pose !== 'throw1' && pose !== 'throw2') { q.r(-7, y0 + 8, 2, 2, EL.skin); q.r(-7, y0 + 1, 1, 7, EL.packL); q.r(-8, y0, 3, 2, '#2a1a12'); }
+    // backpack: leather body, flap, buckles, red bedroll on top
+    q.r(-5, y0 + 1, 10, 9, EL.pack); q.r(-5, y0 + 1, 10, 3, EL.packL); q.r(-5, y0 + 9, 10, 1, EL.packD);
+    q.p(-3, y0 + 4, EL.brass); q.p(2, y0 + 4, EL.brass); q.r(-1, y0 + 5, 2, 3, EL.packD);
+    q.r(-5, y0 - 1, 10, 2, P.red); q.r(-5, y0 - 1, 10, 1, P.red2); q.p(-2, y0 - 1, EL.packD); q.p(2, y0 - 1, EL.packD);
+    // map tubes, angled up and out
+    q.r(-6, y0 - 6, 2, 6, EL.tube); q.r(-8, y0 - 4, 2, 5, EL.tubeD); q.r(-6, y0 - 7, 2, 1, EL.cap); q.r(-8, y0 - 5, 2, 1, EL.cap);
+    // scarf peeking at the neck, tail fluttering
+    q.r(-3, y0 - 2, 6, 2, EL.scarf); q.r(2, y0, 2, 2 + (scarfWave > 0 ? 1 : 0), EL.scarfD);
+    q.r(-3, y0 - 5, 6, 3, EL.hair);
+    q.r(-7, y0 - 6, 14, 2, EL.hat); q.r(-4, y0 - 10, 8, 4, EL.hat); q.r(-4, y0 - 7, 8, 1, EL.band); q.r(-4, y0 - 10, 8, 1, EL.hatL);
+  } else {
+    // side profile (facing right; mirrored for left)
+    const stride = moving ? [2, 0, -2, 0][step] : 0;
+    q.r(-2 + stride, -4 + (step === 0 ? -1 : 0), 3, 4, EL.boot); q.r(-1 - stride, -4 + (step === 2 ? -1 : 0), 3, 4, shade(EL.boot, -0.2));
+    q.r(stride + 1, -1, 2, 1, EL.bootL);
+    q.r(-2, -6, 4, 2, EL.trou);
+    const lean = run && moving ? 1 : 0;
+    const y0 = -16 + bob;
+    q.r(-3 + lean, y0 + 2, 7, 9, EL.coat); q.r(-5 + lean, y0 + 8, 8, 4, EL.coat); q.r(-5 + lean, y0 + 11, 3, 1, EL.coatD);
+    q.r(3 + lean, y0 + 2, 1, 9, EL.coatL); q.r(-3 + lean, y0 + 8, 7, 1, EL.packD);
+    // backpack behind
+    q.r(-7 + lean, y0 + 1, 4, 9, EL.pack); q.r(-7 + lean, y0 + 1, 4, 2, EL.packL); q.p(-6 + lean, y0 + 5, EL.brass);
+    q.r(-7 + lean, y0 - 1, 4, 2, P.red);
+    // tubes angled backward
+    q.r(-8 + lean, y0 - 4, 2, 4, EL.tube); q.r(-9 + lean, y0 - 6, 2, 2, EL.tube); q.r(-10 + lean, y0 - 7, 2, 1, EL.cap);
+    // arm and torch hand
+    if (pose !== 'throw1' && pose !== 'throw2') { q.r(1 + lean, y0 + 3, 2, 5, EL.coatD); q.r(2 + lean, y0 + 7, 2, 2, EL.skin); q.r(4 + lean, y0 + 1, 1, 7, EL.packL); q.r(3 + lean, y0, 3, 2, '#2a1a12'); }
+    // scarf: wraps the neck, tail streams behind
+    q.r(-2 + lean, y0, 5, 2, EL.scarf); q.r(-4 + lean, y0 + 1 + (scarfWave > 0 ? 1 : 0), 3, 1, EL.scarf); q.r(-5 + lean - (moving ? 1 : 0), y0 + 2 + scarfWave, 2, 1, EL.scarfD);
+    // head
+    q.r(-1 + lean, y0 - 5, 5, 5, EL.skin); q.p(4 + lean, y0 - 3, EL.skin); q.r(-1 + lean, y0 - 5, 2, 3, EL.hair);
+    q.p(3 + lean, y0 - 3, P.turq); q.p(2 + lean, y0 - 3, EL.brass);
+    q.r(-3 + lean, y0 - 6, 10, 2, EL.hat); q.r(-1 + lean, y0 - 10, 6, 4, EL.hat); q.r(-1 + lean, y0 - 7, 6, 1, EL.band); q.r(-1 + lean, y0 - 10, 6, 1, EL.hatL);
+  }
+  // throwing arm: raised, holding the torch back over the head
+  if (pose === 'throw1') {
+    if (dir === 'd') { q.r(4, -24 + bob, 2, 8, EL.coat); q.r(4, -26 + bob, 2, 2, EL.skin); }
+    else if (dir === 'u') { q.r(-6, -24 + bob, 2, 8, EL.coat); q.r(-6, -26 + bob, 2, 2, EL.skin); }
+    else { q.r(-4, -24 + bob, 2, 8, EL.coat); q.r(-5, -26 + bob, 2, 2, EL.skin); }
+  } else if (pose === 'throw2') {
+    if (dir === 'd') { q.r(5, -14, 2, 6, EL.coat); q.r(5, -8, 2, 2, EL.skin); }
+    else if (dir === 'u') { q.r(-7, -18, 2, 5, EL.coat); }
+    else { q.r(3, -14, 5, 2, EL.coat); q.r(8, -14, 2, 2, EL.skin); }
+  }
+}
+
+// held torch: stave + flame (flame drawn in the scene, glow added later)
+function drawHeldTorch(ctx, sx, sy, dir, pose, t, burnFrac, flash) {
+  if (pose === 'throw2') return null;
+  const h = torchHand(dir, pose);
+  const mx = dir === 'l' ? -h.x : h.x;
+  const x = sx + mx, y = sy + h.y;
+  rect(ctx, x, y, 1, 6, flash ? '#fff' : P.wood2);
+  rect(ctx, x - 1, y - 1, 3, 2, '#2a1a12');
+  const s = 0.55 + 0.45 * burnFrac;
+  drawFlame(ctx, x, y - 1, s, t, 3.3);
+  return { x, y: y - 3 };
+}
+
+// ── Thrown torch, lying or flying
+function drawTorchObj(ctx, sx, sy, z, ang, t, seed, life, spin) {
+  const y = sy - z;
+  if (spin != null) {
+    const dx = Math.round(Math.cos(spin) * 3), dy = Math.round(Math.sin(spin) * 3);
+    for (let i = -3; i <= 3; i++) px(ctx, sx + dx * i / 3, y + dy * i / 3, P.wood2);
+    drawFlame(ctx, sx + dx, y + dy, 0.8, t, seed);
+    return;
+  }
+  // lying on its side, head slightly raised
+  const dir = Math.cos(ang) >= 0 ? 1 : -1;
+  rect(ctx, sx - 4 * dir - (dir < 0 ? 0 : 0), y, 7, 1, P.wood2); rect(ctx, sx - 4 * dir, y + 1, 7, 1, P.woodD);
+  rect(ctx, sx + 2 * dir - (dir < 0 ? 1 : 0), y - 1, 2, 2, '#2a1a12');
+  if (life > 0) drawFlame(ctx, sx + 3 * dir, y - 1, 0.5 + 0.5 * Math.min(1, life), t, seed);
+  else { px(ctx, sx + 3 * dir, y - 1, Math.sin(t * 3 + seed) > 0 ? P.orange : '#3a1a10'); }
+}
+
+// ── Furniture ────────────────────────────────────────────────────────────────────
+function drawBox(ctx, x, y, w, d, vh, top, face, edge) {
+  rect(ctx, x, y - vh, w, d, top);           // top surface
+  rect(ctx, x, y - vh + d, w, vh, face);     // front face
+  if (edge) { rect(ctx, x, y - vh + d, w, 1, edge); }
+  rect(ctx, x, y - vh, w, 1, shade(top, 0.18));
+}
+function woodCols(f) { return { t: P.wood3, f: P.wood2, d: P.woodD, l: P.wood4 }; }
+
+function drawFurn(ctx, f, sx, sy, t, L) {
+  const type = f.type, w = f.w, d = f.d;
+  const vh = Math.round(f.h * 0.6);
+  const burnt = f.fuelMax ? 1 - f.fuel / f.fuelMax : 0;
+  const shk = f.shake > 0 ? Math.round(Math.sin(t * 60) * 1) : 0;
+  const x = sx + shk, y = sy;
+  if (f.charred) { drawCharred(ctx, f, x, y, t); return; }
+  const W = woodCols(f);
+  switch (type) {
+    case 'rug': {
+      const c = f.seed % 3 === 0 ? ['#5a1a26', '#7a2a32', '#c8a050'] : f.seed % 3 === 1 ? ['#1e2c55', '#2b3d6e', '#b08a3e'] : ['#123a3e', '#1b5455', '#a07a44'];
+      rect(ctx, x, y, w, d, c[0]); rect(ctx, x + 2, y + 2, w - 4, d - 4, c[1]); rect(ctx, x + 4, y + 4, w - 8, d - 8, c[0]);
+      for (let i = 6; i < w - 6; i += 4) { px(ctx, x + i, y + 3, c[2]); px(ctx, x + i, y + d - 4, c[2]); }
+      ellipse(ctx, x + w / 2, y + d / 2, Math.min(8, w / 5), Math.min(5, d / 5), c[1]); ellipse(ctx, x + w / 2, y + d / 2, 3, 2, c[2]);
+      for (let i = 0; i < w; i += 2) { px(ctx, x + i, y - 1, c[2]); px(ctx, x + i, y + d, c[2]); } // fringe
+      if (burnt > 0.05) { ctx.fillStyle = `rgba(15,8,6,${burnt * 0.8})`; ctx.fillRect(x, y, w, d); }
+      return;
+    }
+    case 'books': { for (let i = 0; i < 3; i++) { const c = [P.red, P.teal2, P.plum3][(f.seed + i) % 3]; rect(ctx, x + i * 3, y + 2 - i, 6, 3, c); rect(ctx, x + i * 3, y + 2 - i, 6, 1, P.paper); } return; }
+    case 'plate': {
+      const lit = f.glow || 0;
+      ellipse(ctx, x + 7, y + 7, 7, 6, '#2a2620'); ellipse(ctx, x + 7, y + 7, 6, 5, f.plate === 'sun' ? mix(P.brassD, P.brass3, lit) : mix('#4a4e60', '#c8d4f0', lit));
+      if (f.plate === 'sun') { ellipse(ctx, x + 7, y + 7, 2, 2, mix(P.brass, P.amber3, lit)); for (let a = 0; a < 8; a++) px(ctx, x + 7 + Math.round(Math.cos(a * TAU / 8) * 4), y + 7 + Math.round(Math.sin(a * TAU / 8) * 3), P.brassD); }
+      else { ellipse(ctx, x + 6, y + 7, 3, 3, '#20222e'); ellipse(ctx, x + 7, y + 6, 3, 3, mix('#4a4e60', '#c8d4f0', lit)); if (f.warn) { px(ctx, x + 3, y + 3, P.red3); px(ctx, x + 11, y + 11, P.red3); } }
+      return;
+    }
+    case 'chair': {
+      // seat, back rest toward the wall side
+      drawBox(ctx, x + 1, y, w - 2, d - 3, vh - 2, W.t, W.f);
+      rect(ctx, x + 1, y - vh - 6, w - 2, 7, W.f); rect(ctx, x + 2, y - vh - 5, w - 4, 1, W.l); rect(ctx, x + 4, y - vh - 4, 2, 4, W.d);
+      rect(ctx, x + 1, y + d - 3, 1, 3, W.d); rect(ctx, x + w - 2, y + d - 3, 1, 3, W.d);
+      rect(ctx, x + 2, y - vh + 1, w - 4, d - 5, P.cloth); break;
+    }
+    case 'wickerchair': {
+      ellipse(ctx, x + w / 2, y + d / 2 - vh + 2, w / 2, d / 2, '#a07a44');
+      rect(ctx, x, y - vh - 6, w, 8, '#8a6538'); for (let i = 1; i < w; i += 2) rect(ctx, x + i, y - vh - 6, 1, 8, '#b8925a');
+      rect(ctx, x + 2, y + d / 2 - vh + 2, w - 4, vh, '#7a5530'); break;
+    }
+    case 'armchair': case 'sofa': {
+      const c = type === 'sofa' ? (f.seed % 2 ? '#5a2236' : '#1b4f52') : (f.seed % 2 ? '#6b2a36' : '#2b3d6e');
+      drawBox(ctx, x, y, w, d, vh, shade(c, 0.12), shade(c, -0.25));
+      rect(ctx, x, y - vh - 6, w, 7, c); rect(ctx, x + 1, y - vh - 6, w - 2, 1, shade(c, 0.3));
+      rect(ctx, x - 1, y - vh - 2, 3, d + 2, shade(c, -0.1)); rect(ctx, x + w - 2, y - vh - 2, 3, d + 2, shade(c, -0.1));
+      for (let i = 4; i < w - 3; i += 6) px(ctx, x + i, y - vh - 3, P.brass); // buttons
+      rect(ctx, x + 1, y + d - 1, 2, 2, P.woodD); rect(ctx, x + w - 3, y + d - 1, 2, 2, P.woodD); break;
+    }
+    case 'table': case 'longtable': case 'sidetable': case 'desk': case 'roundtable': {
+      if (type === 'roundtable') {
+        ellipse(ctx, x + w / 2, y + d / 2 - vh + 1, w / 2, d / 2, W.t); ellipse(ctx, x + w / 2, y + d / 2 - vh, w / 2 - 1, d / 2 - 1, shade(W.t, 0.08));
+        rect(ctx, x + w / 2 - 1, y + d / 2 - vh + d / 2, 3, vh - 2, W.d); rect(ctx, x + w / 2 - 4, y + d - 2, 9, 2, W.d);
+      } else {
+        rect(ctx, x + 1, y - vh + d, w - 2, 2, W.f);
+        drawBox(ctx, x, y, w, d, vh, W.t, W.f);
+        // legs
+        rect(ctx, x + 1, y - vh + d + 1, 2, vh, W.d); rect(ctx, x + w - 3, y - vh + d + 1, 2, vh, W.d);
+        rect(ctx, x + 2, y - vh + d, w - 4, 3, shade(W.f, -0.2));
+        // grain on top
+        for (let i = 2; i < w - 2; i += 5) rect(ctx, x + i, y - vh + 1 + ((i + f.seed) % 3), 3, 1, shade(W.t, -0.08));
+        if (type === 'desk') { rect(ctx, x + 3, y - vh + d + 3, 6, 4, W.t); px(ctx, x + 6, y - vh + d + 5, P.brass); rect(ctx, x + 4, y - vh + 3, 8, 6, P.paper); rect(ctx, x + 5, y - vh + 4, 5, 1, P.paperD); rect(ctx, x + w - 8, y - vh + 2, 2, 3, P.ink); }
+        if (type === 'longtable') { rect(ctx, x + 4, y - vh + 4, w - 8, d - 8, '#d8ccb0'); for (let i = 8; i < w - 8; i += 12) { ellipse(ctx, x + i, y - vh + 9, 2, 1, P.stone3); } }
+        if (f.mapTable) { rect(ctx, x + 2, y - vh + 2, w - 4, d - 4, P.paper); for (let i = 0; i < 6; i++) rect(ctx, x + 4 + i * 4, y - vh + 4 + (i % 3) * 3, 3, 1, P.red2); rect(ctx, x + 6, y - vh + 6, 1, 6, P.paperD); }
+      }
+      break;
+    }
+    case 'sideboard': case 'toychest': case 'crate': {
+      const top = type === 'crate' ? '#8a6a44' : type === 'toychest' ? '#5a3a5e' : W.t;
+      const face = type === 'crate' ? '#6e5234' : type === 'toychest' ? '#46304a' : W.f;
+      drawBox(ctx, x, y, w, d, vh, top, face);
+      if (type === 'crate') { rect(ctx, x, y - vh + d + 3, w, 1, '#4a3622'); rect(ctx, x + 1, y - vh + d, 1, vh, '#4a3622'); rect(ctx, x + w - 2, y - vh + d, 1, vh, '#4a3622'); for (let i = 0; i < d; i += 4) rect(ctx, x, y - vh + i, w, 1, '#7a5c3a'); }
+      if (type === 'toychest') { rect(ctx, x + w / 2 - 1, y - vh + d + 2, 2, 2, P.brass); rect(ctx, x + 2, y - vh + d + 1, 2, vh - 2, '#c07a4a'); }
+      if (type === 'sideboard') { for (let i = 0; i < 3; i++) { rect(ctx, x + 2 + i * 9, y - vh + d + 2, 8, vh - 4, shade(W.f, -0.15)); px(ctx, x + 6 + i * 9, y - vh + d + 4, P.brass); } }
+      break;
+    }
+    case 'bookshelf': {
+      rect(ctx, x, y - vh - 4, w, d + vh + 4, P.woodD); rect(ctx, x, y - vh - 4, w, 2, P.wood3);
+      const sh = 4, rows = Math.floor((vh + d) / 6);
+      for (let r = 0; r < rows; r++) {
+        const yy = y - vh + r * 6;
+        rect(ctx, x + 1, yy + 5, w - 2, 1, P.wood2);
+        for (let i = 1; i < w - 1;) {
+          const bw = 1 + ((hash2(i, r, f.seed) * 3) | 0), bh = 3 + ((hash2(i, r + 9, f.seed) * 2) | 0);
+          const c = [P.red, P.teal2, P.plum3, '#6a5a2a', P.navy3, '#3c5a2a', P.red2][(hash2(i, r + 3, f.seed) * 7) | 0];
+          if (burnt < 0.5 || hash2(i, r, 7) > burnt) rect(ctx, x + i, yy + 5 - bh, Math.min(bw, w - 1 - i), bh, c);
+          i += bw;
+        }
+      }
+      break;
+    }
+    case 'cabinet': case 'wardrobe': {
+      const mim = f.mimicBreath ? Math.round(Math.sin(t * 1.3) * 0.6 + 0.4) : 0;
+      rect(ctx, x, y - vh - 2, w, d + vh + 2, W.f); rect(ctx, x - 1, y - vh - 3, w + 2, 2, W.l);
+      rect(ctx, x + 2, y - vh + 2, (w >> 1) - 3, vh + d - 4, shade(W.f, -0.12)); rect(ctx, x + (w >> 1) + 1, y - vh + 2, (w >> 1) - 3, vh + d - 4, shade(W.f, -0.12));
+      rect(ctx, x + (w >> 1), y - vh + 1, 1 + mim, vh + d - 2, P.woodD);
+      px(ctx, x + (w >> 1) - 2, y - vh + (vh >> 1) + 2, P.brass2); px(ctx, x + (w >> 1) + 2, y - vh + (vh >> 1) + 2, P.brass2);
+      if (f.glint) { px(ctx, x + (w >> 1), y - vh + (vh >> 1) + 4, P.red3); }
+      rect(ctx, x + 1, y + d - 1, 2, 2, P.woodD); rect(ctx, x + w - 3, y + d - 1, 2, 2, P.woodD);
+      break;
+    }
+    case 'clock': {
+      rect(ctx, x, y - vh - 6, w, d + vh + 6, P.wood2); rect(ctx, x + 1, y - vh - 6, w - 2, 1, P.wood4);
+      ellipse(ctx, x + w / 2, y - vh - 1, 3, 3, P.bone); px(ctx, x + w / 2, y - vh - 2, P.ink); px(ctx, x + w / 2 + (Math.floor(t) % 2), y - vh - 1, P.ink);
+      rect(ctx, x + 3, y - vh + 4, w - 6, vh - 2, P.woodD);
+      const sw = Math.round(Math.sin(t * Math.PI) * 1.5); rect(ctx, x + w / 2 + sw, y - vh + 5, 1, vh - 6, P.brass); ellipse(ctx, x + w / 2 + sw, y + 1, 1, 1, P.brass2);
+      break;
+    }
+    case 'barrel': {
+      rect(ctx, x + 1, y - vh, w - 2, d + vh, '#5a3a22'); rect(ctx, x, y - vh + 2, w, d + vh - 4, '#6a4428');
+      ellipse(ctx, x + w / 2, y - vh + 2, w / 2 - 1, 2, '#3a2416');
+      rect(ctx, x, y - vh + 4, w, 1, P.iron2); rect(ctx, x, y + d - 3, w, 1, P.iron2);
+      rect(ctx, x + 3, y - vh + 7, 5, 4, '#2a1a10'); px(ctx, x + 4, y - vh + 8, P.amber); // oil mark
+      break;
+    }
+    case 'statue': {
+      rect(ctx, x, y + d - 5, w, 5, P.stone); rect(ctx, x, y + d - 5, w, 1, P.stone3);
+      const bx = x + w / 2;
+      rect(ctx, bx - 3, y - vh - 2, 6, vh + d - 3, P.stone2); rect(ctx, bx - 4, y - vh + 4, 8, 6, P.stone2);
+      ellipse(ctx, bx, y - vh - 4, 3, 3, P.stone3); rect(ctx, bx - 3, y - vh + 4, 1, 8, P.stone3);
+      rect(ctx, bx - 1, y - vh - 4, 2, 1, '#3a3a44'); // blank eyes
+      if (f.seed % 2) rect(ctx, bx + 3, y - vh + 2, 2, 7, P.stone2); // raised arm
+      break;
+    }
+    case 'planter': {
+      rect(ctx, x + 1, y - 2, w - 2, d + 2, P.stone); rect(ctx, x, y - 3, w, 2, P.stone3); rect(ctx, x + 2, y - 3, w - 4, 1, '#2a2018');
+      // dead or strange plant
+      const pc = f.seed % 3 === 0 ? P.green2 : '#4a3a2a';
+      for (let i = 0; i < 5; i++) { const lx = x + 3 + i * 2; const hh = 6 + ((f.seed * (i + 3)) % 9); rect(ctx, lx, y - 3 - hh, 1, hh, pc); px(ctx, lx + (i % 2 ? 1 : -1), y - 3 - hh, f.seed % 3 === 0 ? P.green : '#6a5a3a'); }
+      if (f.seed % 5 === 0) px(ctx, x + 7, y - 14, P.turq); // a single luminous bud
+      break;
+    }
+    case 'bench': { rect(ctx, x, y - vh, w, d - 2, P.iron2); rect(ctx, x, y - vh, w, 1, P.iron3); for (let i = 2; i < w; i += 6) rect(ctx, x + i, y - vh + d - 2, 1, vh, P.iron); rect(ctx, x, y - vh - 5, w, 2, P.iron2); for (let i = 1; i < w; i += 3) px(ctx, x + i, y - vh - 3, P.iron); break; }
+    case 'crib': { drawBox(ctx, x, y, w, d, vh, '#d9cfb5', W.f); for (let i = 1; i < w; i += 3) rect(ctx, x + i, y - vh - 4, 1, vh + d + 2, W.t); rect(ctx, x, y - vh - 5, w, 2, W.t); rect(ctx, x + 4, y - vh + 2, 6, 4, '#b8a8c8'); break; }
+    case 'horse': {
+      const rock = Math.round(Math.sin(t * 0.8 + f.seed) * (f.rocking ? 2 : 0.4));
+      rect(ctx, x, y + d - 2, w, 2, W.d); rect(ctx, x + 2, y + d - 4 + rock, w - 4, 2, W.f);
+      rect(ctx, x + 3, y - vh + 2 + rock, 10, 6, '#d9cfb5'); rect(ctx, x + 11, y - vh - 3 + rock, 4, 6, '#d9cfb5'); px(ctx, x + 13, y - vh - 2 + rock, P.ink);
+      rect(ctx, x + 10, y - vh - 3 + rock, 1, 6, P.red2); rect(ctx, x + 5, y - vh + 2 + rock, 5, 2, P.red); break;
+    }
+    case 'globe': { rect(ctx, x + 4, y + d - 3, 3, 3, P.wood2); rect(ctx, x + 5, y - vh + 6, 1, vh, P.wood2); ellipse(ctx, x + 5, y - vh + 2, 5, 5, P.teal2); rect(ctx, x + 2, y - vh, 3, 2, '#c8a050'); rect(ctx, x + 6, y - vh + 3, 3, 2, '#c8a050'); rect(ctx, x, y - vh + 2, 1, 1, P.brass); break; }
+    case 'piano': { drawBox(ctx, x, y, w, d, vh, '#141018', '#0e0b12'); for (let i = 1; i < w - 1; i += 2) rect(ctx, x + i, y - vh + d - 3, 1, 3, i % 4 === 1 ? P.bone : '#141018'); rect(ctx, x, y - vh, w, 1, '#3a2a40'); break; }
+    case 'bed': {
+      drawBox(ctx, x, y, w, d, vh, '#4a2a3e', W.f);
+      rect(ctx, x + 1, y - vh + 1, w - 2, 8, P.bone); rect(ctx, x + 3, y - vh + 2, 8, 5, '#efe6cf'); rect(ctx, x + w - 11, y - vh + 2, 8, 5, '#efe6cf');
+      rect(ctx, x + 1, y - vh + 10, w - 2, d - 11, '#5a2236'); for (let i = 0; i < w - 2; i += 4) rect(ctx, x + 1 + i, y - vh + 10, 2, d - 11, '#6b2a36');
+      rect(ctx, x - 1, y - vh - 6, w + 2, 7, W.f); rect(ctx, x - 1, y - vh - 6, w + 2, 1, W.l); break;
+    }
+    case 'candelabra': case 'brazier': {
+      if (type === 'candelabra') {
+        rect(ctx, x + 2, y + d - 3, 5, 2, P.brassD); rect(ctx, x + 4, y - vh + 4, 1, vh + d - 6, P.brass);
+        rect(ctx, x, y - vh + 4, 9, 1, P.brass); rect(ctx, x, y - vh + 2, 1, 2, P.brass2); rect(ctx, x + 8, y - vh + 2, 1, 2, P.brass2); rect(ctx, x + 4, y - vh, 1, 4, P.brass2);
+        // candles: wax stubs
+        rect(ctx, x, y - vh, 1, 2, P.bone); rect(ctx, x + 8, y - vh, 1, 2, P.bone); rect(ctx, x + 4, y - vh - 2, 1, 2, P.bone);
+        if (f.lit) { drawFlame(ctx, x, y - vh, 0.4, t, f.seed); drawFlame(ctx, x + 8, y - vh, 0.4, t, f.seed + 2); drawFlame(ctx, x + 4, y - vh - 2, 0.45, t, f.seed + 4); }
+      } else {
+        rect(ctx, x + 2, y + d - 4, w - 4, 4, P.iron); rect(ctx, x + 5, y - vh + 6, 2, vh, P.iron2);
+        ellipse(ctx, x + w / 2, y - vh + 4, w / 2, 3, P.iron2); ellipse(ctx, x + w / 2, y - vh + 3, w / 2 - 1, 2, f.lit ? '#3a1a0a' : '#1a1614');
+        // symbol plaque
+        if (f.sym) { rect(ctx, x + 2, y + d - 3 - 7, 8, 6, '#2a2830'); drawSymbol(ctx, f.sym, x + 3, y + d - 9, f.lit ? P.amber2 : P.bone); }
+        if (f.lit) { drawFlame(ctx, x + w / 2 - 2, y - vh + 3, 0.7, t, f.seed); drawFlame(ctx, x + w / 2 + 2, y - vh + 3, 0.8, t, f.seed + 1.4); }
+      }
+      return;
+    }
+    case 'curtain': {
+      const top = 17, X = x - 1;
+      rect(ctx, X - 1, top - 1, 18, 2, P.brass);
+      const c1 = f.seed % 2 ? '#6b2a36' : '#3d2450', c2 = shade(c1, 0.2), c3 = shade(c1, -0.3);
+      for (let i = 0; i < 18; i++) { const fold = i % 4; rect(ctx, X + i, top + 1, 1, 16 + (fold === 2 ? 1 : 0), fold === 0 ? c2 : fold === 3 ? c3 : c1); }
+      rect(ctx, X + 6, top + 6, 6, 2, P.brass2);
+      if (burnt > 0.05) { ctx.fillStyle = `rgba(15,8,6,${burnt * 0.85})`; ctx.fillRect(X, top + 1, 18, 17); }
+      return;
+    }
+    case 'portrait': {
+      const X = x, Y = 18;
+      rect(ctx, X, Y, 14, 11, P.brass); rect(ctx, X + 1, Y + 1, 12, 9, P.brassD); rect(ctx, X + 1, Y, 12, 1, P.brass3);
+      const bg = ['#1a2a2a', '#2a1a2a', '#1e2238', '#2a2018'][f.figure != null ? f.figure : f.seed % 4];
+      rect(ctx, X + 2, Y + 2, 10, 7, bg);
+      // a sitter: head and shoulders, faces scratched or blank
+      const fig = f.figure != null ? f.figure : f.seed % 4;
+      const skin = '#a88a70';
+      rect(ctx, X + 3, Y + 7, 8, 2, ['#3a1a24', '#1a2a3a', '#4a3a5a', '#3a2a1a'][fig]);
+      rect(ctx, X + 5, Y + 3, 4, 4, skin);
+      if (fig === 0) { rect(ctx, X + 4, Y + 2, 6, 2, '#2a1a10'); }          // woman with dark hair
+      if (fig === 1) { rect(ctx, X + 5, Y + 2, 4, 1, '#111'); rect(ctx, X + 5, Y + 6, 4, 1, '#4a3a2a'); } // man, beard
+      if (fig === 2) { rect(ctx, X + 6, Y + 4, 3, 3, skin); rect(ctx, X + 5, Y + 3, 4, 1, '#c8a050'); } // child
+      if (fig === 3) { rect(ctx, X + 4, Y + 2, 6, 1, P.brass2); }        // crowned figure
+      if (!f.sym && f.seed % 3 === 0) rect(ctx, X + 5, Y + 4, 4, 1, '#111'); // scratched-out eyes
+      if (f.sym) { rect(ctx, X + 4, Y - 4, 6, 5, P.brassD); drawSymbol(ctx, f.sym, X + 4, Y - 4, P.brass3, true); }
+      if (burnt > 0.05) { ctx.fillStyle = `rgba(15,8,6,${burnt * 0.85})`; ctx.fillRect(X, Y, 14, 11); }
+      return;
+    }
+    case 'window': {
+      const X = x, Y = 17;
+      rect(ctx, X, Y + 2, 14, 13, '#2a2a36'); rect(ctx, X + 1, Y, 12, 2, '#2a2a36');
+      rect(ctx, X + 1, Y + 2, 12, 12, '#0e2430'); rect(ctx, X + 2, Y + 1, 10, 1, '#0e2430');
+      px(ctx, X + 9, Y + 4, '#cfe8f0'); px(ctx, X + 10, Y + 4, '#9fc8d8'); px(ctx, X + 9, Y + 5, '#9fc8d8'); // moon sliver
+      px(ctx, X + 3, Y + 3, '#6a8aa0'); px(ctx, X + 5, Y + 8, '#4a6a80');
+      rect(ctx, X + 7, Y + 1, 1, 13, '#2a2a36'); rect(ctx, X + 1, Y + 8, 12, 1, '#2a2a36');
+      rect(ctx, X, Y + 15, 14, 1, P.stone3);
+      return;
+    }
+  }
+  if (burnt > 0.05 && !f.decor) { ctx.fillStyle = `rgba(14,8,6,${Math.min(0.85, burnt * 0.9)})`; ctx.fillRect(x, y - vh - (FURN[type].wall ? 4 : 0), w, d + vh + (FURN[type].wall ? 4 : 0)); }
+  if (f.oiled) { ctx.fillStyle = 'rgba(40,30,10,0.35)'; ctx.fillRect(x, y - vh, w, d); }
+}
+
+function drawCharred(ctx, f, x, y, t) {
+  const w = f.w, d = f.d;
+  if (f.decor) {
+    // scorched wall where it hung
+    ctx.fillStyle = 'rgba(10,6,4,0.75)'; ctx.fillRect(x - 1, 17, 18, 15);
+    for (let i = 0; i < 3; i++) if (Math.sin(t * 2 + i + f.seed) > 0.85) px(ctx, x + 3 + i * 4, 28, P.orange);
+    return;
+  }
+  rect(ctx, x + 1, y + d - 5, w - 2, 5, '#141010'); rect(ctx, x + 2, y + d - 7, w - 4, 3, '#1e1814');
+  for (let i = 2; i < w - 2; i += 3) rect(ctx, x + i, y + d - 9 - ((i * 7 + f.seed) % 4), 1, 4 + ((i + f.seed) % 3), '#0e0b0a');
+  for (let i = 0; i < w / 4; i++) if (Math.sin(t * 1.5 + i * 2.1 + f.seed) > 0.7) px(ctx, x + 2 + ((i * 5 + f.seed) % (w - 4)), y + d - 4, i % 2 ? P.orange : P.red3);
+}
+
+function drawSymbol(ctx, s, x, y, c, small) {
+  ctx.fillStyle = c;
+  const R = (a, b, w, h) => ctx.fillRect(Math.round(x + a), Math.round(y + b), w, h);
+  switch (s) {
+    case 'sun': R(2, 0, 1, 1); R(1, 1, 3, 3); R(0, 2, 1, 1); R(4, 2, 1, 1); R(2, 4, 1, 1); break;
+    case 'moon': R(1, 0, 2, 1); R(0, 1, 1, 3); R(1, 4, 2, 1); R(3, 1, 1, 1); R(3, 3, 1, 1); break;
+    case 'star': R(2, 0, 1, 5); R(0, 2, 5, 1); R(1, 1, 1, 1); R(3, 3, 1, 1); R(3, 1, 1, 1); R(1, 3, 1, 1); break;
+    case 'eye': R(1, 1, 3, 1); R(0, 2, 5, 1); R(1, 3, 3, 1); ctx.fillStyle = '#111'; R(2, 2, 1, 1); break;
+    case 'key': R(0, 1, 2, 2); R(2, 2, 3, 1); R(4, 3, 1, 1); R(3, 3, 1, 1); break;
+    case 'rose': R(1, 0, 3, 3); R(2, 3, 1, 2); R(0, 3, 1, 1); R(3, 4, 1, 1); break;
+    case 'bird': R(0, 1, 1, 1); R(1, 2, 3, 1); R(4, 1, 1, 1); R(2, 3, 1, 1); break;
+    case 'crown': R(0, 1, 1, 3); R(2, 0, 1, 4); R(4, 1, 1, 3); R(0, 3, 5, 1); break;
+  }
+}
+
+// ── The Bell-Cage: the expedition's way home. A brass birdcage lift that descends on a chain.
+function drawBellCage(ctx, b, sx, sy, t, open) {
+  const cx = sx + 12, base = sy + b.d;
+  // floor plate with the Society's compass rose
+  ellipse(ctx, cx, base - 6, 13, 7, '#1a1814'); ellipse(ctx, cx, base - 6, 12, 6, P.brassD); ellipse(ctx, cx, base - 6, 10, 5, '#3a2e1a');
+  rect(ctx, cx - 6, base - 6, 13, 1, P.brass); rect(ctx, cx, base - 10, 1, 9, P.brass); px(ctx, cx, base - 11, P.turq);
+  const drop = b.state === 'up' ? 1 : b.state === 'descending' ? 1 - ease(clamp(b.t / 1.6, 0, 1)) : b.state === 'rising' ? ease(clamp(b.t / 1.8, 0, 1)) : 0;
+  const oy = -Math.round(drop * 70);
+  // chain into the darkness above
+  for (let i = 0; i < 12; i++) px(ctx, cx, sy - 60 + oy + i * 3 - 30, i % 2 ? P.iron3 : P.iron2);
+  if (drop >= 1) {
+    // rope hanging down, with a tassel to pull
+    for (let i = 0; i < 26; i++) px(ctx, cx + 9 + Math.round(Math.sin(t * 1.2 + i * 0.2) * 0.6), base - 50 + i, P.red2);
+    rect(ctx, cx + 8, base - 25, 3, 3, P.red3); px(ctx, cx + 9, base - 22, P.brass2);
+    return;
+  }
+  const top = base - 34 + oy;
+  // dome and bell
+  ellipse(ctx, cx, top + 3, 9, 4, P.brass); ellipse(ctx, cx, top + 2, 7, 3, P.brass2); rect(ctx, cx - 1, top - 3, 3, 3, P.brass3);
+  ellipse(ctx, cx, top - 4, 2, 1, P.turq);
+  // bars
+  for (let i = -10; i <= 10; i += 3) { const h = 28 - Math.round(Math.abs(i) * 0.2); rect(ctx, cx + i, top + 4, 1, h, Math.abs(i) > 8 ? P.brassD : P.brass); }
+  rect(ctx, cx - 11, top + 31, 23, 2, P.brass); rect(ctx, cx - 11, top + 6, 23, 1, P.brass2); rect(ctx, cx - 11, top + 18, 23, 1, P.brassD);
+  // gate
+  if (open) { rect(ctx, cx - 4, top + 7, 9, 24, 'rgba(20,16,10,0.7)'); }
+  else for (let i = -4; i <= 4; i += 2) rect(ctx, cx + i, top + 7, 1, 24, P.brass2);
+  // velvet seat inside
+  rect(ctx, cx - 6, top + 26, 13, 4, P.red); rect(ctx, cx - 6, top + 26, 13, 1, P.red2);
+  // pilot lamp
+  ellipse(ctx, cx, top + 10, 1, 1, P.turq2);
+}
+
+// ── Doors
+function drawDoor(ctx, door, sx, sy, t, R) {
+  const open = door.openT || 0;
+  if (door.side === 'N') {
+    const X = sx + 2, Y = sy + 1;
+    rect(ctx, X - 1, Y, 14, 15, P.woodD); rect(ctx, X, Y + 1, 12, 14, '#0a0808');
+    if (door.kind === 'final') {
+      rect(ctx, X, Y + 1, 12, 14, '#1a1218'); for (let i = 0; i < 12; i += 2) px(ctx, X + i, Y + 2 + ((i * 3) % 11), P.bone);
+      ellipse(ctx, X + 6, Y + 8, 3, 3, P.brass2); px(ctx, X + 6, Y + 8, P.turq); return;
+    }
+    const w = Math.round(12 * (1 - open));
+    if (w > 0) {
+      const c = door.sealed ? '#2a2028' : '#4a2a18';
+      rect(ctx, X, Y + 1, w, 14, c); rect(ctx, X + 1, Y + 2, Math.max(0, w - 2), 5, shade(c, 0.12)); rect(ctx, X + 1, Y + 8, Math.max(0, w - 2), 6, shade(c, 0.12));
+      if (w > 9) { px(ctx, X + w - 3, Y + 8, P.brass2); px(ctx, X + w - 3, Y + 9, P.brassD); }
+    } else { ctx.fillStyle = 'rgba(240,168,74,0.08)'; ctx.fillRect(X, Y + 1, 12, 14); }
+    rect(ctx, X - 2, Y - 1, 16, 2, R ? R.trim : P.wood2); rect(ctx, X + 4, Y - 2, 4, 1, P.brass);
+  } else if (door.side === 'W' || door.side === 'E') {
+    const X = sx + (door.side === 'W' ? 9 : 2), Y = sy;
+    rect(ctx, X, Y - 2, 5, 18, P.woodD);
+    rect(ctx, X + 1, Y - 1, 3, 16, open > 0.5 ? '#0a0808' : '#4a2a18');
+    rect(ctx, X + (door.side === 'W' ? 4 : 0), Y - 1, 1, 16, '#2a1a10');
+    if (open < 0.5) px(ctx, X + 2, Y + 8, P.brass2);
+  } else {
+    const X = sx + 2, Y = sy + 2;
+    rect(ctx, X - 1, Y, 14, 5, P.woodD); rect(ctx, X, Y, 12, 3, '#3a2214'); rect(ctx, X, Y, 12, 1, '#5a3a22');
+  }
+}
+
+function drawChest(ctx, c, sx, sy, t) {
+  const x = sx, y = sy;
+  rect(ctx, x, y - 4, 16, 12, '#4a2a18'); rect(ctx, x, y - 4, 16, 1, '#6a4428');
+  rect(ctx, x, y + 2, 16, 1, P.iron2); rect(ctx, x + 2, y - 4, 1, 12, P.iron2); rect(ctx, x + 13, y - 4, 1, 12, P.iron2);
+  if (c.open) { rect(ctx, x, y - 10, 16, 6, '#3a2014'); rect(ctx, x + 1, y - 4, 14, 3, '#120c08'); px(ctx, x + 7, y - 3, P.amber2); }
+  else { rect(ctx, x, y - 8, 16, 5, '#5a3420'); rect(ctx, x, y - 8, 16, 1, '#7a4a2c'); rect(ctx, x + 7, y - 3, 2, 3, c.locked ? P.iron3 : P.brass2); }
+}
+
+// ── Pickups in the world (small sprites)
+function drawPickup(ctx, p, sx, sy, t) {
+  const y = sy - (p.z || 0) * 0.6;
+  const id = p.id;
+  if (id === 'torch') { for (let i = 0; i < 3; i++) { rect(ctx, sx - 4 + i, y - 1 - i, 8, 1, P.wood2); rect(ctx, sx + 3 + i - 1, y - 2 - i, 2, 2, '#2a1a12'); } rect(ctx, sx - 1, y - 3, 1, 3, P.red2); return; }
+  if (id === 'stone') { ellipse(ctx, sx - 2, y - 1, 2, 1, P.stone3); ellipse(ctx, sx + 2, y, 2, 1, P.stone2); ellipse(ctx, sx, y - 2, 1, 1, P.stone3); return; }
+  drawIcon(ctx, ITEMS[id].icon, Math.round(sx - 8), Math.round(y - 13), t, true);
+}

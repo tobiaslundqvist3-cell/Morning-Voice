@@ -1,0 +1,502 @@
+'use strict';
+// ── Interface: everything here should feel like an object from the house ────────
+
+const UI = (() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  let root, layer, stack = [], toastEl, hintEl, bannerEl, campEl, titleEl;
+  const iconCache = {};
+  function iconURL(id, scale = 4) {
+    const k = id + '@' + scale; if (iconCache[k]) return iconCache[k];
+    const [c, x] = makeCanvas(16, 16); drawIcon(x, id, 0, 0, 0.4);
+    const [c2, x2] = makeCanvas(16 * scale, 16 * scale); x2.imageSmoothingEnabled = false; x2.drawImage(c, 0, 0, 16 * scale, 16 * scale);
+    return (iconCache[k] = c2.toDataURL());
+  }
+  const img = (id, scale, cls = 'ico') => `<img class="${cls}" src="${iconURL(id, scale)}" alt="">`;
+
+  function init() {
+    root = $('#ui'); layer = $('#layer'); toastEl = $('#toast'); hintEl = $('#hint'); bannerEl = $('#banner');
+  }
+  function open() { return stack.length > 0; }
+  function push(panel, opts = {}) {
+    const wrap = h('div', 'modal' + (opts.cls ? ' ' + opts.cls : ''));
+    wrap.appendChild(panel);
+    if (!opts.noClose) wrap.addEventListener('pointerdown', e => { if (e.target === wrap) closeTop(); });
+    layer.appendChild(wrap);
+    stack.push({ wrap, onClose: opts.onClose });
+    Audio.page();
+    requestAnimationFrame(() => wrap.classList.add('in'));
+    return wrap;
+  }
+  function closeTop() {
+    const top = stack.pop(); if (!top) return;
+    top.wrap.classList.remove('in'); setTimeout(() => top.wrap.remove(), 180);
+    top.onClose && top.onClose();
+  }
+  function closeAll() { while (stack.length) closeTop(); }
+
+  // ── small messages
+  let toastT = null;
+  function toast(text) {
+    toastEl.textContent = text; toastEl.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+  let hintT = null;
+  function hint(text) {
+    hintEl.innerHTML = `<span>${text}</span>`; hintEl.classList.add('show');
+    clearTimeout(hintT); hintT = setTimeout(() => hintEl.classList.remove('show'), 6500);
+  }
+  let banT = null;
+  function banner(title, sub) {
+    bannerEl.innerHTML = `<div class="b-title">${title}</div>${sub ? `<div class="b-sub">${sub}</div>` : ''}`;
+    bannerEl.classList.remove('show'); void bannerEl.offsetWidth; bannerEl.classList.add('show');
+    clearTimeout(banT); banT = setTimeout(() => bannerEl.classList.remove('show'), 3200);
+  }
+
+  // ── title
+  function title() {
+    G.mode = 'title';
+    titleEl = h('div', 'title-screen', `
+      <div class="t-wrap">
+        <div class="t-kicker">A survey of the Quill house at Hollow Rise</div>
+        <h1>The Hollow House</h1>
+        <div class="t-line"></div>
+        <button class="brass big" id="t-start">${S.runs ? 'Continue the Survey' : 'Begin the Survey'}</button>
+        <div class="t-row"><button class="brass ghost" id="t-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button>${S.runs ? '<button class="brass ghost" id="t-reset">Burn the Notes</button>' : ''}</div>
+        <div class="t-foot">Light is survival · Darkness is uncertainty · Knowledge is progression · Greed is dangerous</div>
+        <div class="t-tip">Best played with headphones, slowly.</div>
+      </div>`);
+    root.appendChild(titleEl);
+    $('#t-start').onclick = () => { Audio.init(); Audio.door(); titleEl.classList.add('out'); setTimeout(() => { titleEl.remove(); if (S.runs === 0) intro(); else goCamp(); }, 500); };
+    $('#t-sound').onclick = (e) => { S.sound = S.sound === false; save(); Audio.setEnabled(S.sound); e.target.textContent = 'Sound: ' + (S.sound ? 'On' : 'Off'); };
+    const rs = $('#t-reset'); if (rs) rs.onclick = () => confirm('Burn every note?', 'Your journal, map, camp and progress will be erased. The house will not remember you either.', 'Burn them', 'Keep them', () => { localStorage.removeItem(SAVE_KEY); location.reload(); });
+  }
+  function intro() {
+    const p = h('div', 'panel letter', `
+      <div class="paper">
+        <div class="hand">Amberline Chapter · Expedition Society</div>
+        <h2>Orders</h2>
+        <p>${LORE[0].b}</p>
+        <p class="hand">Penwick: a house that cannot be mapped is simply a house that has not been mapped <em>yet</em>. Pack your compass. — E.P.</p>
+        <button class="brass" id="i-go">Make camp at Hollow Rise</button>
+      </div>`);
+    if (!S.journal.pages.includes(0)) { S.journal.pages.push(0); save(); }
+    push(p, { noClose: true });
+    $('#i-go').onclick = () => { closeTop(); goCamp(); };
+  }
+
+  // ── camp
+  function camp() {
+    if (campEl) campEl.remove();
+    campEl = h('div', 'camp', `
+      <div class="camp-top">
+        <div class="plate funds">${img('astrolabe', 2)}<span>${S.funding}</span><small>Society funding</small></div>
+        <div class="plate stats"><span>Expeditions ${S.runs}</span><span>Deepest room ${S.deepest}</span><span>Extractions ${S.extractions}</span></div>
+        <button class="brass ghost small" id="c-menu">Title</button>
+      </div>
+      <div class="spots"></div>
+      <div class="camp-bottom"><button class="brass big" id="c-go">Enter the House</button></div>`);
+    root.appendChild(campEl);
+    const spots = $('.spots', campEl);
+    for (const [k, sp] of Object.entries(CAMP_SPOTS)) {
+      if (k === 'descend') continue;
+      const b = h('button', 'spot', `<span>${sp.label}</span>`);
+      b.dataset.k = k; b.onclick = () => openStation(k);
+      spots.appendChild(b);
+    }
+    $('#c-go').onclick = () => prepare(true);
+    $('#c-menu').onclick = () => { campEl.remove(); campEl = null; title(); };
+    placeSpots();
+    if (!S.hints.camp) { S.hints.camp = 1; save(); setTimeout(() => hint('This is camp. Prepare in the tent, read your journal, study the map. Then enter the house.'), 700); }
+    if (S.shards.length >= 3 && !S.truenorth) setTimeout(() => hint('All three needle shards are at camp. Open Storage to reassemble the compass.'), 1600);
+  }
+  function placeSpots() {
+    if (!campEl) return;
+    const f = sceneXform(), k = VIEW.scale / VIEW.dpr;
+    for (const b of campEl.querySelectorAll('.spot')) {
+      const sp = CAMP_SPOTS[b.dataset.k];
+      Object.assign(b.style, { left: (f.ox + sp.x * f.s) * k + 'px', top: (f.oy + sp.y * f.s) * k + 'px', width: sp.w * f.s * k + 'px', height: sp.h * f.s * k + 'px' });
+    }
+  }
+  window.addEventListener('resize', () => setTimeout(placeSpots, 50));
+  function hideCamp() { if (campEl) { campEl.remove(); campEl = null; } }
+  function canvasClick(x, y) {
+    if (G.mode !== 'camp' || open()) return;
+    const f = sceneXform();
+    const sx = (x - f.ox) / f.s, sy = (y - f.oy) / f.s;
+    const d = CAMP_SPOTS.descend;
+    if (sx > d.x && sx < d.x + d.w && sy > d.y && sy < d.y + d.h) prepare(true);
+  }
+  function refreshCamp() { if (campEl) { const fu = $('.funds span', campEl); fu.textContent = S.funding; } }
+  function openStation(k) {
+    Audio.ui();
+    if (k === 'journal') journal();
+    else if (k === 'map') journal('map');
+    else if (k === 'storage') storage();
+    else if (k === 'supply') supplies();
+    else if (k === 'prepare') prepare(false);
+  }
+
+  function prepare(andGo) {
+    const p = h('div', 'panel wood', `
+      <h2>Preparation</h2>
+      <div class="sub">The tent smells of oilskin and lamp smoke. Choose what to carry.</div>
+      <div class="cols">
+        <div><h3>Weapon</h3><div class="picks" id="pw"></div></div>
+        <div><h3>Relic</h3><div class="picks" id="pr"></div></div>
+      </div>
+      <div class="supplies">
+        <span>${img('torch', 2)} ${60 + 8 * (S.upgrades.crates || 0)} torches</span>
+        <span>${img('stone', 2)} ${10 + 6 * (S.upgrades.pouch || 0)} flint</span>
+        <span>${img('heart', 2)} ${3 + (S.upgrades.surgeon || 0)} hearts</span>
+        ${S.upgrades.oilworks ? `<span>${img('oil', 2)} ${S.upgrades.oilworks} oil</span>` : ''}
+        ${S.upgrades.apothecary ? `<span>${img('camphor', 2)} 1 camphor</span>` : ''}
+        ${S.truenorth ? `<span>${img('compass', 2)} True North</span>` : ''}
+      </div>
+      <div class="row end"><button class="brass ghost" id="p-close">Close</button><button class="brass big" id="p-go">Enter the House</button></div>`);
+    push(p);
+    const pw = $('#pw', p), pr = $('#pr', p);
+    for (const w of ['knife', 'sabre', 'poker']) {
+      const have = S.weapons.includes(w);
+      const b = h('button', 'pick' + (S.equip.weapon === w ? ' on' : '') + (have ? '' : ' locked'), `${img(ITEMS['w_' + w].icon, 3)}<span>${have ? WEAPONS[w].name : 'Not yet found'}</span>`);
+      b.onclick = () => { if (!have) return; S.equip.weapon = w; save(); pw.querySelectorAll('.pick').forEach(x => x.classList.remove('on')); b.classList.add('on'); Audio.ui(); };
+      b.oncontextmenu = (e) => { e.preventDefault(); if (have) inspect('w_' + w); };
+      pw.appendChild(b);
+    }
+    const none = h('button', 'pick' + (!S.equip.relic ? ' on' : ''), `<div class="nothing">—</div><span>No relic</span>`);
+    none.onclick = () => { S.equip.relic = null; save(); pr.querySelectorAll('.pick').forEach(x => x.classList.remove('on')); none.classList.add('on'); };
+    pr.appendChild(none);
+    for (const r of ['wickguard', 'monocle', 'ember']) {
+      const have = S.relics.includes(r);
+      const b = h('button', 'pick' + (S.equip.relic === r ? ' on' : '') + (have ? '' : ' locked'), `${img(ITEMS[r].icon, 3)}<span>${have ? ITEMS[r].name : 'Unknown relic'}</span>`);
+      b.onclick = () => { if (!have) return; S.equip.relic = r; save(); pr.querySelectorAll('.pick').forEach(x => x.classList.remove('on')); b.classList.add('on'); Audio.ui(); };
+      pr.appendChild(b);
+    }
+    const info = h('div', 'pick-info');
+    p.insertBefore(info, $('.supplies', p));
+    const showInfo = () => {
+      const w = WEAPONS[S.equip.weapon], r = S.equip.relic ? ITEMS[S.equip.relic] : null;
+      info.innerHTML = `<b>${w.name}</b> — ${w.prop}${r ? `<br><b>${r.name}</b> — ${r.prop}` : ''}`;
+    };
+    showInfo(); p.addEventListener('click', showInfo);
+    $('#p-close', p).onclick = closeTop;
+    $('#p-go', p).onclick = () => { closeAll(); beginExpedition(); };
+  }
+
+  function storage() {
+    const p = h('div', 'panel wood', `<h2>Storage</h2><div class="sub">Trunks of everything brought back alive. Curios go to the Society, which pays in funding.</div><div class="grid" id="sg"></div><div id="forge"></div><div class="row end"><button class="brass ghost" id="s-close">Close</button></div>`);
+    push(p);
+    const g = $('#sg', p);
+    const ids = [...S.weapons.map(w => 'w_' + w), ...S.relics, ...S.shards, ...(S.truenorth ? ['truenorth'] : [])];
+    if (!ids.length) g.innerHTML = '<div class="empty">Empty, for now. Bring things home in the Bell-Cage.</div>';
+    for (const id of ids) { const b = h('button', 'slot', img(ITEMS[id].icon, 3)); b.title = ITEMS[id].name; b.onclick = () => inspect(id); g.appendChild(b); }
+    const fg = $('#forge', p);
+    if (S.shards.length >= 3 && !S.truenorth) {
+      fg.innerHTML = `<div class="forge">${img('shard', 3)}${img('shard', 3)}${img('shard', 3)}<span>→</span>${img('compass', 3)}<button class="brass" id="f-go">Reassemble the compass</button></div>`;
+      $('#f-go', p).onclick = () => { S.truenorth = true; save(); Audio.discover(); closeTop(); inspect('truenorth', 'The needle settles. It does not point north.'); };
+    } else if (!S.truenorth) fg.innerHTML = `<div class="sub">Needle shards: ${S.shards.length} of 3</div>`;
+    $('#s-close', p).onclick = closeTop;
+  }
+
+  function supplies() {
+    const p = h('div', 'panel wood', `<h2>Society Supplies</h2><div class="sub">Funding: <b id="fund">${S.funding}</b>. The Society pays for what you bring home.</div><div class="ups" id="ul"></div><div class="row end"><button class="brass ghost" id="u-close">Close</button></div>`);
+    push(p);
+    const draw = () => {
+      const ul = $('#ul', p); ul.innerHTML = '';
+      for (const u of UPGRADES) {
+        const lv = S.upgrades[u.id] || 0, max = lv >= u.max, cost = max ? 0 : u.cost[lv];
+        const row = h('div', 'up', `<div><b>${u.name}</b> <span class="pips">${'●'.repeat(lv)}${'○'.repeat(u.max - lv)}</span><div class="desc">${u.desc}</div></div>`);
+        const b = h('button', 'brass small', max ? 'Complete' : `${cost}`);
+        b.disabled = max || S.funding < cost;
+        b.onclick = () => { if (S.funding < cost) return; S.funding -= cost; S.upgrades[u.id] = lv + 1; save(); Audio.pickup(); $('#fund', p).textContent = S.funding; refreshCamp(); draw(); };
+        row.appendChild(b); ul.appendChild(row);
+      }
+    };
+    draw();
+    $('#u-close', p).onclick = closeTop;
+  }
+
+  // ── door choices: three illustrated artifacts
+  function showChoices(choices, onPick, onCancel) {
+    const p = h('div', 'choices', `<div class="ch-head">Beyond this door…</div><div class="cards"></div><button class="brass ghost" id="ch-back">Step back</button>`);
+    const wrap = push(p, { cls: 'dim', onClose: () => { clearInterval(anim); if (!picked) onCancel(); } });
+    let picked = false;
+    const cards = $('.cards', p), cvs = [];
+    choices.forEach((c, i) => {
+      const card = h('button', 'card k-' + c.type);
+      const [cv, cx] = makeCanvas(72, 96); cv.className = 'card-art';
+      drawCard(cx, c.type, c.seed, 0); cvs.push([cx, c]);
+      card.appendChild(cv);
+      const danger = '<span class="dg">' + Array.from({ length: 5 }, (_, j) => `<i class="${j < c.danger ? 'on' : ''}"></i>`).join('') + '</span>';
+      card.appendChild(h('div', 'card-text', `
+        <div class="c-type">${ROOM_TYPES[c.type].label}</div>
+        <div class="c-name">${c.name}</div>
+        <div class="c-meta">Danger ${danger}</div>
+        <div class="c-rew">${c.reward}</div>
+        <div class="c-desc">${c.desc}</div>
+        ${c.omen ? `<div class="c-omen">${c.bell ? img('compass', 1, 'mini') : ''}${c.omen}</div>` : ''}`));
+      card.style.animationDelay = (i * 90) + 'ms';
+      card.onclick = () => { if (picked) return; picked = true; Audio.door(); closeTop(); onPick(c); };
+      cards.appendChild(card);
+    });
+    const t0 = performance.now();
+    const anim = setInterval(() => { const t = (performance.now() - t0) / 1000; for (const [cx, c] of cvs) drawCard(cx, c.type, c.seed, t); }, 90);
+    $('#ch-back', p).onclick = () => closeTop();
+    if (!S.hints.choice) { S.hints.choice = 1; save(); hint('Each door can open onto three different rooms. A Resource room is safer, High Risk pays better, and a Puzzle rewards patience. Listen for the bell.'); }
+  }
+
+  function confirm(title, body, yes, no, onYes) {
+    const p = h('div', 'panel wood narrow', `<h2>${title}</h2><p>${body}</p><div class="row end"><button class="brass ghost" id="cf-no">${no}</button><button class="brass" id="cf-yes">${yes}</button></div>`);
+    push(p);
+    $('#cf-no', p).onclick = closeTop;
+    $('#cf-yes', p).onclick = () => { closeTop(); onYes(); };
+  }
+
+  // ── satchel and inspection
+  function satchel() {
+    if (G.mode !== 'run') return;
+    const run = G.run;
+    const p = h('div', 'panel leather', `
+      <h2>Satchel</h2>
+      <div class="sub">Carried, not kept. Only the Bell-Cage makes it yours.</div>
+      <div class="grid" id="bg"></div>
+      <h3>Weapon</h3><div class="picks small" id="bw"></div>
+      <div class="row"><button class="brass ghost" id="b-journal">Journal</button><button class="brass ghost" id="b-pause">Settings</button><span class="sp"></span><button class="brass" id="b-close">Back</button></div>`);
+    push(p);
+    const g = $('#bg', p);
+    const stack = [['torch', run.torches], ['stone', run.stones], ['oil', run.oil], ['camphor', run.camphor]].filter(x => x[1] > 0).map(([id, q]) => ({ id, qty: q }));
+    for (const it of [...stack, ...run.bag.filter(b => ITEMS[b.id].kind !== 'weapon')]) {
+      const b = h('button', 'slot', `${img(ITEMS[it.id].icon, 3)}${it.qty > 1 ? `<b>${it.qty}</b>` : ''}`);
+      b.onclick = () => inspect(it.id); g.appendChild(b);
+    }
+    if (run.relic) { const b = h('button', 'slot eq', `${img(ITEMS[run.relic].icon, 3)}<b>EQ</b>`); b.onclick = () => inspect(run.relic, 'Equipped.'); g.appendChild(b); }
+    const bw = $('#bw', p);
+    for (const w of run.weapons) {
+      const b = h('button', 'pick' + (run.weapon === w ? ' on' : ''), `${img(ITEMS['w_' + w].icon, 2)}<span>${WEAPONS[w].name}</span>`);
+      b.onclick = () => { run.weapon = w; bw.querySelectorAll('.pick').forEach(x => x.classList.remove('on')); b.classList.add('on'); Audio.ui(); };
+      bw.appendChild(b);
+    }
+    $('#b-close', p).onclick = closeTop;
+    $('#b-journal', p).onclick = () => journal();
+    $('#b-pause', p).onclick = () => pause();
+  }
+  function inspect(id, note) {
+    const it = ITEMS[id];
+    const wpn = it.kind === 'weapon' ? WEAPONS[it.weapon] : null;
+    const stats = wpn ? wpn.stats : it.stats;
+    const desc = wpn ? wpn.desc : it.desc;
+    const prop = wpn ? wpn.prop : it.prop;
+    const kindName = { resource: 'Resource', ammo: 'Ammunition', consumable: 'Consumable', relic: 'Relic', curio: 'Curio', shard: 'Key fragment', key: 'Key', weapon: 'Weapon', page: 'Document' }[it.kind];
+    const p = h('div', 'panel inspect', `
+      <div class="ins-art"><div class="ins-frame">${img(it.icon, 8, 'big')}</div></div>
+      <div class="ins-body">
+        <div class="ins-kind">${kindName}</div>
+        <h2>${wpn ? wpn.name : it.name}</h2>
+        <p>${desc}</p>
+        ${stats ? `<table>${stats.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>` : ''}
+        ${it.value ? `<div class="prop">Worth ${it.value} funding to the Society.</div>` : ''}
+        ${prop ? `<div class="prop">${prop}</div>` : ''}
+        ${it.lore && !it.value ? `<div class="lore">${it.lore}</div>` : ''}
+        ${note ? `<div class="note">${note}</div>` : ''}
+        <div class="row end">${id === 'camphor' && G.mode === 'run' && G.run && G.run.camphor > 0 ? '<button class="brass" id="ins-use">Use</button>' : ''}<button class="brass ghost" id="ins-close">Close</button></div>
+      </div>`);
+    push(p);
+    $('#ins-close', p).onclick = closeTop;
+    const u = $('#ins-use', p);
+    if (u) u.onclick = () => {
+      const pl = G.player;
+      if (pl.hp >= G.run.maxHp) { toast('You are not hurt.'); return; }
+      G.run.camphor--; pl.hp++; G.run.hp = pl.hp; Audio.pickup(); closeAll(); toast('Camphor. Sharp, cold, steadying.');
+    };
+  }
+  function page(i) {
+    const L = LORE[i];
+    const p = h('div', 'panel letter', `<div class="paper"><div class="hand">Torn page</div><h2>${L.t}</h2><p class="hand big">${L.b}</p><div class="row end"><button class="brass" id="pg-close">Keep it</button></div></div>`);
+    push(p);
+    $('#pg-close', p).onclick = closeTop;
+  }
+  function studyPainting(pz) {
+    const [c, x] = makeCanvas(44, 18);
+    rect(x, 0, 0, 44, 18, '#0e0a10');
+    x.fillStyle = P.brass; x.fillRect(2, 2, 40, 14); x.fillStyle = P.brassD; x.fillRect(3, 3, 38, 12); x.fillStyle = '#1a1420'; x.fillRect(4, 4, 36, 10);
+    for (let i = 0; i < 4; i++) { const sx = 6 + i * 9; drawSymbol(x, pz.syms[i], sx, 8, P.bone); for (let k = 0; k < pz.counts[i]; k++) { px(x, sx + k + (k >= 2 ? 1 : 0), 6, P.bone); px(x, sx + k + (k >= 2 ? 1 : 0), 5, P.amber); } }
+    c.className = 'study-art';
+    const p = h('div', 'panel letter', `<div class="paper"><div class="hand">A painting above the braziers</div><h2>Four Signs, and Candles</h2><div class="study"></div><p class="hand">Each sign wears a crown of candles. The braziers below bear the same four signs. ${S.journal.clues.braziers ? '<br><b>From my journal:</b> fewest candles first.' : ''}</p><div class="row end"><button class="brass" id="st-close">Back</button></div></div>`);
+    $('.study', p).appendChild(c);
+    push(p);
+    $('#st-close', p).onclick = closeTop;
+  }
+  function studyInscription(pz) {
+    const [c, x] = makeCanvas(24, 16);
+    rect(x, 0, 0, 24, 16, '#2a2018');
+    x.strokeStyle = P.amber; x.beginPath(); x.ellipse(12, 8, 10, 6, 0, 0, TAU); x.stroke();
+    drawSymbol(x, pz.syms[pz.answer], 10, 6, P.amber2);
+    c.className = 'study-art';
+    const p = h('div', 'panel letter', `<div class="paper"><div class="hand">Cut into the floor, legible only in strong light</div><h2>"Burn the one who bears this sign"</h2><div class="study"></div><p class="hand">The portraits above each carry a small brass emblem on the frame.</p><div class="row end"><button class="brass" id="st-close">Back</button></div></div>`);
+    $('.study', p).appendChild(c);
+    push(p);
+    $('#st-close', p).onclick = closeTop;
+  }
+
+  // ── journal: notes, bestiary, clues, and the map that will not hold still
+  function journal(tab = 'notes') {
+    const p = h('div', 'panel journal', `
+      <div class="tabs"><button data-t="notes">Notes</button><button data-t="beasts">Bestiary</button><button data-t="clues">Observations</button><button data-t="map">Map</button><span class="sp"></span><button class="x" id="j-close">✕</button></div>
+      <div class="pages"><div class="page left"></div><div class="page right"></div></div>`);
+    push(p);
+    $('#j-close', p).onclick = closeTop;
+    const L = $('.left', p), R = $('.right', p);
+    const show = (t) => {
+      Audio.page();
+      p.querySelectorAll('.tabs button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+      L.innerHTML = ''; R.innerHTML = ''; p.classList.toggle('mapmode', t === 'map');
+      if (t === 'notes') {
+        L.innerHTML = `<h3>Expedition Notes</h3><p class="hand">Expeditions: ${S.runs}. Returned alive: ${S.extractions}. Lost in the house: ${S.deaths}. Deepest room reached: ${S.deepest}.</p>` +
+          `<p class="hand">${S.vaneDown ? 'I found Vane. I found the master map. I have decided not to finish it.' : S.truenorth ? 'The compass is whole. It points to a room I have not seen.' : S.bossDown ? 'The gallery\'s keeper is dust. The needle shard hums in its box.' : 'The house is larger inside than out. I intend to prove it on paper.'}</p>`;
+        const pages = S.journal.pages.slice().sort((a, b) => a - b);
+        R.innerHTML = '<h3>Collected Pages</h3>' + (pages.length ? pages.map(i => `<div class="entry"><b>${LORE[i].t}</b><p class="hand">${LORE[i].b}</p></div>`).join('') : '<p class="hand faint">Nothing yet. Pages hide in the dark.</p>') + `<p class="faint">${pages.length} of ${LORE.length} pages</p>`;
+      } else if (t === 'beasts') {
+        const ks = Object.keys(BESTIARY);
+        const half = Math.ceil(ks.length / 2);
+        const ent = k => { const lv = S.journal.beasts[k] || 0; const b = BESTIARY[k]; return `<div class="entry beast">${beastPortrait(k, lv)}<div><b>${lv ? b.name : '— unknown —'}</b><p class="hand">${lv ? b.seen : 'Not yet seen.'}</p>${lv >= 2 ? `<p class="hand known">${b.known}</p>` : lv ? '<p class="faint">Defeat one to understand it.</p>' : ''}</div></div>`; };
+        L.innerHTML = '<h3>Bestiary</h3>' + ks.slice(0, half).map(ent).join('');
+        R.innerHTML = '<h3>&nbsp;</h3>' + ks.slice(half).map(ent).join('');
+      } else if (t === 'clues') {
+        const obs = Object.keys(OBS).filter(k => S.journal.learned[k]);
+        L.innerHTML = '<h3>How the House Works</h3>' + (obs.length ? obs.map(k => `<div class="entry"><p class="hand">${OBS[k]}</p></div>`).join('') : '<p class="hand faint">Nothing understood yet. Experiment.</p>');
+        const cl = Object.keys(PUZZLE_RULES).filter(k => S.journal.clues[k]);
+        R.innerHTML = '<h3>Mechanisms</h3>' + (cl.length ? cl.map(k => `<div class="entry"><b>${PUZZLE_RULES[k].name}</b><p class="hand">${PUZZLE_RULES[k].clue}</p></div>`).join('') : '<p class="hand faint">No mechanism solved yet.</p>') +
+          `<h3>Needle Shards</h3><p class="hand">${S.truenorth ? 'Reassembled: True North.' : `${S.shards.length} of 3 kept at camp.`}</p>`;
+      } else if (t === 'map') {
+        const cv = h('canvas', 'mapcv'); L.appendChild(cv);
+        setTimeout(() => drawMap(cv), 30);
+        R.innerHTML = mapNotes();
+      }
+    };
+    p.querySelectorAll('.tabs button[data-t]').forEach(b => b.onclick = () => show(b.dataset.t));
+    show(tab);
+  }
+  function beastPortrait(k, lv) {
+    const [c, x] = makeCanvas(48, 56);
+    if (lv) {
+      const e = { face: 1, state: 'idle', st: 0, flash: 0, seed: 1, reveal: 1, phase: 1, unshrouded: false, burning: false };
+      const fn = { hollowling: drawHollowling, moth: drawMoth, snuffer: drawSnuffer, shade: drawShadeBody, mimic: drawMimicAwake, lintel: drawLintel, curator: drawCurator, vane: drawVane }[k];
+      x.save(); const sc = ['curator', 'lintel', 'snuffer', 'mimic', 'vane'].includes(k) ? 1 : 2; x.scale(sc, sc);
+      fn(x, e, 24 / sc, 52 / sc, 1.2);
+      if (k === 'shade') drawEyes(x, 24 / sc, 52 / sc - 16, '#fff', 1, 1);
+      x.restore();
+    } else { x.fillStyle = '#5a4a32'; x.font = '24px serif'; x.fillText('?', 18, 36); }
+    return `<img class="beast-img" src="${c.toDataURL()}" alt="">`;
+  }
+  function contradictions() {
+    const by = {}; let n = 0;
+    for (const e of S.map.edges) { const k = e.from + '|' + e.side; (by[k] = by[k] || new Set()).add(e.to); }
+    for (const k in by) n += by[k].size - 1;
+    return { n, by };
+  }
+  function mapNotes() {
+    const { n, by } = contradictions();
+    const lines = MAP_NOTES.filter(([k]) => n >= k).map(([, s]) => `<p class="hand">${s}</p>`);
+    const odd = Object.entries(by).filter(([, s]) => s.size > 1).slice(0, 4).map(([k, s]) => {
+      const [from, side] = k.split('|'); const dir = { N: 'north', W: 'west', E: 'east', S: 'south' }[side];
+      return `<p class="hand red">The ${dir} door of ${from} has opened onto ${[...s].join(', ')}.</p>`;
+    });
+    const rooms = Object.keys(S.map.nodes).length;
+    const bells = Object.entries(S.map.nodes).filter(([, v]) => v.bell).map(([k]) => k);
+    return `<h3>Survey Notes</h3><p class="faint">${rooms} rooms charted · ${S.map.edges.length} doors walked · ${n} contradictions</p>${lines.join('')}${odd.join('')}` +
+      (bells.length ? `<p class="hand teal">Bell-Cages seen in: ${bells.slice(0, 6).join(', ')}${bells.length > 6 ? '…' : ''}. Not that they stay put.</p>` : '');
+  }
+  function drawMap(cv) {
+    const rect0 = cv.getBoundingClientRect();
+    const W = Math.max(200, rect0.width), H = Math.max(200, rect0.height), dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const x = cv.getContext('2d'); x.scale(dpr, dpr);
+    const names = Object.keys(S.map.nodes);
+    if (!names.length) { x.fillStyle = '#5a4a32'; x.font = 'italic 18px "Caveat", cursive'; x.fillText('Nothing charted yet.', 20, 40); return; }
+    // deterministic layout with a little relaxation, nodes keep their place between visits
+    const pos = { 'Society Camp': { x: W / 2, y: H - 52, fixed: true } };
+    names.forEach(n => { const hsh = hashStr(n); pos[n] = { x: 30 + (hsh % 1000) / 1000 * (W - 60), y: 26 + ((hsh >> 10) % 1000) / 1000 * (H - 80) }; });
+    const edges = S.map.edges;
+    for (let it = 0; it < 120; it++) {
+      for (const a of names) for (const b of names) { if (a === b) continue; const A = pos[a], B = pos[b]; const dx = A.x - B.x, dy = A.y - B.y, d = Math.max(8, Math.hypot(dx, dy)); if (d < 90) { const f = (90 - d) * 0.02; A.x += dx / d * f; A.y += dy / d * f; } }
+      for (const e of edges) { const A = pos[e.from], B = pos[e.to]; if (!A || !B) continue; const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1; const f = (d - 80) * 0.004; if (!A.fixed) { A.x += dx / d * f; A.y += dy / d * f; } if (!B.fixed) { B.x -= dx / d * f; B.y -= dy / d * f; } }
+      for (const n of names) { pos[n].x = clamp(pos[n].x, 40, W - 40); pos[n].y = clamp(pos[n].y, 20, H - 66); }
+    }
+    const { by } = contradictions();
+    const wob = (s) => (hashStr(s) % 100) / 100 - 0.5;
+    x.lineCap = 'round';
+    for (const e of edges) {
+      const A = pos[e.from], B = pos[e.to]; if (!A || !B) continue;
+      const bad = by[e.from + '|' + e.side] && by[e.from + '|' + e.side].size > 1;
+      x.strokeStyle = bad ? 'rgba(150,40,40,0.55)' : 'rgba(60,40,25,0.55)'; x.lineWidth = bad ? 1.4 : 1.1;
+      x.setLineDash(bad ? [4, 3] : []);
+      const mx = (A.x + B.x) / 2 + wob(e.from + e.to + e.run) * 30, my = (A.y + B.y) / 2 + wob(e.to + e.run) * 30;
+      x.beginPath(); x.moveTo(A.x, A.y); x.quadraticCurveTo(mx, my, B.x, B.y); x.stroke();
+      const a = Math.atan2(B.y - my, B.x - mx); x.setLineDash([]);
+      x.beginPath(); x.moveTo(B.x - Math.cos(a) * 12, B.y - Math.sin(a) * 12); x.lineTo(B.x - Math.cos(a - 0.4) * 18, B.y - Math.sin(a - 0.4) * 18); x.moveTo(B.x - Math.cos(a) * 12, B.y - Math.sin(a) * 12); x.lineTo(B.x - Math.cos(a + 0.4) * 18, B.y - Math.sin(a + 0.4) * 18); x.stroke();
+      if (bad) { x.fillStyle = 'rgba(150,40,40,0.8)'; x.font = '16px "Caveat", cursive'; x.fillText('?', mx, my); }
+    }
+    const all = ['Society Camp', ...names];
+    for (const n of all) {
+      const P0 = pos[n], node = S.map.nodes[n] || { type: 'camp' };
+      x.fillStyle = node.type === 'boss' ? 'rgba(30,20,20,0.85)' : node.type === 'puzzle' ? 'rgba(40,110,100,0.25)' : node.type === 'risk' ? 'rgba(150,40,40,0.18)' : 'rgba(120,90,40,0.18)';
+      x.strokeStyle = 'rgba(60,40,25,0.8)'; x.lineWidth = 1.2;
+      const w = 10 + Math.min(10, (node.visits || 1) * 1.5);
+      x.beginPath(); x.rect(P0.x - w / 2 + wob(n) * 2, P0.y - w / 2, w, w); x.fill(); x.stroke();
+      if (node.bell) { x.strokeStyle = 'rgba(40,140,120,0.9)'; x.beginPath(); x.arc(P0.x, P0.y, w * 0.9, 0, TAU); x.stroke(); }
+      x.fillStyle = '#3a2a1a'; x.font = '14px "Caveat", cursive'; x.textAlign = 'center';
+      x.fillText(n.replace(/^The /, ''), P0.x, P0.y + w / 2 + 13);
+    }
+    x.textAlign = 'left';
+    x.fillStyle = 'rgba(60,40,25,0.6)'; x.font = 'italic 12px "IM Fell English", serif';
+    x.fillText('Survey of the Quill house — E. Penwick (provisional)', 10, H - 7);
+  }
+
+  // ── pause / settings
+  function pause() {
+    if (G.mode !== 'run' || stack.some(s => s.wrap.classList.contains('pause'))) return;
+    const p = h('div', 'panel wood narrow', `<h2>Rest a Moment</h2><p class="sub">The house waits. It is very patient.</p>
+      <div class="col"><button class="brass" id="pa-resume">Resume</button><button class="brass ghost" id="pa-journal">Journal</button><button class="brass ghost" id="pa-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button><button class="brass ghost" id="pa-quit">Abandon expedition</button></div>`);
+    const w = push(p); w.classList.add('pause');
+    $('#pa-resume', p).onclick = closeTop;
+    $('#pa-journal', p).onclick = () => journal();
+    $('#pa-sound', p).onclick = (e) => { S.sound = S.sound === false; save(); Audio.setEnabled(S.sound); e.target.textContent = 'Sound: ' + (S.sound ? 'On' : 'Off'); };
+    $('#pa-quit', p).onclick = () => confirm('Abandon the expedition?', 'You will leave the house the hard way. Everything in your satchel stays behind. Your notes come with you.', 'Abandon', 'Stay', () => { closeAll(); killPlayer('You walked out into the dark.'); });
+  }
+
+  // ── after an expedition
+  function summary(ok, lines, run, funding, why) {
+    const st = run.stats;
+    const p = h('div', 'panel ' + (ok ? 'wood' : 'leather') + ' summary', `
+      <div class="sum-kicker">${ok ? 'The Bell-Cage rises' : 'The house keeps what you carried'}</div>
+      <h2>${ok ? 'Returned to Camp' : 'Lost in the House'}</h2>
+      ${why ? `<p class="hand">${why}</p>` : ''}
+      <div class="sum-grid">
+        <div><b>${run.depth}</b><span>rooms</span></div><div><b>${st.thrown}</b><span>torches thrown</span></div>
+        <div><b>${st.burned}</b><span>things burned</span></div><div><b>${st.kills}</b><span>creatures felled</span></div>
+      </div>
+      <div class="sum-list">${lines.length ? lines.map(([id, n, s]) => `<div class="sl ${ok ? '' : 'lost'}">${img(ITEMS[id].icon, 2)}<span>${n}</span><em>${s}</em></div>`).join('') : `<div class="sl"><span>${ok ? 'Empty-handed, but alive.' : 'Nothing was lost but time.'}</span></div>`}</div>
+      ${ok && funding ? `<div class="sum-fund">+${funding} Society funding</div>` : ''}
+      <p class="sub">${ok ? 'Everything you carried is yours.' : 'Your journal survives. Every note, every clue, every line of the map.'}</p>
+      <div class="row end"><button class="brass big" id="sum-go">${ok ? 'To camp' : 'Wake at camp'}</button></div>`);
+    push(p, { noClose: true });
+    $('#sum-go', p).onclick = () => { closeAll(); goCamp(); if (!ok) setTimeout(() => toast('You wake by the fire with no memory of the way out.'), 900); };
+  }
+  function ending() {
+    const p = h('div', 'panel letter', `<div class="paper">
+      <div class="hand">The Unmapped Room</div>
+      <h2>The Master Map</h2>
+      <p class="hand big">Vane kneels. In his hands is the master map of the house: thousands of rooms in a careful, failing hand, and at the bottom, in fresh ink, the beginnings of my own handwriting.</p>
+      <p class="hand big">${LORE[9].b}</p>
+      <p class="hand big">The house was never waiting for someone to map it. It was waiting for someone to finish the map and stay.</p>
+      <p class="hand big">I hold the map to my torch. The house shudders, every door at once, and then goes still. It will rearrange itself tomorrow. It will always rearrange itself. Good. Lost is safer than found.</p>
+      <p class="hand">— E. Penwick, last entry of the first survey</p>
+      <div class="row end"><button class="brass big" id="end-go">Ring for the cage</button></div></div>`);
+    push(p, { noClose: true });
+    for (const i of [9, 10, 11]) if (!S.journal.pages.includes(i)) S.journal.pages.push(i);
+    save();
+    $('#end-go', p).onclick = () => { closeAll(); afterEnding(); toast('The survey continues. The house is endless.'); };
+  }
+
+  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, inspect, page, journal, pause, summary, ending, studyPainting, studyInscription };
+})();

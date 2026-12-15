@@ -1,0 +1,69 @@
+# The Hollow House
+
+A slow, suspense-driven exploration game for mobile browsers. You play Elias Penwick,
+a cartographer the Exploratory Society has sent to survey a house that rearranges itself.
+You start each expedition with 60 torches. When the last one burns out, the house keeps you.
+
+It is plain HTML5 canvas and JavaScript, with no build step and no dependencies. All art
+is drawn in code, and all sound is made at runtime with WebAudio.
+
+## Run it
+
+```sh
+cd hollow-house
+python3 -m http.server 8000   # any static server works
+# open http://localhost:8000
+```
+
+On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
+
+## Controls
+
+| Action | Touch | Keyboard / mouse |
+| --- | --- | --- |
+| Move | left half: floating stick | WASD / arrows (Shift = careful walk) |
+| Throw torch | hold torch button, drag to aim, release | hold Space or Q, mouse aims |
+| Attack | blade button | X / K / left click |
+| Slingshot | sling button: hold to draw, release | R / right click |
+| Interact | hand button (appears in context) | E |
+| Satchel / Journal | satchel button | I or Tab / J |
+| Pause | — | Esc |
+
+## How it plays
+
+- **Light.** Every light casts real shadows, and walls block it. Thrown torches arc, bounce off
+  walls and land on tables and shelves. Overlapping lights blend into one glow.
+  Many creatures behave differently depending on how bright it is where they stand.
+- **Fire.** Wood, cloth, paper, wicker and oil each catch and spread differently. A sabre swung
+  through flame sends out a fire wave. A sling stone fired past a flame comes out burning.
+  A poker held in fire stays heated for a while. Oil barrels explode.
+- **Doors.** At every exit you pick one of three illustrated cards: a resource room, a
+  high-risk room, or a puzzle room. Each card shows its danger, reward and a description.
+- **Puzzles.** Small rooms where light is the solution: braziers lit in an order, sun and
+  moon plates, an ash altar. Whatever you work out goes into the journal and stays there for later runs.
+- **Extraction.** Some rooms hold a Bell-Cage. Pull the cord, wait while it descends, then
+  board it. If you die, you lose everything in your satchel.
+- **Camp.** From camp you prepare your loadout (weapon and relic), keep relics and shards in storage,
+  buy Society supplies with funding, and read the journal.
+- **Journal.** Notes, a bestiary, observations, and an impossible map whose contradictions
+  pile up as you walk it again. The journal is never lost.
+- **Bosses.**
+  - The Curator: a shrouded thing that can only be hurt in the light.
+  - Theodric Vane, the lost explorer who came before you, fought in three phases. He turns
+    your own torches and fire against you. Reaching him needs True North, a key forged from three shards.
+
+## Code layout
+
+```
+js/util.js     math, RNG, palette, bitmap font
+js/audio.js    synthesized sound
+js/data.js     materials, furniture, rooms, items, bestiary, lore
+js/room.js     room generation + pre-rendered floors/walls
+js/light.js    visibility polygons + light compositing
+js/art.js      player, furniture, props, bell-cage (pixel art in code)
+js/art2.js     creatures, bosses, icons, door cards, camp, title
+js/world.js    player, torches, fire, projectiles
+js/enemies.js  creature and boss AI
+js/ui.js       menus, journal, camp stations (HTML overlay)
+js/game.js     save, run flow, input, rendering
+```
