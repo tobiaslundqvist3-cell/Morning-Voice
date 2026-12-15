@@ -305,9 +305,9 @@ html.calm .wkorb{animation:none}
 .ctrls .icon svg{width:20px;height:20px}
 .play{width:60px;height:60px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .play svg{width:20px;height:20px}
-/* the play/pause button wears a warm orange outline; paused, its play icon turns orange too */
-.play{--po:light-dark(#d9682a,#ea7a35);border:2px solid var(--po);transition:transform .2s,color .5s var(--ease)}
-.paused .play{color:var(--po)}
+/* playing: the pause button is an orange outline with an orange symbol; paused: the play button is solid orange with a white symbol */
+.play{--po:light-dark(#d9682a,#ea7a35);border:2px solid var(--po);color:var(--po);transition:transform .2s,color .5s var(--ease),background-color .5s var(--ease)}
+.paused .play{background:var(--po);color:#fff}
 /* Start: the home text fades away, the sun alone glides down to its exercise spot, then the session gathers around it */
 body.going{pointer-events:none}
 body.going #v-home>*:not(.hero),body.going .hero>*:not(#hsun),body.going #tabs,body.going #hsun .rays,body.going #hsun .corona,body.going #hsun .rglow{opacity:0!important;transition:opacity .7s var(--ease)!important;animation:none!important}
