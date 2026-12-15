@@ -144,13 +144,14 @@ html.intro .iu{animation:uiin 1.7s cubic-bezier(.3,.1,.2,1) both;animation-delay
 @keyframes sunwarm{0%{filter:saturate(1.35) hue-rotate(-14deg) brightness(.74)}55%{filter:saturate(1.12) hue-rotate(-5deg) brightness(.92)}100%{filter:none}}
 @keyframes dawnglow{0%{opacity:0;scale:.55}50%{opacity:.9;scale:1.05}100%{opacity:0;scale:1.2}}
 @keyframes skyin{from{opacity:0}to{opacity:1}}
-/* from the title down, each piece flickers in, one after another like pages flipping: a warm flash of light that settles */
-html.intro .iw{animation:lightin .8s cubic-bezier(.2,.7,.25,1) both;animation-delay:var(--dl)}
-@keyframes lightin{0%{opacity:0;translate:0 -7px;filter:brightness(2.6) blur(3px)}
- 30%{opacity:1;filter:brightness(1.9) blur(0) drop-shadow(0 0 6px rgba(255,170,70,1)) drop-shadow(0 0 16px rgba(255,190,110,.9))}
- 48%{opacity:.55;filter:brightness(1.45) drop-shadow(0 0 4px rgba(255,178,90,.85)) drop-shadow(0 0 10px rgba(255,200,130,.5))}
- 66%{opacity:1;filter:brightness(1.2) drop-shadow(0 0 3px rgba(255,190,110,.5))}
+/* from the title down, the pieces arrive one by one in an even rhythm, each with a soft touch of warm light;
+   the tab bar comes last, on its own, with a slow fade */
+html.intro .iw{animation:lightin 1.1s cubic-bezier(.25,.6,.3,1) both;animation-delay:var(--dl)}
+@keyframes lightin{0%{opacity:0;translate:0 -4px;filter:brightness(1.3) blur(1.5px) drop-shadow(0 0 8px rgba(255,190,110,.5))}
+ 45%{opacity:1;filter:brightness(1.1) blur(0) drop-shadow(0 0 6px rgba(255,196,124,.3))}
  100%{opacity:1;translate:0 0;filter:none}}
+html.intro .il{animation:lastin 2.2s cubic-bezier(.4,0,.2,1) both;animation-delay:var(--dl)}
+@keyframes lastin{from{opacity:0}to{opacity:1}}
 @keyframes uiin{from{opacity:0;translate:0 14px;filter:blur(6px);visibility:hidden}to{opacity:1;translate:0 0;filter:none;visibility:visible}}
 #sky{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s}
 body.home #sky{opacity:1}
@@ -995,7 +996,7 @@ function phaseOf(m,t){let p;
 function startSession(){actx();
  applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:locked()?'read':wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
  show('sess');setupStep();wake()}
-function endIntro(){const de=document.documentElement;if(de.classList.contains('intro')){de.classList.remove('intro','live');document.querySelectorAll('.iu,.iw').forEach(e=>e.classList.remove('iu','iw'));$('#v-home').style.animation='none'}}
+function endIntro(){const de=document.documentElement;if(de.classList.contains('intro')){de.classList.remove('intro','live');document.querySelectorAll('.iu,.iw,.il').forEach(e=>e.classList.remove('iu','iw','il'));$('#v-home').style.animation='none'}}
 function startMini(k){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
  if(!$('#pay').hidden)closePay();if($('#scrim').classList.contains('on'))closeSheet(false);
  endIntro();
@@ -1704,10 +1705,11 @@ applyLen();applyCalm();applyTheme();
 if(S.onboarded){show('home');if(!isCalm()){const de=document.documentElement,soft=['#greet','#hdate'].map(q=>$(q));
   /* greeting: a slow, soft fade. Then, from the title down, every piece flickers in fast, like light pouring down from the sun */
   soft.forEach((e,k)=>{e.classList.add('iu');e.style.setProperty('--dl',(3.3+k*.24).toFixed(3)+'s')});
-  const tb=$('#tabs'),pcs=[$('#htitle'),...$('#hlen').children,$('#hmeta'),$('#start'),$('#hcall'),...$('#hweek').children,$('#hsunnote'),...tb.children].filter(e=>e);
-  let at=3.05;pcs.forEach(e=>{e.classList.add('iw');e.style.setProperty('--dl',at.toFixed(3)+'s');at+=.055});
+  const tb=$('#tabs'),pcs=[$('#htitle'),...$('#hlen').children,$('#hmeta'),$('#start'),$('#hcall'),...$('#hweek').children,$('#hsunnote')].filter(e=>e);
+  let at=3.05;pcs.forEach(e=>{e.classList.add('iw');e.style.setProperty('--dl',at.toFixed(3)+'s');at+=.09});
+  tb.classList.add('il');tb.style.setProperty('--dl',(at+.45).toFixed(3)+'s');at+=2.6;
   de.classList.add('intro');setTimeout(()=>de.classList.add('live'),3600);
-  setTimeout(()=>{$('#v-home').style.animation='none';de.classList.remove('intro','live');document.querySelectorAll('.iu,.iw').forEach(e=>e.classList.remove('iu','iw'))},Math.max(5600,at*1000+1200))}
+  setTimeout(()=>{$('#v-home').style.animation='none';de.classList.remove('intro','live');document.querySelectorAll('.iu,.iw,.il').forEach(e=>e.classList.remove('iu','iw','il'))},Math.max(5600,at*1000+1200))}
  }else{show('onb');renderOnb()}
 recReady.then(()=>{if(view==='prog')renderRecs()});
 {const m=/^#mini=(\w+)/.exec(location.hash);if(m&&S.onboarded)setTimeout(()=>startMini(m[1]),300)}
