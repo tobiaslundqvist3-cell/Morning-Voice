@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the empty morning sky the app opens on (matches the app background) -->
+    <color name="mv_splash_bg">#F8EFE2</color>
+</resources>

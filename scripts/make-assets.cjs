@@ -34,24 +34,10 @@ function dune(S, y0, pts, fill, op) {
   return `<path d="${d} V${S} H0 Z" fill="${fill}" opacity="${op}"/>`;
 }
 
+// plain: the app opens on an empty morning sky, and the sun rises in the app itself
 function splash(dark) {
-  const S = 2732, d = 470, ink = dark ? '#e9edf4' : '#2b2420', mute = dark ? '#8e9bb2' : '#8c7d70';
-  const bg = dark
-    ? 'linear-gradient(180deg,#0a1020 0%,#0f1830 48%,#16203a 70%,#121a30 100%)'
-    : 'linear-gradient(180deg,#f6e7d6 0%,#f9eddd 40%,#fbf1e3 62%,#efdac4 100%)';
-  const w = dark ? ['#1b2747', '#213052', '#172240'] : ['#f2dabf', '#eaccab', '#e2c09d'];
-  return `<div class="c" style="width:${S}px;height:${S}px;--cy:${S * 0.37}px;background:${bg}">
-    <div style="position:absolute;left:50%;top:${S * 0.66}px;width:1700px;height:700px;transform:translate(-50%,-50%);border-radius:50%;
-      background:radial-gradient(ellipse,${dark ? 'rgba(230,120,40,.16)' : 'rgba(255,250,240,.95)'} 0%,transparent 65%)"></div>
-    ${SUN(d, 14)}
-    <div style="position:absolute;left:0;right:0;top:${S * 0.505}px;text-align:center;font-weight:600;font-size:138px;letter-spacing:-1px;color:${ink}">Morning Voice</div>
-    <div style="position:absolute;left:0;right:0;top:${S * 0.505 + 215}px;text-align:center;font-weight:600;font-size:34px;letter-spacing:.32em;color:${mute}">YOUR MORNING VOICE ROUTINE</div>
-    <svg style="position:absolute;left:0;top:0" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${w[0]}" stop-opacity=".9"/><stop offset="1" stop-color="${w[2]}"/></linearGradient></defs>
-      ${dune(S, .700, [[.20, .695], [.40, .650], [.58, .700], [.74, .662], [1, .690]], w[0], .8)}
-      ${dune(S, .772, [[.18, .770], [.36, .742], [.52, .782], [.68, .735], [1, .770]], w[1], .85)}
-      ${dune(S, .845, [[.25, .842], [.44, .812], [.62, .850], [.80, .826], [1, .838]], 'url(#g)', 1)}
-    </svg></div>`;
+  const S = 2732;
+  return `<div class="c" style="width:${S}px;height:${S}px;background:${dark ? '#0d1322' : '#f8efe2'}"></div>`;
 }
 
 // Android status-bar notification icon: white sun shape on transparent

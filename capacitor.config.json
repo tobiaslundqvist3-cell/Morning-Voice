@@ -12,11 +12,11 @@
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 900,
+      "launchShowDuration": 3000,
       "launchAutoHide": true,
       "backgroundColor": "#f8efe2",
       "showSpinner": false,
-      "launchFadeOutDuration": 400
+      "launchFadeOutDuration": 200
     },
     "SystemBars": {
       "insetsHandling": "native",

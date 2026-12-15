@@ -1775,6 +1775,8 @@ $('#hcall').addEventListener('click',()=>travel(a=>startMini('call',a)));
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
 applyLen();applyCalm();applyTheme();
+/* the launch screen is the same plain sky as the app: drop it at once so the whole sunrise plays in view */
+if(NATIVE)NP.SplashScreen?.hide({fadeOutDuration:200}).catch(()=>{});
 if(S.onboarded){show('home');if(!isCalm()){const de=document.documentElement;
   /* from the title down, every piece fades in, one after another, like light coming up with the sun */
   const tb=$('#tabs'),pcs=[$('#htitle'),...$('#hlen').children,$('#hmeta'),$('#start'),$('#hcall'),...$('#hweek').children,$('#hsunnote')].filter(e=>e);
