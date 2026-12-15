@@ -259,7 +259,9 @@ html.calm .wkorb{animation:none}
 .stage.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #hcv{position:absolute;inset:-20%;width:140%;height:140%;pointer-events:none;opacity:0;transition:opacity .8s}
 .stage.cv #hcv{opacity:1}
-.stage.cv .orb{opacity:0}
+/* no dip when the sun swaps between its CSS and canvas forms: the solid sun stays until the canvas is fully in, and returns at once */
+.stage.cv .orb{opacity:0;transition:opacity .2s .75s}
+.stage:not(.cv):not(.slide) .orb{transition:opacity .12s}
 .micnote{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);white-space:nowrap;font-size:12.5px;letter-spacing:.01em;color:var(--mute);display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .6s}
 .micnote.on{opacity:1}
 .micnote i{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 0 var(--glow);animation:mpulse 1.8s ease-in-out infinite}
@@ -305,6 +307,12 @@ body.going #v-home>*:not(.hero),body.going .hero>*:not(#hsun),body.going #tabs,b
 .sghost{position:fixed;z-index:30;pointer-events:none;will-change:transform}
 .sghost .orbwrap{position:absolute;inset:0}
 #v-sess .shead,#v-sess .stitle,#v-sess .cueblock,#v-sess .sfoot,#stage{transition:opacity 1s var(--ease)}
+#v-sess .sstage{transition:opacity .6s var(--ease)}
+#v-sess.swout .stitle,#v-sess.swout .cueblock,#v-sess.swout.swall .sstage{opacity:0}
+#v-sess.swout .stitle,#v-sess.swout .cueblock,#v-sess.swin .stitle,#v-sess.swin .cueblock{transition-duration:.6s}
+#v-sess.swin .halo,#v-sess.swin .stage.slide .orb{transition:opacity .8s,transform .9s var(--ease)}
+#v-sess.swin .stage.cv .orb{transition:opacity .2s .75s,transform .9s var(--ease)}
+#v-sess.swin .stage:not(.cv):not(.slide) .orb{transition:opacity .12s,transform .9s var(--ease)}
 body.arrive{pointer-events:none}
 body.arrive #v-sess .shead,body.arrive #v-sess .stitle,body.arrive #v-sess .cueblock,body.arrive #v-sess .sfoot,body.arrive #stage{opacity:0}
 .trans{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px 34px;gap:12px;opacity:0;pointer-events:none;transition:opacity 1.4s var(--ease);z-index:3}
@@ -914,7 +922,7 @@ let ac=null;document.addEventListener('pointerdown',()=>{if(ac&&ac.state==='susp
 function actx(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
 /* ---------- views ---------- */
 let view='';
-function show(v){if(view!==v){$('#v-home').style.animation='';$('#v-sess').style.animation=''}view=v;document.body.classList.toggle('home',v==='home');
+function show(v){if(view!==v){$('#v-home').style.animation='';$('#v-sess').style.animation='';$('#v-sess').classList.remove('swout','swin','swall')}view=v;document.body.classList.toggle('home',v==='home');
  for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id==='v-'+v);
  $('#tabs').hidden=!(v==='home'||v==='prog'||v==='set');
  $('#t-home').setAttribute('aria-current',v==='home'?'page':'false');
@@ -1026,7 +1034,7 @@ function startMini(k,arr){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
  actx();STEPS=k==='call'?CALL:[MINI[k]];setSegs();
  sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:'read',mini:k,from:view==='set'?'set':'home'};
  show('sess');setupStep();if(arr)arrived();wake()}
-function setupStep(){const st=STEPS[sess.i];
+function setupStep(seam){const st=STEPS[sess.i];
  $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=sess.mini&&STEPS.length<2?'':(sess.i+1)+'/'+STEPS.length;
  $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('cv',st.mode==='hum'||st.mode==='final');
  $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':st.pat?'Listening · your voice moves the sun':'Listening · your hum moves the sun';
@@ -1035,13 +1043,18 @@ function setupStep(){const st=STEPS[sess.i];
  if(st.mode==='speak')setupSpeak();
  $('#trstep').textContent=sess.mini==='call'?'Before a call · '+(sess.i+1)+' of '+STEPS.length:sess.mini?'A minute for your voice':sess.i===0?'Step 1 of '+STEPS.length:'Next · '+(sess.i+1)+' of '+STEPS.length;
  $('#trname').textContent=st.name;$('#trhow').textContent=st.mode==='speak'&&sess.sk==='lines'?'Say each everyday line twice — slowly, clearly, from the chest.':st.how;
- $('#trans').classList.add('on');
+ if(!seam)$('#trans').classList.add('on');
  sess.lc='';sess.ti=-1;sess.si=-1;
- const b=$('#sbody');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap');
+ if(!seam){const b=$('#sbody');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap')}
  setPlay()}
 function setPlay(){const p=$('#play');p.innerHTML=sess&&sess.run?IC.pause:IC.play;p.setAttribute('aria-label',sess&&sess.run?'Pause':'Resume');$('#v-sess').classList.toggle('paused',!!sess&&!sess.run)}
-function goStep(i,short){hcv.style.filter='';sess.isc=1;sess.i=i;sess.t=0;sess.hold=0;sess.rel=false;sess.relT=null;sess.ph='tr';sess.trT=0;sess.trDur=(short?3:5)+(STEPS[i].mode==='final'?3:0);setupStep()}
-function next(auto){stopRec();if(auto||(sess.ph==='act'&&sess.t>=.8*STEPS[sess.i].dur))sess.ok.add(sess.i);if(sess.i>=STEPS.length-1){endSession(true);return}goStep(sess.i+1,!auto)}
+/* between exercises there is no title card: the words fade, the sun stays where it is, the next exercise fades in around it */
+function goStep(i){if(sess.sw)return;const s0=sess,v=$('#v-sess');clearTimeout(sess.swT);
+ sess.sw=true;sess.arr=true;v.classList.toggle('swall',STEPS[sess.i].mode==='speak'||STEPS[i].mode==='speak');v.classList.add('swout');
+ sess.swT=setTimeout(()=>{if(sess!==s0)return;hcv.style.filter='';sess.isc=1;sess.i=i;sess.t=0;sess.hold=0;sess.rel=false;sess.relT=null;sess.ph='act';sess.trT=0;
+  setupStep(true);sess.sw=false;v.classList.add('swin');v.classList.remove('swout');
+  sess.swT=setTimeout(()=>{if(sess!==s0)return;sess.arr=false;v.classList.remove('swin','swall')},650)},600)}
+function next(auto){if(sess.sw)return;stopRec();if(auto||(sess.ph==='act'&&sess.t>=.8*STEPS[sess.i].dur))sess.ok.add(sess.i);if(sess.i>=STEPS.length-1){endSession(true);return}goStep(sess.i+1,!auto)}
 function beginAct(){sess.ph='act';sess.t=0;$('#trans').classList.remove('on')}
 
 function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.pat||st.mode,t),calm=isCalm();
@@ -1275,7 +1288,7 @@ function burstTick(r,sc){if(r<3){if(bur.classList.contains('on')&&!bur.classList
 function burstOut(){if(!bur.classList.contains('on'))return false;bur.classList.add('fade');setTimeout(()=>{if(bur.classList.contains('fade'))bur.classList.remove('on','fade')},1900);return true}
 function releaseHold(){if(!sess||sess.rel)return;sess.rel=true;sess.relT=0;sess.held=sess.hold;hap(30)}
 $('#stage').addEventListener('click',()=>{if(sess&&STEPS[sess.i].mode==='final'&&$('#stage').classList.contains('tap')&&sess.run)releaseHold()});
-$('#prev').addEventListener('click',()=>{if(!sess)return;stopRec();if(sess.ph==='act'&&sess.t>4)goStep(sess.i,true);else goStep(Math.max(0,sess.i-1),true)});
+$('#prev').addEventListener('click',()=>{if(!sess||sess.sw)return;stopRec();if(sess.ph==='act'&&sess.t>4)goStep(sess.i,true);else goStep(Math.max(0,sess.i-1),true)});
 $('#trans').addEventListener('click',()=>{if(sess&&sess.ph==='tr'){if(!sess.run){sess.run=true;setPlay()}beginAct()}});
 $('#sinfo').addEventListener('click',async()=>{if(!sess)return;const st=STEPS[sess.i],was=sess.run;sess.run=false;setPlay();
  await ask(st.name,st.why,'Got it',null);if(sess){sess.run=was;setPlay()}});
