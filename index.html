@@ -301,13 +301,13 @@ html.calm .wkorb{animation:none}
 .cue{font-weight:600;letter-spacing:-.01em}.cue b{font-weight:600}
 .tip{font-size:15px;opacity:.85}
 .time{visibility:hidden;font-size:14px;margin-bottom:8px}
-.ctrls .icon{width:48px;height:48px;opacity:.55}
+.ctrls .icon{width:48px;height:48px;color:var(--ink);opacity:.72}
 .ctrls .icon svg{width:20px;height:20px}
 .play{width:60px;height:60px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .play svg{width:20px;height:20px}
-/* paused: the play button turns a warm mid orange, inviting you back in */
-.play{transition:transform .2s,background-color .5s var(--ease),border-color .5s var(--ease),color .5s var(--ease)}
-.paused .play{--po:light-dark(#d9682a,#ea7a35);background:var(--po);border-color:var(--po);color:#fff}
+/* the play/pause button wears a warm orange outline; paused, its play icon turns orange too */
+.play{--po:light-dark(#d9682a,#ea7a35);border:2px solid var(--po);transition:transform .2s,color .5s var(--ease)}
+.paused .play{color:var(--po)}
 /* Start: the home text fades away, the sun alone glides down to its exercise spot, then the session gathers around it */
 body.going{pointer-events:none}
 body.going #v-home>*:not(.hero),body.going .hero>*:not(#hsun),body.going #tabs,body.going #hsun .rays,body.going #hsun .corona,body.going #hsun .rglow{opacity:0!important;transition:opacity .7s var(--ease)!important;animation:none!important}
