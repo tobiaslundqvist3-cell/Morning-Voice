@@ -244,7 +244,7 @@ html.calm .wkorb{animation:none}
 .stitle h2{font-size:clamp(24px,6.6vw,30px);font-weight:600;letter-spacing:-.02em;line-height:1.15}
 .stitle p{color:var(--mute);font-size:15px;margin-top:4px}
 .sstage{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 0;min-height:0}
-.stage{width:min(74vw,38vh,330px);position:relative}
+.stage{width:min(74vw,38vh,330px);position:relative;align-self:flex-end}
 .stage .orb,.stage .halo{transition:opacity .8s}
 #fx{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #fx circle.ring{fill:none;stroke:var(--amber);stroke-width:.5}
@@ -269,7 +269,6 @@ html.calm .wkorb{animation:none}
 .cueblock{text-align:center;min-height:118px}
 .cue{display:flex;justify-content:center;align-items:baseline;gap:12px;font-size:clamp(30px,8.6vw,40px);font-weight:500;letter-spacing:-.02em;line-height:1.1}
 .cue b{font-weight:500}
-.cue span{font-size:18px;color:var(--mute);font-variant-numeric:tabular-nums;min-width:1ch}
 .tip{color:var(--mute);font-size:16px;margin-top:10px;min-height:26px}
 .tip.in{animation:tin 1s var(--ease) both}
 @keyframes tin{from{opacity:0}to{opacity:1}}
@@ -293,7 +292,6 @@ html.calm .wkorb{animation:none}
 .stitle p{display:none}
 .sbody:has(#speak:not([hidden])) .stitle p{display:block;font-size:14px}
 .cue{font-weight:600;letter-spacing:-.01em}.cue b{font-weight:600}
-.cue span{font-size:16px;opacity:.7}
 .tip{font-size:15px;opacity:.85}
 .time{visibility:hidden;font-size:14px;margin-bottom:8px}
 .paused .time{visibility:visible}
@@ -301,6 +299,14 @@ html.calm .wkorb{animation:none}
 .ctrls .icon svg{width:20px;height:20px}
 .play{width:60px;height:60px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .play svg{width:20px;height:20px}
+/* Start: the home text fades away, the sun alone glides down to its exercise spot, then the session gathers around it */
+body.going{pointer-events:none}
+body.going #v-home>*:not(.hero),body.going .hero>*:not(#hsun),body.going #tabs,body.going #hsun .rays,body.going #hsun .corona,body.going #hsun .rglow{opacity:0!important;transition:opacity .7s var(--ease)!important;animation:none!important}
+.sghost{position:fixed;z-index:30;pointer-events:none;will-change:transform}
+.sghost .orbwrap{position:absolute;inset:0}
+#v-sess .shead,#v-sess .stitle,#v-sess .cueblock,#v-sess .sfoot,#stage{transition:opacity 1s var(--ease)}
+body.arrive{pointer-events:none}
+body.arrive #v-sess .shead,body.arrive #v-sess .stitle,body.arrive #v-sess .cueblock,body.arrive #v-sess .sfoot,body.arrive #stage{opacity:0}
 .trans{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px 34px;gap:12px;opacity:0;pointer-events:none;transition:opacity 1.4s var(--ease);z-index:3}
 .trans.on{opacity:1;pointer-events:auto;cursor:pointer}
 .trans small{font-size:14px;color:var(--mute);font-weight:600}
@@ -462,7 +468,6 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 @media (max-height:720px){.passage{font-size:clamp(20px,5.4vw,22px);line-height:1.45;padding:18px 20px}}
 /* counter sits above the command, a little larger */
 .cue{flex-direction:column;align-items:center;gap:4px}
-.cue span{order:-1;font-size:26px;font-weight:600;line-height:1;min-height:26px;opacity:.75;color:var(--mute)}
 /* ---------- free week paywall ---------- */
 #hlen .lk,.reclbl .lk{width:12px;height:12px;margin-left:5px;vertical-align:-1px;opacity:.55}
 #pfull small{color:var(--mute)}
@@ -519,7 +524,6 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 #v-sess:has(#speak:not([hidden])) .passage s.ln{margin:2px 0}
 #v-sess:has(#speak:not([hidden])) .cueblock{min-height:0;padding-top:14px}
 #v-sess:has(#speak:not([hidden])) .cue{font-size:clamp(23px,6.2vw,28px)}
-#v-sess:has(#speak:not([hidden])) .cue span:empty{display:none}
 #v-sess:has(#speak:not([hidden])) .tip{font-size:14px;margin-top:2px}
 @media (max-height:720px){#v-sess:has(#speak:not([hidden])) .stitle h2{font-size:19px}#v-sess:has(#speak:not([hidden])) .ownbar{margin-top:8px}}
 .setlinks a{color:var(--mute)}
@@ -593,7 +597,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
       </div>
     </div>
     <div class="cueblock">
-      <div class="cue" aria-live="polite"><b id="cue"></b><span id="cnum"></span></div>
+      <div class="cue" aria-live="polite"><b id="cue"></b></div>
       <div class="tip" id="tip"></div>
       <div class="phbar"><i id="phfill"></i></div>
     </div>
@@ -910,7 +914,7 @@ let ac=null;document.addEventListener('pointerdown',()=>{if(ac&&ac.state==='susp
 function actx(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
 /* ---------- views ---------- */
 let view='';
-function show(v){if(view!==v)$('#v-home').style.animation='';view=v;document.body.classList.toggle('home',v==='home');
+function show(v){if(view!==v){$('#v-home').style.animation='';$('#v-sess').style.animation=''}view=v;document.body.classList.toggle('home',v==='home');
  for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id==='v-'+v);
  $('#tabs').hidden=!(v==='home'||v==='prog'||v==='set');
  $('#t-home').setAttribute('aria-current',v==='home'?'page':'false');
@@ -995,16 +999,33 @@ function phaseOf(m,t){let p;
  case'yawn':p=t%11.5;if(p<3)return{c:'Breathe in',n:3-p,s:.3+.15*ease(p/3),k:'in',f:p/3};if(p<6.5)return{c:'Yawn open',n:6.5-p,s:.45+.55*ease((p-3)/3.5),k:'in',f:(p-3)/3.5};return{c:'Sigh out',n:11.5-p,s:1-.7*ease((p-6.5)/5),k:'out',f:(p-6.5)/5,g:(p-6.5)/5};
  default:return{c:sess&&sess.sk==='lines'?'Say each line twice':'Read aloud, slowly',k:'speak',f:0}}}
 
-function startSession(){actx();
+function startSession(arr){actx();
  applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:locked()?'read':wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
- show('sess');setupStep();wake()}
+ show('sess');setupStep();if(arr)arrived();wake()}
+/* the first step skips its title card: the sun has just glided into place and the exercise simply begins */
+function arrived(){sess.ph='act';sess.arr=true;const tr=$('#trans');tr.style.transition='none';tr.classList.remove('on');void tr.offsetWidth;tr.style.transition='';$('#sbody').classList.remove('swap');$('#v-sess').style.animation='none'}
+function travel(go){const hs=$('#hsun'),o=hs&&hs.querySelector('.orb'),r=o&&o.getBoundingClientRect();
+ if(isCalm()||view!=='home'||sess||!r||!r.width||document.body.classList.contains('going')){go(false);return}
+ endIntro();document.body.classList.add('going');
+ setTimeout(()=>{const a=o.getBoundingClientRect(),w=a.width/.76,g=document.createElement('div');
+  g.className='sghost';g.style.cssText=`left:${a.left+a.width/2-w/2}px;top:${a.top+a.height/2-w/2}px;width:${w}px;height:${w}px`;
+  g.innerHTML='<div class="orbwrap"><div class="halo"></div><div class="orb"></div></div>';document.body.appendChild(g);
+  document.body.classList.add('arrive');document.body.classList.remove('going');
+  go(true);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const end=()=>{g.remove();document.body.classList.remove('arrive');if(sess)sess.arr=false};
+   if(!sess||view!=='sess'||$('#stage').hidden){end();return}
+   const b=$('#orb').getBoundingClientRect(),k=b.width/a.width,dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2);
+   const m=g.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) scale(${k})`}],{duration:1900,easing:'cubic-bezier(.42,0,.18,1)',fill:'forwards'});
+   m.onfinish=()=>{document.body.classList.remove('arrive');if(sess)sess.arr=false;
+    g.animate([{opacity:1},{opacity:0}],{duration:900,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>g.remove()}}))},700)}
 function endIntro(){const de=document.documentElement;if(de.classList.contains('intro')){de.classList.remove('intro','live');document.querySelectorAll('.iu,.iw,.il').forEach(e=>e.classList.remove('iu','iw','il'));$('#v-home').style.animation='none'}}
-function startMini(k){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
+function startMini(k,arr){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
  if(!$('#pay').hidden)closePay();if($('#scrim').classList.contains('on'))closeSheet(false);
  endIntro();
  actx();STEPS=k==='call'?CALL:[MINI[k]];setSegs();
  sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:'read',mini:k,from:view==='set'?'set':'home'};
- show('sess');setupStep();wake()}
+ show('sess');setupStep();if(arr)arrived();wake()}
 function setupStep(){const st=STEPS[sess.i];
  $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;$('#stepn').textContent=sess.mini&&STEPS.length<2?'':(sess.i+1)+'/'+STEPS.length;
  $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('cv',st.mode==='hum'||st.mode==='final');
@@ -1046,7 +1067,7 @@ function draw(){const st=STEPS[sess.i],t=sess.ph==='act'?sess.t:0,ph=phaseOf(st.
    m=A.map((v,i)=>Math.round(v+(B[i]-v)*e)).join(',');sdot.style.fill=`rgb(${m})`;sdotg.style.fill=`rgba(${dk?'255,120,30':'242,96,14'},${((dk?.4:.3)+.2*e).toFixed(3)})`;sdotg.setAttribute('r',(7+1.6*e).toFixed(2))}
   trail.setAttribute('d',u>.002?infD(u):'')}
  if(ph.c!==sess.lc){$('#cue').textContent=ph.c;sess.lc=ph.c}
- const n=ph.n!=null&&st.mode!=='speak'?String(Math.max(1,Math.ceil(ph.n-1e-3))):'';if($('#cnum').textContent!==n)$('#cnum').textContent=n;
+ 
  $('#phfill').style.width=(Math.min(1,ph.f||0)*100).toFixed(1)+'%';
  const ti=ph.ti!=null?ph.ti:Math.min(st.tips.length-1,Math.floor(t/(st.dur/st.tips.length)));
  $('#stage').classList.toggle('tap',ph.k==='holdx');
@@ -1225,7 +1246,7 @@ function lvRender(L){const S=scv.width;if(!S)return;const g=lvGeo(),n=lv.NR,h=lv
 let last=0,fdt=0;
 function frame(now){const dt=Math.min(.25,Math.max(0,(now-(last||now))/1000));last=now;fdt=dt;
  if(sess&&view==='sess'){
-  if(sess.run){if(sess.ph==='tr'){sess.trT+=dt;if(sess.trT>=sess.trDur)beginAct()}
+  if(sess.run&&!sess.arr){if(sess.ph==='tr'){sess.trT+=dt;if(sess.trT>=sess.trDur)beginAct()}
    else{sess.t+=dt;sess.prac+=dt;if(STEPS[sess.i].mode==='final'){const H=finMarks().H;if(!sess.rel&&sess.t>H){sess.t=H;sess.hold+=dt;if(sess.hold>=120)releaseHold()}if(sess.relT!=null)sess.relT+=dt}if(sess.t>=STEPS[sess.i].dur){sess.t=STEPS[sess.i].dur;next(true)}}}
   if(sess)draw()}
  meterTick();
@@ -1698,9 +1719,9 @@ $('#start').addEventListener('click',async()=>{
  if((S.days[today()]?.done||0)>=2){actx();
   const rest=await ask('Time for a vocal rest','You have already trained twice today. Your voice recovers while it rests, not while it works, much like any muscle. Extra rounds today won’t speed up progress, and too much use can leave your voice tired or hoarse. Come back tomorrow morning, fresh.','Rest until tomorrow','Train gently anyway');
   if(rest)return}
- startSession()});
+ travel(startSession)});
 $('#t-home').addEventListener('click',()=>show('home'));
-$('#hcall').addEventListener('click',()=>startMini('call'));
+$('#hcall').addEventListener('click',()=>travel(a=>startMini('call',a)));
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
 applyLen();applyCalm();applyTheme();
