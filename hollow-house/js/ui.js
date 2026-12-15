@@ -69,7 +69,7 @@ const UI = (() => {
     root.appendChild(titleEl);
     $('#t-start').onclick = () => { Audio.init(); Audio.door(); titleEl.classList.add('out'); setTimeout(() => { titleEl.remove(); if (S.runs === 0) intro(); else goCamp(); }, 500); };
     $('#t-sound').onclick = (e) => { S.sound = S.sound === false; save(); Audio.setEnabled(S.sound); e.target.textContent = 'Sound: ' + (S.sound ? 'On' : 'Off'); };
-    const rs = $('#t-reset'); if (rs) rs.onclick = () => confirm('Burn every note?', 'Your journal, map, camp and progress will be erased. The house will not remember you either.', 'Burn them', 'Keep them', () => { localStorage.removeItem(SAVE_KEY); location.reload(); });
+    const rs = $('#t-reset'); if (rs) rs.onclick = () => confirm('Burn every note?', 'Your journal, map, camp and progress will be erased. The house will not remember you either.', 'Burn them', 'Keep them', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); });
   }
   function intro() {
     const p = h('div', 'panel letter', `
