@@ -781,11 +781,11 @@ const IC={
 
 /* ---------- content ---------- */
 const ROUTINE=[
- {name:'Diaphragmatic breathing',purpose:'Steady, low breath to prepare the voice.',dur:120,cyc:10,n:[6,12,15],mode:'breath',why:'Your voice runs on air. Slow belly breathing gives steady, low support, so sound comes from breath instead of a squeezed throat. A calm breath is the foundation of a calm voice.',how:'Breathe through the nose. Belly expands, shoulders stay still.',
+ {name:'Diaphragmatic breathing',purpose:'Steady, low breath to prepare the voice.',dur:120,cyc:10,n:[6,12,12],mode:'breath',why:'Your voice runs on air. Slow belly breathing gives steady, low support, so sound comes from breath instead of a squeezed throat. A calm breath is the foundation of a calm voice.',how:'Breathe through the nose. Belly expands, shoulders stay still.',
   tips:['Breathe slowly through your nose','Let your belly expand — not your shoulders','Exhale slowly and naturally','Neck and shoulders soft']},
- {name:'Deep humming',purpose:'Feel resonance and vibration.',dur:121,cyc:11,n:[5,11,14],mode:'hum',why:'Humming lets you feel resonance — the vibration that makes a voice sound full. Learning where you feel it, on the lips, face and chest, helps you find that fullness when you speak.',how:'Lips gently closed. Hum at an easy pitch and feel the buzz.',
+ {name:'Deep humming',purpose:'Feel resonance and vibration.',dur:121,cyc:11,n:[5,11,12],mode:'hum',why:'Humming lets you feel resonance — the vibration that makes a voice sound full. Learning where you feel it, on the lips, face and chest, helps you find that fullness when you speak.',how:'Lips gently closed. Hum at an easy pitch and feel the buzz.',
   tips:['Lips gently closed, teeth apart','Hum at an easy, comfortable pitch','Feel the vibration on your lips and face','Explore a little lower — only while it stays easy']},
- {name:'Descending pitch slides',purpose:'Easy control of your lower range.',dur:112,cyc:14,n:[4,8,12],mode:'slide',why:'Gliding down and back trains easy control of the lower part of your range without pushing. Flexibility, not force, is what makes lower notes sound natural and relaxed.',how:'Hum and follow the dot along the infinity: glide down, stay low, climb back. Never strain.',
+ {name:'Descending pitch slides',purpose:'Easy control of your lower range.',dur:112,cyc:14,n:[4,8,10],mode:'slide',why:'Gliding down and back trains easy control of the lower part of your range without pushing. Flexibility, not force, is what makes lower notes sound natural and relaxed.',how:'Hum and follow the dot along the infinity: glide down, stay low, climb back. Never strain.',
   tips:['Start on your comfortable hum','Glide down as the dot slides down','Stay easy and low along the bottom','Climb back up with the dot — never strain']},
  {name:'Yawn-sigh',purpose:'Release tension in the jaw and throat.',dur:126.5,cyc:11.5,n:[5,11,14],mode:'yawn',why:'A yawn gently opens the throat and lets the larynx settle. The sigh releases sound with no effort. Together they undo the tension that makes a voice sound tight or thin.',how:'Open into a gentle yawn, then let out a soft sigh.',
   tips:['Begin a slow, natural yawn','Let the jaw drop and the throat open','Release a soft, easy sigh','Let the sound fall away on its own']},
@@ -814,6 +814,10 @@ const MINI={
  'Humming':'Lips closed, teeth apart. Hum easy and feel the buzz.','Pitch glide':'Hum and follow the sun. Glide low, never strain.',
  'Lip trills':'Loose lips. Blow a gentle “brrr” and add an easy hum.','Hum into speech':'A relaxed “mm-hmm”, then the phrase in that same easy voice.'};
  for(const st of [...ROUTINE,...Object.values(MINI)])st.note=N[st.name]||st.how}
+/* Deep adds lip trills after the breathing, as a warm-up; the routine list follows the chosen length (see applyLen) */
+const TRILL={...MINI.trill,purpose:'A loose, easy warm-up for lips and breath.',cyc:10,n:[0,0,8]};
+const ROUTINE_ALL=[ROUTINE[0],TRILL,...ROUTINE.slice(1)];
+const speakStep=()=>ROUTINE.find(st=>st.mode==='speak');
 const CALL=[{...ROUTINE[0],name:'Low breathing',purpose:'Settle your breath before you speak.',dur:40},{...MINI.hum,dur:55},{...MINI.trill,dur:50},{...MINI.mmhm,dur:66}];
 const MMHM=['Good morning.','That works for me.','Let me explain.','Thanks for waiting.','Here’s what I think.','Nice to meet you.','Let’s get started.','I’ll take it from here.'];
 const PASSAGES=[
@@ -934,7 +938,7 @@ function encourage(){const s=stats();
  return base}
 
 const lenIdx=()=>Math.max(0,LENS.findIndex(x=>x[0]===S.len));
-function applyLen(){const L=lenIdx();for(const st of ROUTINE)st.dur=st.mode==='final'?84.52:st.cyc?st.cyc*st.n[L]:st.tgt[L]}
+function applyLen(){const L=lenIdx();ROUTINE.splice(0,ROUTINE.length,...ROUTINE_ALL.filter(st=>!st.cyc||st.n[L]>0));if(STEPS===ROUTINE&&!sess)setSegs();for(const st of ROUTINE)st.dur=st.mode==='final'?84.52:st.cyc?st.cyc*st.n[L]:st.tgt[L]}
 function finMarks(){return{A:36,R:44,B:74,H:78}}
 const totalMin=()=>Math.round(ROUTINE.reduce((a,st)=>a+st.dur,0)/60);
 
@@ -980,7 +984,7 @@ function renderHome(){
  setH($('#hweek'),weekHTML());
  if(locked()&&S.len!=='quick'){S.len='quick';applyLen();saveLocal()}
  setH($('#hlen'),LENS.map(([id,t])=>`<button data-len="${id}" aria-pressed="${S.len===id}">${t}${locked()&&id!=='quick'?IC.lock:''}</button>`).join(''));
- $('#hmeta').textContent='About '+totalMin()+' minutes · six guided steps';
+ $('#hmeta').textContent='About '+totalMin()+' minutes · '+(['','one','two','three','four','five','six','seven','eight'][ROUTINE.length]||ROUTINE.length)+' guided steps';
  /* growing sun: fuller glow at 7 days, corona at 21, rays at 60 */
  const lv=s.streak>=60?3:s.streak>=21?2:s.streak>=7?1:0,sun=$('#hsun'),sky=$('#sky');
  /* only swap the streak classes: 'live' (touch layer) and 'dawn' belong to the running animation */
@@ -1363,8 +1367,8 @@ function loadPassage(){if(sess.sk==='own'&&(!S.own||!S.own.length||locked()))ses
  sents=ln?LINES[lIdx].l.slice():ow?splitSents(S.own[oi].t):(bn?BENCH:PASSAGES[pIdx]).match(/[^.!?]+[.!?]+/g).map(s=>s.trim());
  if(!sents.length)sents=['…'];
  let acc=0;stimes=sents.map(s=>{const st=acc;const w=s.split(/\s+/).length/2.1;acc+=ln?w*2+3.2:w+1.6;return st});stotal=acc;
- sess.st0=sess.ph==='act'?sess.t:0;sess.si=-1;const T=ROUTINE[4].tgt[lenIdx()];
- ROUTINE[4].dur=sess.st0+Math.max(1,Math.round((T-sess.st0)/stotal))*stotal;
+ sess.st0=sess.ph==='act'?sess.t:0;sess.si=-1;const SP=speakStep(),T=SP.tgt[lenIdx()];
+ SP.dur=sess.st0+Math.max(1,Math.round((T-sess.st0)/stotal))*stotal;
  $('#phd').innerHTML='<div class="ptog" role="group" aria-label="Text type"><button data-k="read" aria-pressed="'+(sess.sk==='read')+'">Reading</button><button data-k="lines" aria-pressed="'+ln+'">Real life</button><button data-k="own" aria-pressed="'+ow+'">Yours'+(locked()?IC.lock:'')+'</button></div><button class="swapb" id="pswap"'+(bn||ow?' hidden':'')+' aria-label="Show another text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg><span class="swt">Another</span></button>';
  $('#spurpose').textContent=ow?'Your own text · read it slowly, with intent':bn?'Weekly benchmark · the same text each week':ln?LINES[lIdx].t+' · say each line twice':STEPS[4].purpose;
  $('#passage').innerHTML=ln?sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):(ow?sents.map((s,i)=>`<s data-i="${i}">${esc(s)}</s>`+(i<sents.length-1?(sents.brk&&sents.brk.has(i)?'<br>':' '):'')).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' '))
@@ -1476,8 +1480,8 @@ function renderDone(okSteps,late){const s=stats();
  if(!okSteps)return;
  remOffer();
  /* finish rings: one arc per exercise, filling in order; skipped exercises stay as a faint track */
- const r=$('#dring'),c=$('#dcheck'),L=(1/6-.03).toFixed(4);
- r.innerHTML=ROUTINE.map((_,i)=>{const rot=`transform="rotate(${-90+i*60+5.4} 50 50)"`;
+ const r=$('#dring'),c=$('#dcheck'),L=(1/ROUTINE.length-.03).toFixed(4);
+ r.innerHTML=ROUTINE.map((_,i)=>{const a=360/ROUTINE.length,rot=`transform="rotate(${-90+i*a+5.4} 50 50)"`;
   return`<circle class="trk" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L}"/>`+(okSteps.includes(i)?`<circle class="seg" cx="50" cy="50" r="48" pathLength="1" ${rot} style="--L:${L};--d:${(.35+i*.42+(late?1.4:0)).toFixed(2)}s"/>`:'')}).join('');
  r.classList.remove('on');c.classList.remove('on');void r.getBoundingClientRect();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{r.classList.add('on');c.classList.add('on');ringTicks([...okSteps].sort((x,y)=>x-y),late)}));}
