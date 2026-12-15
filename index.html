@@ -161,6 +161,9 @@ body.home #sky{opacity:1}
 #sky.up .sd{opacity:0}
 #sky.up .sy{opacity:.6}
 .hcopy{text-align:center;margin:14px 0 22px}
+/* home, minimal: one quiet centred title above the sun, like the exercise screens */
+#v-home .top{justify-content:center;text-align:center;padding-top:18px}
+#v-home .top h1.htop{font-size:clamp(19px,5.2vw,22px);font-weight:600;letter-spacing:0;line-height:1.2}
 .hcopy h2{font-size:clamp(24px,6.4vw,30px);font-weight:600;letter-spacing:-.02em;line-height:1.15}
 .hcopy p{color:var(--mute);margin-top:6px;font-size:15px}
 .week{width:100%;max-width:340px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:22px;text-align:center}
@@ -534,12 +537,11 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 <!-- Home -->
 <section class="view" id="v-home" aria-label="Today">
   <div class="top">
-    <div><h1 id="greet">Good morning</h1><p id="hdate"></p></div>
+    <h1 class="htop" id="htitle">Your morning voice routine</h1>
   </div>
   <div class="hero">
     <div class="sun lv0" id="hsun" aria-hidden="true"><i class="hit"></i><svg class="rays" viewBox="0 0 100 100"><line x1="77.00" y1="50.00" x2="85.50" y2="50.00"/><line x1="76.08" y1="56.99" x2="80.91" y2="58.28"/><line x1="73.38" y1="63.50" x2="80.74" y2="67.75"/><line x1="69.09" y1="69.09" x2="72.63" y2="72.63"/><line x1="63.50" y1="73.38" x2="67.75" y2="80.74"/><line x1="56.99" y1="76.08" x2="58.28" y2="80.91"/><line x1="50.00" y1="77.00" x2="50.00" y2="85.50"/><line x1="43.01" y1="76.08" x2="41.72" y2="80.91"/><line x1="36.50" y1="73.38" x2="32.25" y2="80.74"/><line x1="30.91" y1="69.09" x2="27.37" y2="72.63"/><line x1="26.62" y1="63.50" x2="19.26" y2="67.75"/><line x1="23.92" y1="56.99" x2="19.09" y2="58.28"/><line x1="23.00" y1="50.00" x2="14.50" y2="50.00"/><line x1="23.92" y1="43.01" x2="19.09" y2="41.72"/><line x1="26.62" y1="36.50" x2="19.26" y2="32.25"/><line x1="30.91" y1="30.91" x2="27.37" y2="27.37"/><line x1="36.50" y1="26.62" x2="32.25" y2="19.26"/><line x1="43.01" y1="23.92" x2="41.72" y2="19.09"/><line x1="50.00" y1="23.00" x2="50.00" y2="14.50"/><line x1="56.99" y1="23.92" x2="58.28" y2="19.09"/><line x1="63.50" y1="26.62" x2="67.75" y2="19.26"/><line x1="69.09" y1="30.91" x2="72.63" y2="27.37"/><line x1="73.38" y1="36.50" x2="80.74" y2="32.25"/><line x1="76.08" y1="43.01" x2="80.91" y2="41.72"/></svg><div class="corona"></div><div class="rglow"></div><div class="orbwrap idle"><div class="halo"></div><div class="orb"></div></div><canvas id="scv"></canvas></div>
     <div class="hcopy">
-      <h2 id="htitle">Your morning voice routine</h2>
       <div class="seg lens" id="hlen" role="group" aria-label="Routine length"></div>
       <p id="hmeta"></p>
     </div>
@@ -937,9 +939,6 @@ $('#onext').addEventListener('click',()=>{if(ostep<2){ostep++;renderOnb();return
 /* home */
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 function renderHome(){
- $('#greet').textContent='Good morning';
- $('#htitle').textContent='Your morning voice routine';
- $('#hdate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  const s=stats();
  const done=!!S.days[today()]?.done;$('#start').textContent=done?'Train again':'Start routine';
  setH($('#hweek'),weekHTML());
@@ -1702,9 +1701,8 @@ $('#hcall').addEventListener('click',()=>startMini('call'));
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
 applyLen();applyCalm();applyTheme();
-if(S.onboarded){show('home');if(!isCalm()){const de=document.documentElement,soft=['#greet','#hdate'].map(q=>$(q));
-  /* greeting: a slow, soft fade. Then, from the title down, every piece flickers in fast, like light pouring down from the sun */
-  soft.forEach((e,k)=>{e.classList.add('iu');e.style.setProperty('--dl',(3.3+k*.24).toFixed(3)+'s')});
+if(S.onboarded){show('home');if(!isCalm()){const de=document.documentElement;
+  /* from the title down, every piece fades in, one after another, like light coming up with the sun */
   const tb=$('#tabs'),pcs=[$('#htitle'),...$('#hlen').children,$('#hmeta'),$('#start'),$('#hcall'),...$('#hweek').children,$('#hsunnote')].filter(e=>e);
   let at=3.05;pcs.forEach(e=>{e.classList.add('iw');e.style.setProperty('--dl',at.toFixed(3)+'s');at+=.12});
   tb.classList.add('il');tb.style.setProperty('--dl',(at+1.2).toFixed(3)+'s');at+=4.8;
