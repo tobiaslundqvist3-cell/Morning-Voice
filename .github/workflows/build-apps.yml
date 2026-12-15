@@ -59,9 +59,9 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
 
   ios:
-    # Manual only (Actions -> Build apps -> Run workflow): GitHub hasn't been assigning macOS machines to this repo.
+    # Manual only (Actions -> Build apps -> Run workflow). Intel Macs: the arm64 pool (macos-15) has been too busy to assign one.
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
