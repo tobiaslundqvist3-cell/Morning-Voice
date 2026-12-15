@@ -1761,7 +1761,7 @@ applyLen();applyCalm();applyTheme();
 if(S.onboarded){show('home');if(!isCalm()){const de=document.documentElement;
   /* from the title down, every piece fades in, one after another, like light coming up with the sun */
   const tb=$('#tabs'),pcs=[$('#htitle'),...$('#hlen').children,$('#hmeta'),$('#start'),$('#hcall'),...$('#hweek').children,$('#hsunnote')].filter(e=>e);
-  let at=3.05;pcs.forEach(e=>{e.classList.add('iw');e.style.setProperty('--dl',at.toFixed(3)+'s');at+=.12});
+  let at=.85;/* the sun is halfway up at .85s: .25s delay + 4.2s rise, eased .19,.72,.24,1 */pcs.forEach(e=>{e.classList.add('iw');e.style.setProperty('--dl',at.toFixed(3)+'s');at+=.12});
   tb.classList.add('il');tb.style.setProperty('--dl',(at+1.2).toFixed(3)+'s');at+=4.8;
   de.classList.add('intro');setTimeout(()=>de.classList.add('live'),3600);
   setTimeout(()=>{$('#v-home').style.animation='none';de.classList.remove('intro','live');document.querySelectorAll('.iu,.iw,.il').forEach(e=>e.classList.remove('iu','iw','il'))},Math.max(5600,at*1000+1200))}
