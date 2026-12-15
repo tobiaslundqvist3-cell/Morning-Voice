@@ -313,6 +313,12 @@ body.going #v-home>*:not(.hero),body.going .hero>*:not(#hsun),body.going #tabs,b
 #v-sess.swin .halo,#v-sess.swin .stage.slide .orb{transition:opacity .8s,transform .9s var(--ease)}
 #v-sess.swin .stage.cv .orb{transition:opacity .2s .75s,transform .9s var(--ease)}
 #v-sess.swin .stage:not(.cv):not(.slide) .orb{transition:opacity .12s,transform .9s var(--ease)}
+body.leave{pointer-events:none}
+body.leave #v-sess .shead,body.leave #v-sess .stitle,body.leave #v-sess .cueblock,body.leave #v-sess .sfoot{opacity:0}
+#v-done .dhero>*,#v-done .dfoot,#dring{transition:opacity 1.1s var(--ease)}
+#v-done .dhero>.orbwrap{transition:opacity .5s var(--ease)}
+#v-done .dhero>p,#v-done .dhero>div:not(.orbwrap){transition-delay:.3s}#v-done .dfoot{transition-delay:.55s}
+#v-done.settle .dhero>:not(.orbwrap),#v-done.settle .dfoot,#v-done.settle #dring,#v-done.hidesun .dhero>.orbwrap{opacity:0;transition-delay:0s}
 body.arrive{pointer-events:none}
 body.arrive #v-sess .shead,body.arrive #v-sess .stitle,body.arrive #v-sess .cueblock,body.arrive #v-sess .sfoot,body.arrive #stage{opacity:0}
 .trans{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px 34px;gap:12px;opacity:0;pointer-events:none;transition:opacity 1.4s var(--ease);z-index:3}
@@ -922,7 +928,7 @@ let ac=null;document.addEventListener('pointerdown',()=>{if(ac&&ac.state==='susp
 function actx(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
 /* ---------- views ---------- */
 let view='';
-function show(v){if(view!==v){$('#v-home').style.animation='';$('#v-sess').style.animation='';$('#v-sess').classList.remove('swout','swin','swall')}view=v;document.body.classList.toggle('home',v==='home');
+function show(v){if(view!==v){$('#v-home').style.animation='';$('#v-sess').style.animation='';$('#v-sess').classList.remove('swout','swin','swall');$('#v-done').style.animation='';$('#v-done').classList.remove('settle','hidesun')}view=v;document.body.classList.toggle('home',v==='home');
  for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id==='v-'+v);
  $('#tabs').hidden=!(v==='home'||v==='prog'||v==='set');
  $('#t-home').setAttribute('aria-current',v==='home'?'page':'false');
@@ -1012,19 +1018,31 @@ function startSession(arr){actx();
  show('sess');setupStep();if(arr)arrived();wake()}
 /* the first step skips its title card: the sun has just glided into place and the exercise simply begins */
 function arrived(){sess.ph='act';sess.arr=true;const tr=$('#trans');tr.style.transition='none';tr.classList.remove('on');void tr.offsetWidth;tr.style.transition='';$('#sbody').classList.remove('swap');$('#v-sess').style.animation='none'}
+/* a stand-in sun, fixed over the real one, that can glide between screens */
+function ghostAt(a){const w=a.width/.76,g=document.createElement('div');g.className='sghost';
+ g.style.cssText=`left:${a.left+a.width/2-w/2}px;top:${a.top+a.height/2-w/2}px;width:${w}px;height:${w}px`;
+ g.innerHTML='<div class="orbwrap"><div class="halo"></div><div class="orb"></div></div>';document.body.appendChild(g);return g}
+function glideTo(g,a,b,ms){return g.animate([{transform:'none'},{transform:`translate(${b.left+b.width/2-(a.left+a.width/2)}px,${b.top+b.height/2-(a.top+a.height/2)}px) scale(${b.width/a.width})`}],{duration:ms,easing:'cubic-bezier(.42,0,.18,1)',fill:'forwards'})}
+/* the end: after the burst, the light fades off a done screen whose sun is already in place; skipped to the end, the words fade and the sun glides up to it. Either way the words come in last */
+function finish(ok,fromBurst){const dv=$('#v-done'),st=$('#stage'),a=$('#orb').getBoundingClientRect();
+ if(isCalm()||view!=='sess'||(!fromBurst&&(st.hidden||!a.width))){show('done');renderDone(ok,fromBurst);return}
+ const land=hide=>{show('done');dv.style.animation='none';dv.classList.add('settle');dv.classList.toggle('hidesun',!!hide);renderDone(ok,true)};
+ if(fromBurst){land(false);setTimeout(()=>dv.classList.remove('settle'),1000);return}
+ document.body.classList.add('leave');
+ setTimeout(()=>{const g=ghostAt(a);land(true);document.body.classList.remove('leave');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=dv.querySelector('.dhero .orb').getBoundingClientRect();
+   if(view!=='done'||!b.width){g.remove();dv.classList.remove('settle','hidesun');return}
+   glideTo(g,a,b,1700).onfinish=()=>{dv.classList.remove('hidesun','settle');g.animate([{opacity:1},{opacity:0}],{duration:700,fill:'forwards'}).onfinish=()=>g.remove()}}))},800)}
 function travel(go){const hs=$('#hsun'),o=hs&&hs.querySelector('.orb'),r=o&&o.getBoundingClientRect();
  if(isCalm()||view!=='home'||sess||!r||!r.width||document.body.classList.contains('going')){go(false);return}
  endIntro();document.body.classList.add('going');
- setTimeout(()=>{const a=o.getBoundingClientRect(),w=a.width/.76,g=document.createElement('div');
-  g.className='sghost';g.style.cssText=`left:${a.left+a.width/2-w/2}px;top:${a.top+a.height/2-w/2}px;width:${w}px;height:${w}px`;
-  g.innerHTML='<div class="orbwrap"><div class="halo"></div><div class="orb"></div></div>';document.body.appendChild(g);
+ setTimeout(()=>{const a=o.getBoundingClientRect(),g=ghostAt(a);
   document.body.classList.add('arrive');document.body.classList.remove('going');
   go(true);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    const end=()=>{g.remove();document.body.classList.remove('arrive');if(sess)sess.arr=false};
    if(!sess||view!=='sess'||$('#stage').hidden){end();return}
-   const b=$('#orb').getBoundingClientRect(),k=b.width/a.width,dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2);
-   const m=g.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) scale(${k})`}],{duration:1900,easing:'cubic-bezier(.42,0,.18,1)',fill:'forwards'});
+   const m=glideTo(g,a,$('#orb').getBoundingClientRect(),1900);
    m.onfinish=()=>{document.body.classList.remove('arrive');if(sess)sess.arr=false;
     g.animate([{opacity:1},{opacity:0}],{duration:900,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>g.remove()}}))},700)}
 function endIntro(){const de=document.documentElement;if(de.classList.contains('intro')){de.classList.remove('intro','live');document.querySelectorAll('.iu,.iw,.il').forEach(e=>e.classList.remove('iu','iw','il'));$('#v-home').style.animation='none'}}
@@ -1313,7 +1331,7 @@ function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.styl
  if(done||p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);if(done)d.done++;save()}
  /* ask for a store rating once, on the done screen after the 5th finished routine (native app only; the store decides whether to show it) */
  if(done&&NATIVE&&NP.InAppReview&&!S.rv&&stats().routines>=5){S.rv=today();saveLocal();setTimeout(()=>NP.InAppReview.requestReview().catch(()=>{}),4200)}
- if(done){show('done');renderDone(okSteps,fromBurst)}else show('home')}
+ if(done)finish(okSteps,fromBurst);else show('home')}
 
 /* ---------- speaking + recording ---------- */
 let sents=[],stimes=[],stotal=1,pIdx=0,lIdx=0;
