@@ -927,7 +927,7 @@ function render() {
   for (const p of G.parts) if (p.add) { const [x, y] = S2(p.x, p.y - p.z); const a = clamp(p.life / p.max, 0, 1); ctx.globalAlpha = a; px(ctx, x, y, p.c); ctx.globalAlpha = 1; }
   ctx.globalCompositeOperation = 'source-over';
   for (const e of G.enemies) drawEnemyEyes(e, S2, t);
-  if (G.run.relic === 'monocle') for (const pk of R.pickups) if (!pk.taken && pk.hidden && !pk.revealed && dist(pk.x, pk.y, G.player.x, G.player.y) < 90 && Math.sin(t * 2 + pk.x) > 0.7) { const [x, y] = S2(pk.x, pk.y); px(ctx, x, y - 3, P.turq2); }
+  if (G.run.relic === 'monocle') for (const pk of R.pickups) if (!pk.taken && pk.hidden && !pk.under && !pk.revealed && dist(pk.x, pk.y, G.player.x, G.player.y) < 90 && Math.sin(t * 2 + pk.x) > 0.7) { const [x, y] = S2(pk.x, pk.y); px(ctx, x, y - 3, P.turq2); }
   for (const p of G.parts) if (p.kind === 'shadow') { const [x, y] = S2(p.x, p.y); ctx.fillStyle = `rgba(0,0,0,${0.7 * p.life / p.max})`; ctx.beginPath(); ctx.ellipse(x, y - 10, 5, 12, 0, 0, TAU); ctx.fill(); }
   // throw preview
   if (IN.aim && G.mode === 'run') drawAimPreview(S2, t);

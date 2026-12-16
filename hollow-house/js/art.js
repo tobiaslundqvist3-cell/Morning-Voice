@@ -284,7 +284,6 @@ function drawFurn(ctx, f, sx, sy, t, L) {
       for (let i = 6; i < w - 6; i += 4) { px(ctx, x + i, y + 3, c[2]); px(ctx, x + i, y + d - 4, c[2]); }
       ellipse(ctx, x + w / 2, y + d / 2, Math.min(8, w / 5), Math.min(5, d / 5), c[1]); ellipse(ctx, x + w / 2, y + d / 2, 3, 2, c[2]);
       for (let i = 0; i < w; i += 2) { px(ctx, x + i, y - 1, c[2]); px(ctx, x + i, y + d, c[2]); } // fringe
-      if (f.keyAt) { const bx = x + f.keyAt.x - f.x, by = y + f.keyAt.y - f.y; rect(ctx, bx - 3, by - 2, 6, 2, shade(c[1], 0.3)); rect(ctx, bx - 2, by - 3, 4, 1, shade(c[1], 0.45)); rect(ctx, bx - 3, by, 7, 1, shade(c[0], -0.45)); } // a lump under the weave
       if (burnt > 0.05) { ctx.fillStyle = `rgba(15,8,6,${burnt * 0.8})`; ctx.fillRect(x, y, w, d); }
       return;
     }
