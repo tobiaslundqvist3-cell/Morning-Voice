@@ -11,7 +11,7 @@ const S = (process.env.SHOTS || require('path').join(__dirname, 'shots') + '/');
   await p.reload(); await p.waitForTimeout(700);
   const before = await p.evaluate(() => localStorage.getItem(SAVE_KEY));
   const res = {};
-  await p.click('#t-trials'); await p.waitForTimeout(1600);
+  await p.click('#t-menu'); await p.waitForTimeout(300); await p.click('#fm-trials'); await p.waitForTimeout(1600);
   await p.screenshot({ path: S + 'trials-picker.png' });
   res.cards = await p.$$eval('.cards .card', els => els.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
   p.setDefaultTimeout(8000);

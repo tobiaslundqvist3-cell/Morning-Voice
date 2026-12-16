@@ -1097,7 +1097,7 @@ function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   if (G.mode === 'camp') { ctx.clearRect(0, 0, W, H); Camp.render(G.t, campState()); if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, W, H); } return; }
-  if (G.mode === 'title') { renderScene(G.mode); return; }
+  if (G.mode === 'title') { Front.render(ctx, G.t); return; }
   if (!G.room) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
   const t = G.t, R = G.room;
   const sh = G.shake > 0.05 ? G.shake : 0;
@@ -1430,23 +1430,6 @@ function drawHUD(t) {
 
 function campState() { return { crates: S.upgrades.crates || 0, medic: !!S.upgrades.surgeon }; }
 // ── title and camp scenes on canvas ─────────────────────────────────────────────
-const sceneCv = makeCanvas(320, 180);
-function sceneXform() {
-  const W = VIEW.w, H = VIEW.h, land = W >= H;
-  const s = land ? Math.max(W / 320, H / 180) : Math.min(W / 320, H / 180) * 1.0;
-  return { s, ox: (W - 320 * s) / 2, oy: (H - 180 * s) / 2 };
-}
-function renderScene(mode) {
-  const [c, x] = sceneCv;
-  if (mode === 'title') drawTitle(x, G.t);
-
-  const f = sceneXform();
-  ctx.fillStyle = '#05060c'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(c, Math.round(f.ox), Math.round(f.oy), Math.round(320 * f.s), Math.round(180 * f.s));
-  if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, VIEW.w, VIEW.h); }
-}
-
 // ── boot ────────────────────────────────────────────────────────────────────────
 let lastT = 0;
 function frame(ts) {
@@ -1456,6 +1439,7 @@ function frame(ts) {
   if (UI.open() && (G.mode === 'run')) sdt = 0;
   if (G.mode === 'title' || G.mode === 'camp') G.t += dt;
   if (G.mode === 'camp') Audio.update(dt, 0.9);
+  if (G.mode === 'title') Front.update(dt);
   if (G.mode === 'title' || G.mode === 'camp') { if (G.fadeDir) { G.fade = clamp(G.fade + G.fadeDir * dt * 2.2, 0, 1); if (G.fade >= 1 && G.fadeDir > 0) { G.fadeDir = 0; const cb = fadeCb; fadeCb = null; cb && cb(); } if (G.fade <= 0 && G.fadeDir < 0) G.fadeDir = 0; } }
   else update(sdt);
   render();
@@ -1479,6 +1463,8 @@ function goCamp() {
 }
 function beginExpedition() {
   Audio.init(); Audio.door();
+  // from the front of the house: he walks up the steps and the red door opens for him
+  if (G.mode === 'title') { UI.frontBusy(); Front.enter(() => fadeOut(() => { UI.hideTitle(); startRun(); G.fade = 1; fadeIn(); })); return; }
   fadeOut(() => { UI.hideCamp(); startRun(); G.fade = 1; fadeIn(); });
 }
 window.addEventListener('load', boot);

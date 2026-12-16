@@ -55,22 +55,41 @@ const UI = (() => {
 
   // ── title
   function title() {
-    G.mode = 'title';
-    titleEl = h('div', 'title-screen', `
+    // the front of the house (js/front.js) is the title screen: Elias by his fire, the red door, tap to begin
+    G.mode = 'title'; Front.reset();
+    if (titleEl) titleEl.remove();
+    titleEl = h('div', 'title-screen front', `
       <div class="t-wrap">
         <div class="t-kicker">A survey of the Quill house at Hollow Rise</div>
         <h1>The Hollow House</h1>
         <div class="t-line"></div>
-        <button class="brass big" id="t-start">${S.runs ? 'Continue the Survey' : 'Begin the Survey'}</button>
-        <div class="t-row"><button class="brass ghost" id="t-trials">Boss Trials</button><button class="brass ghost" id="t-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button>${S.runs ? '<button class="brass ghost" id="t-reset">Burn the Notes</button>' : ''}</div>
-        <div class="t-foot">Light is survival · Darkness is uncertainty · Knowledge is progression · Greed is dangerous</div>
-        <div class="t-tip">Best played with headphones, slowly.</div>
-      </div>`);
+        <div class="t-tap">Tap anywhere to begin</div>
+      </div>
+      <button class="brass ghost small" id="t-menu">Menu</button>
+      <button class="brass big" id="t-enter">Enter the House</button>`);
     root.appendChild(titleEl);
-    $('#t-start').onclick = () => { Audio.init(); Audio.door(); titleEl.classList.add('out'); setTimeout(() => { titleEl.remove(); if (S.runs === 0) intro(); else goCamp(); }, 500); };
-    $('#t-trials').onclick = () => { Audio.init(); openTrials('title'); };
-    $('#t-sound').onclick = (e) => { S.sound = S.sound === false; save(); Audio.setEnabled(S.sound); e.target.textContent = 'Sound: ' + (S.sound ? 'On' : 'Off'); };
-    const rs = $('#t-reset'); if (rs) rs.onclick = () => confirm('Burn every note?', 'Your journal, map, camp and progress will be erased. The house will not remember you either.', 'Burn them', 'Keep them', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); });
+    let started = false;
+    titleEl.onclick = (e) => {
+      if (e.target.closest('button')) return;
+      Audio.init();
+      if (started) { Front.skip(); return; }
+      started = true; titleEl.classList.add('started'); Audio.setAmbience(0.7);
+      if (S.runs === 0 && !S.journal.pages.includes(0)) intro(); else Front.rise();
+    };
+    $('#t-enter', titleEl).onclick = () => { Audio.init(); prepare(true); };
+    $('#t-menu', titleEl).onclick = () => { Audio.init(); frontMenu(); };
+  }
+  function frontReady() { if (titleEl) titleEl.classList.add('ready'); }
+  function frontBusy() { if (titleEl) titleEl.classList.remove('ready'); }
+  function frontMenu() {
+    const p = h('div', 'panel wood narrow', `<h2>The Hollow House</h2>
+      <div class="col"><button class="brass" id="fm-camp">Camp</button><button class="brass ghost" id="fm-trials">Boss Trials</button><button class="brass ghost" id="fm-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button>${S.runs ? '<button class="brass ghost" id="fm-reset">Burn the Notes</button>' : ''}<button class="brass ghost" id="fm-close">Close</button></div>`);
+    push(p);
+    $('#fm-close', p).onclick = closeTop;
+    $('#fm-camp', p).onclick = () => { closeAll(); hideTitle(); goCamp(); };
+    $('#fm-trials', p).onclick = () => { closeAll(); openTrials('title'); };
+    $('#fm-sound', p).onclick = (e) => { S.sound = S.sound === false; save(); Audio.setEnabled(S.sound); e.target.textContent = 'Sound: ' + (S.sound ? 'On' : 'Off'); };
+    const rs = $('#fm-reset', p); if (rs) rs.onclick = () => confirm('Burn every note?', 'Your journal, map, camp and progress will be erased. The house will not remember you either.', 'Burn them', 'Keep them', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); });
   }
   function intro() {
     const p = h('div', 'panel letter', `
@@ -83,7 +102,7 @@ const UI = (() => {
       </div>`);
     if (!S.journal.pages.includes(0)) { S.journal.pages.push(0); save(); }
     push(p, { noClose: true });
-    $('#i-go').onclick = () => { closeTop(); goCamp(); };
+    $('#i-go').onclick = () => { closeTop(); if (G.mode === 'title') Front.rise(); else goCamp(); };
   }
 
   // ── camp
@@ -646,5 +665,5 @@ const UI = (() => {
     $('#end-go', p).onclick = () => { closeAll(); afterEnding(); toast('The survey continues. The house is endless.'); };
   }
 
-  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, merchant, puzzle, note, inspect, page, journal, pause, summary, ending, trialEnd, hideTitle };
+  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, merchant, puzzle, note, inspect, page, journal, pause, summary, ending, trialEnd, hideTitle, frontReady, frontBusy };
 })();

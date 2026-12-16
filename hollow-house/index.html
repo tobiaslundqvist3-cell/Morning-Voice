@@ -79,6 +79,17 @@ img.mini { image-rendering: pixelated; width: 16px; height: 16px; vertical-align
 .t-row { margin-top: 12px; display: flex; gap: 10px; justify-content: center; }
 .t-foot { margin-top: 26px; color: #8a8298; font-style: italic; font-size: 14px; letter-spacing: .04em; }
 .t-tip { margin-top: 6px; color: #5a5468; font-size: 13px; }
+/* the front of the house: the title floats over the night sky; the door's button appears when he reaches it */
+.title-screen.front { align-items: flex-start; cursor: pointer; }
+.title-screen.front .t-wrap { margin-top: 0; padding-top: max(3vh, env(safe-area-inset-top)); transition: opacity .9s, transform .9s; }
+.title-screen.front h1 { font-size: clamp(34px, 7vw, 74px); }
+.title-screen.front .t-line { margin-bottom: 10px; }
+.title-screen.front.started .t-wrap { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+.t-tap { font-style: italic; color: #c8b890; font-size: clamp(14px, 2.2vw, 18px); letter-spacing: .06em; text-shadow: 0 2px 6px #000; animation: tapPulse 2.6s ease-in-out infinite; }
+@keyframes tapPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+#t-menu { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
+#t-enter { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right)); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .5s, transform .5s; }
+.title-screen.front.ready #t-enter { opacity: 1; transform: none; pointer-events: auto; }
 
 /* ── camp ──────────────────────────────────────────────── */
 .camp { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
@@ -361,6 +372,7 @@ body.touch #hint { bottom: auto; top: max(54px, env(safe-area-inset-top)); }
 <script src="js/cards.js"></script>
 <script src="js/landmarks.js"></script>
 <script src="js/camp.js"></script>
+<script src="js/front.js"></script>
 <script src="js/world.js"></script>
 <script src="js/enemies.js"></script>
 <script src="js/mothlord.js"></script>

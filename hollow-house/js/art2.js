@@ -270,31 +270,3 @@ function drawEmblem(ctx, kind, x, y, F) {
   else if (kind === 'boss') { R(1, 0, 6, 9, F.trim); R(2, 1, 4, 7, '#000'); R(3, 3, 1, 1, F.gem); R(5, 3, 1, 1, F.gem); }
   else { R(4, 0, 1, 9, F.trim); R(0, 4, 9, 1, F.trim); R(3, 3, 3, 3, F.gem); }
 }
-// ── Title: the house at night, too tall for its own foundations
-function drawTitle(ctx, t) {
-  const W = 320, H = 180;
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#05060f'); g.addColorStop(0.55, '#121838'); g.addColorStop(1, '#241634');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const r = RNG(5);
-  for (let i = 0; i < 90; i++) { const x = r.int(0, W), y = r.int(0, 120); px(ctx, x, y, Math.sin(t * (0.3 + r()) + i) > 0.7 ? '#dfe6ff' : '#3a4266'); }
-  ellipse(ctx, 230, 42, 16, 16, '#e8e4cf'); ellipse(ctx, 234, 39, 14, 14, '#d6d0b4');
-  const mg = ctx.createRadialGradient(230, 42, 10, 230, 42, 60); mg.addColorStop(0, 'rgba(200,220,255,0.12)'); mg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = mg; ctx.fillRect(160, 0, 140, 110);
-  ctx.fillStyle = '#04040a';
-  const cx = 160;
-  ctx.fillRect(cx - 70, 92, 140, 60); ctx.fillRect(cx - 50, 70, 100, 30); ctx.fillRect(cx - 18, 36, 36, 40); ctx.fillRect(cx - 8, 16, 16, 24);
-  for (let i = 0; i < 9; i++) ctx.fillRect(cx - 8 + i, 16 - i, 16 - i * 2, 1);
-  ctx.fillRect(cx - 62, 60, 16, 34); ctx.fillRect(cx + 46, 54, 18, 40); ctx.fillRect(cx + 22, 44, 10, 30);
-  for (let i = 0; i < 30; i++) ctx.fillRect(cx + 64 + i * 0.5, 94 - i, 8, 1); // leaning tower
-  for (let i = 0; i < 10; i++) ctx.fillRect(cx - 62 + i, 60 - i, 16 - i * 2, 1);
-  // stairs that go nowhere
-  for (let i = 0; i < 8; i++) ctx.fillRect(cx - 90 - i * 3, 110 - i * 3, 6, 3);
-  rect(ctx, cx - 2, 26, 4, 6, Math.sin(t * 0.5) > -0.8 ? P.amber : '#2a1a10');
-  rect(ctx, cx - 40, 80, 3, 5, '#1d5a55'); rect(ctx, cx + 28, 100, 3, 6, '#0e1020'); rect(ctx, cx - 20, 108, 3, 6, '#0e1020');
-  // ground and fog
-  rect(ctx, 0, 150, W, 30, '#070c10');
-  for (let i = 0; i < 4; i++) { ctx.fillStyle = `rgba(120,140,170,${0.04 + i * 0.015})`; const off = (t * (4 + i * 2)) % 80; for (let x = -80; x < W + 80; x += 80) { ctx.beginPath(); ctx.ellipse(x + off, 146 + i * 6, 50, 5, 0, 0, TAU); ctx.fill(); } }
-  // a tiny figure with a torch, at the foot of the path
-  rect(ctx, 150, 160, 2, 5, '#0a0a10'); rect(ctx, 149, 158, 4, 2, '#0a0a10'); drawFlame(ctx, 153, 160, 0.4, t, 1);
-  const tg = ctx.createRadialGradient(153, 160, 1, 153, 160, 18); tg.addColorStop(0, 'rgba(240,168,74,0.35)'); tg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = tg; ctx.fillRect(130, 140, 46, 40);
-}

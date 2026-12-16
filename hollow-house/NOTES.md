@@ -26,6 +26,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
 | `js/landmarks.js` | landmark rooms: `LANDMARKS` data, their furniture (`FURN` additions, `LM_DRAW`), floors (`LM_FLOORS`), walls (`LM_WALLS`), wall overlays (`LM_OVERLAY`), stocking, card pictures, dealing (`maybeLandmark`) |
 | `js/camp.js` | camp close-up on its own `#scene` canvas: Elias on a log, fire, tent, chest, tree, house, night sky. Per-pixel Bayer-dithered lighting (`lev=14`) |
 | `js/world.js` | player, melee (`swingState` timeline, shared by hits and render), torch strike, torches, fire, projectiles, crate breaking, charring |
+| `js/front.js` | the front of the house, which is the title screen: the house at night with the red door, Elias's camp under the tree, the tap-to-start walk to the door, the door opening into a run |
 | `js/mothlord.js` | the Moth Lord boss: his wing art (cached per flap frame), AI, mothlings, the Drowned Chapel (fire pillars, pews, font, `wetstone` floor, damp walls, puddles, drips, gusts), its card picture |
 | `js/enemies.js` | creature and boss AI (the Curator early, Theodric Vane final) |
 | `js/game.js` | save (`hollowhouse.save.v1`), run flow, input, `useDoor`, `findInteract`, pickups and chests, lights (`collectLights`), y-sorted render, HUD |
@@ -88,6 +89,28 @@ These notes help a fresh session pick up the work. Read this file first, then th
     the `lmk` class (gold edge), a `✦ name ✦` line and a picture from `drawLandmarkCard`.
   - To add one: an entry in `LANDMARKS`, any new furniture in the `FURN` block and `LM_DRAW`, a floor/wall style if
     needed, an overlay, a card branch in `drawLandmarkCard`; then run `tools/landmarks.js`.
+- **The front of the house** (js/front.js; `UI.title`, `UI.frontMenu`, `beginExpedition` in game.js). The user asked for a
+  new main menu: the house front with a big red door in the middle, the explorer's camp to the left under a tree, tap
+  anywhere, he rises and walks to the door, ENTER THE HOUSE, later walk right into a short side-scrolling grounds with
+  unlockable buildings. "As polished as the detailed rooms; this is the first impression."
+  - Agreed plan, three passes. **Pass 1 (done):** the scene, the title overlay, tap → he takes a brand from the fire and
+    walks to the door (tap again skips), the Enter button → the Expedition Chest → the door swings open, he climbs the
+    steps and the run starts. **Pass 2:** walk left/right (thumb stick and tap-to-walk), the camp's stations in the scene
+    (journal in the tent, chest, map), replace the old camp screen entirely (after a run you come back here, he sits by
+    the fire again). **Pass 3:** the grounds to the right: one building per camp upgrade, growing with each level, empty
+    plots with signs before purchase, BUY/UPGRADE prompts (replaces Society Supplies): Torch Crates → torch shed,
+    Flint Pouch → flint quarry (the slingshot's flint stones), Oil Works → barrels and a still, Surgeon's Kit → surgeon's
+    tent, Apothecary → a cart. Boss Trials could live out there too.
+  - Until pass 2 the old camp still exists: Menu → Camp, and a finished run still returns to it.
+  - Mode stays `'title'`. Drawn on the game canvas at VIEW scale: a world strip (X0..X1) painted once in night colours
+    (`statCv`), lit per frame per pixel and dithered like the camp: moonlight with a vertical falloff, fire, lanterns,
+    the tent lamp, lit windows (`winF`), his torch and the open door. Unlit parallax layers: sky, stars, clouds, moon,
+    far treeline (0.5×), foreground grass (1.25×). Emissive on top: window glass and curtains, lanterns, the fire,
+    sparks, chimney smoke, moths at the lanterns, fireflies, fog.
+  - Progress shows on the house: 3 windows lit, +3 per boss beaten (Curator, Moth Lord, Vane), every window lit and
+    the door standing ajar once Vane is beaten (`applyLit`, `ajar`). Someone crosses two of the lit windows now and then.
+  - Elias is the in-game sprite: `drawPlayer` walking, the seated pose from the old camp drawn at scale 1, mirrored.
+  - Corner Menu: Camp (interim), Boss Trials, Sound, Burn the Notes. First launch: tap → the Society's letter → he rises.
 - **The Moth Lord** (js/mothlord.js). The user asked for a scary, detailed boss who sends moth swarms, uses his
   wings as weapons and blows gusts; a dark, damp room with big pillars of fire to light.
   - Dealt as the only card at room 9 (`d === 9` in `makeChoices`, where `d` is depth+1) once the Curator has been
@@ -206,6 +229,8 @@ The plan agreed in conversation, to pick up when the user says so:
     (`lm-*-whole.png`) and card rows. `ONLY=chandlery` limits the shots.
   - `mothlord.js`: chapel layout over 60 seeds, when he is dealt, every mechanic live (height, lure, swarm, gust,
     burn, phase 2, death and drops), shots `ml-*.png`
+  - `front.js`: the front at four screen sizes, a frame's render time, tap → walk → Enter → chest → door → run, every
+    window lit after all bosses. `SIZES=844x390` limits it. Shots `front-*.png`
   - `boss-trials.js`: the title and camp buttons, every boss's trial room, a win and a fall, fight again, leaving,
     and the save byte-for-byte unchanged afterwards
   - `candelabras.js`: every candelabra in every room kind (incl. landmarks) starts unlit, offers LIGHT, and lights
