@@ -18,6 +18,7 @@ function computeFlow() {
     }
   }
   for (const g of G.fires) if (g.burning) { const tx = Math.floor(g.x / TILE), ty = Math.floor(g.y / TILE); if (tx >= 0 && ty >= 0 && tx < W && ty < H) fire[ty * W + tx] = 1; }
+  if (!isFinite(p.x) || !isFinite(p.y)) return;
   const bfs = (avoidFire) => {
     const d = new Int16Array(W * H).fill(-1), q = [];
     const sx = clamp(Math.floor(p.x / TILE), 0, W - 1), sy = clamp(Math.floor(p.y / TILE), 0, H - 1);

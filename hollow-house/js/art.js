@@ -447,32 +447,78 @@ function drawBellCage(ctx, b, sx, sy, t, open) {
 }
 
 // ── Doors
+// ── Doors: lacquered blue-violet with stained-glass fanlights, so they read from across a dark room.
+const DC = { frame: '#1a1436', frameL: '#3a3274', frameH: '#6a5cc0', leaf: '#2c3286', leafD: '#1c1e5c', leafL: '#4a56c4', panel: '#5a3fa6', panelL: '#8a6ae0', glass: '#a88cff', glass2: '#78d8ff', glass3: '#e0c8ff', void: '#07050f', mist: '#2a1d5e', sealed: '#3a3448', sealedL: '#544c66' };
+function doorPalette(door) { return door.sealed ? { leaf: DC.sealed, leafD: '#262230', leafL: DC.sealedL, panel: '#2e2a3a', panelL: '#4a4458' } : DC; }
 function drawDoor(ctx, door, sx, sy, t, R) {
-  const open = door.openT || 0;
+  const open = door.openT || 0, C = doorPalette(door);
   if (door.side === 'N') {
-    const X = sx + 2, Y = sy + 1;
-    rect(ctx, X - 1, Y, 14, 15, P.woodD); rect(ctx, X, Y + 1, 12, 14, '#0a0808');
+    const X = sx + 1, Yb = sy + 16; // leaf spans X..X+14, from Yb-18 to Yb
+    // frame with a round arch reaching up into the wall top
+    rect(ctx, X - 3, Yb - 24, 20, 24, DC.frame);
+    for (let k = 0; k < 3; k++) rect(ctx, X - 3 + (3 - k), Yb - 27 + k, 20 - 2 * (3 - k), 1, DC.frame);
+    rect(ctx, X - 2, Yb - 23, 1, 23, DC.frameL); rect(ctx, X + 15, Yb - 23, 1, 23, DC.frameL);
+    rect(ctx, X - 1, Yb - 26, 16, 1, DC.frameH);
     if (door.kind === 'final') {
-      rect(ctx, X, Y + 1, 12, 14, '#1a1218'); for (let i = 0; i < 12; i += 2) px(ctx, X + i, Y + 2 + ((i * 3) % 11), P.bone);
-      ellipse(ctx, X + 6, Y + 8, 3, 3, P.brass2); px(ctx, X + 6, Y + 8, P.turq); return;
+      rect(ctx, X, Yb - 24, 14, 24, '#1a1218'); for (let i = 0; i < 14; i += 2) px(ctx, X + i, Yb - 22 + ((i * 5) % 20), P.bone);
+      ellipse(ctx, X + 7, Yb - 11, 3, 3, P.brass2); px(ctx, X + 7, Yb - 11, P.turq); return;
     }
-    const w = Math.round(12 * (1 - open));
+    // fanlight: a half-round of stained glass
+    rect(ctx, X, Yb - 24, 14, 5, DC.void);
+    for (let i = 0; i < 14; i++) { const d = Math.abs(i - 6.5); const hh = d < 3 ? 5 : d < 5.5 ? 4 : 3; const c = i % 4 === 1 ? DC.glass2 : i % 4 === 3 ? DC.glass3 : DC.glass; rect(ctx, X + i, Yb - 19 - hh + 1, 1, hh - 1, c); }
+    rect(ctx, X + 6, Yb - 23, 2, 4, DC.frame); rect(ctx, X, Yb - 19, 14, 1, DC.frame);
+    // the room beyond: violet dark with a slow mist
+    rect(ctx, X, Yb - 18, 14, 18, DC.void);
+    for (let i = 0; i < 4; i++) rect(ctx, X, Yb - 4 - i * 2 + Math.round(Math.sin(t * 1.3 + i) * 0.6), 14, 1, 'rgba(90,60,200,' + (0.25 - i * 0.05) + ')');
+    const w = Math.round(14 * (1 - open * 0.86));
     if (w > 0) {
-      const c = door.sealed ? '#2a2028' : '#4a2a18';
-      rect(ctx, X, Y + 1, w, 14, c); rect(ctx, X + 1, Y + 2, Math.max(0, w - 2), 5, shade(c, 0.12)); rect(ctx, X + 1, Y + 8, Math.max(0, w - 2), 6, shade(c, 0.12));
-      if (w > 9) { px(ctx, X + w - 3, Y + 8, P.brass2); px(ctx, X + w - 3, Y + 9, P.brassD); }
-    } else { ctx.fillStyle = 'rgba(240,168,74,0.08)'; ctx.fillRect(X, Y + 1, 12, 14); }
-    rect(ctx, X - 2, Y - 1, 16, 2, R ? R.trim : P.wood2); rect(ctx, X + 4, Y - 2, 4, 1, P.brass);
+      rect(ctx, X, Yb - 18, w, 18, C.leaf); rect(ctx, X + w - 1, Yb - 18, 1, 18, C.leafD); rect(ctx, X, Yb - 18, w, 1, C.leafL);
+      if (w > 5) {
+        const pw = w - 4;
+        rect(ctx, X + 2, Yb - 16, pw, 6, C.panel); rect(ctx, X + 2, Yb - 16, pw, 1, C.panelL); rect(ctx, X + 2, Yb - 16, 1, 6, C.panelL);
+        rect(ctx, X + 2, Yb - 8, pw, 6, C.panel); rect(ctx, X + 2, Yb - 8, pw, 1, C.panelL); rect(ctx, X + 2, Yb - 8, 1, 6, C.panelL);
+      }
+      if (w > 10) { rect(ctx, X + w - 3, Yb - 10, 2, 2, P.brass2); px(ctx, X + w - 3, Yb - 10, P.amber3); }
+      if (door.sealed) { for (let i = 0; i < w; i++) { px(ctx, X + i, Yb - 17 + Math.round(i * 16 / 14), P.iron3); px(ctx, X + i, Yb - 2 - Math.round(i * 16 / 14), P.iron3); } }
+    }
+    // threshold step on the floor
+    rect(ctx, X - 2, Yb, 18, 2, DC.frameL); rect(ctx, X - 2, Yb, 18, 1, DC.frameH);
   } else if (door.side === 'W' || door.side === 'E') {
-    const X = sx + (door.side === 'W' ? 9 : 2), Y = sy;
-    rect(ctx, X, Y - 2, 5, 18, P.woodD);
-    rect(ctx, X + 1, Y - 1, 3, 16, open > 0.5 ? '#0a0808' : '#4a2a18');
-    rect(ctx, X + (door.side === 'W' ? 4 : 0), Y - 1, 1, 16, '#2a1a10');
-    if (open < 0.5) px(ctx, X + 2, Y + 8, P.brass2);
+    // seen from above: a gap through the wall, framed jambs, and the top edge of the leaf
+    const s = door.side === 'W' ? 1 : -1, xe = door.side === 'W' ? sx + 16 : sx, xin = (x, w) => s > 0 ? x - w : x; // x of a strip of width w ending at the room edge
+    rect(ctx, sx, sy + 1, 16, 14, DC.void);
+    for (let i = 0; i < 4; i++) rect(ctx, s > 0 ? sx + i * 2 : sx + 14 - i * 2, sy + 1, 2, 14, 'rgba(90,60,210,' + (0.05 + i * 0.05 + open * 0.12) + ')');
+    // jamb tops, north and south, standing proud of the wall
+    for (const jy of [sy - 3, sy + 15]) {
+      rect(ctx, xin(xe + s * 4, 14), jy, 14, 4, DC.frame);
+      rect(ctx, xin(xe + s * 4, 14), jy, 14, 1, DC.frameH);
+      rect(ctx, xin(xe + s * 4, 5), jy + 1, 5, 3, DC.frameL);
+      rect(ctx, xin(xe + s * 4, 1), jy, 1, 4, DC.glass);
+    }
+    // threshold on the floor
+    rect(ctx, xin(xe + s * 4, 4), sy + 1, 4, 14, DC.frameL); rect(ctx, xin(xe + s * 4, 1), sy + 1, 1, 14, DC.frameH);
+    // the top edge of the leaf, lit from the room; it swings in on its north hinge
+    const top = door.sealed ? { m: DC.sealedL, l: '#7a7290', d: '#2a2634', p: '#3a3448' } : { m: '#5a64d8', l: '#9aa0ff', d: '#262a78', p: '#8a62e0' };
+    const hx = xe - s * 1, hy = sy + 1, a = open * 1.25, len = 14;
+    for (let i = 0; i < len; i++) {
+      const x = Math.round(hx + s * Math.sin(a) * i), y = Math.round(hy + Math.cos(a) * i);
+      rect(ctx, x - 2, y, 5, 1, top.m);
+      px(ctx, x + 2 * s, y, top.l); px(ctx, x - 2 * s, y, top.d);
+      if (i === 3 || i === 10) rect(ctx, x - 1, y, 3, 1, top.p);
+      if (i === 8 && open < 0.3) { rect(ctx, s > 0 ? x + 3 : x - 4, y, 2, 2, P.brass2); px(ctx, s > 0 ? x + 3 : x - 3, y, P.amber3); }
+    }
+    if (door.sealed) for (let i = 2; i < 14; i += 4) rect(ctx, xin(xe + s * 1, 6), sy + i, 6, 1, P.iron3);
   } else {
     const X = sx + 2, Y = sy + 2;
     rect(ctx, X - 1, Y, 14, 5, P.woodD); rect(ctx, X, Y, 12, 3, '#3a2214'); rect(ctx, X, Y, 12, 1, '#5a3a22');
   }
+}
+// additive pass: the fanlight glass catches whatever light lies beyond
+function drawDoorGlow(ctx, door, sx, sy, t) {
+  if (door.kind !== 'exit' || door.sealed) return;
+  const a = 0.22 + 0.06 * Math.sin(t * 0.9 + door.tx) + (door.openT || 0) * 0.3;
+  if (door.side === 'N') glowDot(ctx, sx + 8, sy - 2, 9 + (door.openT || 0) * 8, 'rgba(150,110,255,A)', a);
+  else { const s = door.side === 'W' ? 1 : -1, xe = door.side === 'W' ? sx + 16 : sx; glowDot(ctx, xe - s * 6, sy + 8, 8 + (door.openT || 0) * 8, 'rgba(150,110,255,A)', a); }
 }
 
 function drawChest(ctx, c, sx, sy, t) {

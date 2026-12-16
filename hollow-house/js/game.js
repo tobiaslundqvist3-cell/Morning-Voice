@@ -60,7 +60,7 @@ function startRun() {
     stats: { thrown: 0, burned: 0, kills: 0, shots: 0, rooms: 0 }, sinceBell: 0, prevName: 'Society Camp', firstRun: S.runs === 1, weapons: S.weapons.slice()
   };
   if (S.truenorth) G.run.hasKey = true;
-  const spec = { type: 'start', arch: 'parlor', name: 'The Foyer', depth: 0, seed: (rnd() * 1e9) | 0, firstRun: G.run.firstRun, exits: G.run.firstRun ? 1 : 2 };
+  const spec = { type: 'start', arch: 'parlor', name: 'The Foyer', depth: 0, seed: (rnd() * 1e9) | 0, firstRun: G.run.firstRun, exits: 2 };
   enterRoom(spec, null);
   G.player.held = 1;
   Audio.setAmbience(1);
@@ -89,12 +89,34 @@ function enemiesFor(type, d, r) {
 }
 function nextPage() { for (let i = 0; i < LORE.length; i++) if (!S.journal.pages.includes(i) && !G.run.pagesQueued?.includes(i)) return i; return null; }
 
+// What each kind of room is like, shown as properties on the door cards. Level: 0 good, 1 mixed, 2 bad.
+const ARCH_TRAITS = {
+  parlor:  { fire: ['Some fuel', 1], light: ['Dim', 1] },
+  library: { fire: ['Tinder-dry', 2], light: ['Dark stacks', 2] },
+  dining:  { fire: ['Some fuel', 1], light: ['Candelabras', 0] },
+  study:   { fire: ['Paper everywhere', 2], light: ['Dim', 1] },
+  nursery: { fire: ['Cloth & wicker', 2], light: ['Dim', 1] },
+  gallery: { fire: ['Little fuel', 0], light: ['Pitch dark', 2] },
+  conserv: { fire: ['Damp, little fuel', 0], light: ['Moonlit', 0] },
+  cellar:  { fire: ['Lamp oil', 2], light: ['Pitch dark', 2] },
+  bedroom: { fire: ['Cloth', 1], light: ['Dim', 1] }
+};
+function choiceProps(c) {
+  if (c.type === 'puzzle') return [['Creatures', 'None', 0], ['Test', PUZZLE_RULES[c.puzzle].short || 'Light', 1], ['Chest', 'Sealed', 1]];
+  if (c.type === 'boss') return [['Creatures', 'Guardian', 2], ['Light', 'Shrouded', 2], ['Exit', 'Bell-Cage', 0]];
+  if (c.type === 'final') return [['Creatures', 'Unknown', 2], ['Light', 'His', 2], ['Exit', 'None', 2]];
+  const T = ARCH_TRAITS[c.arch];
+  const crowd = c.type === 'resource' ? ['Few', 0] : c.depth >= 6 ? ['A nest', 2] : ['Several', 2];
+  const out = [['Fire', T.fire[0], T.fire[1]], ['Light', T.light[0], T.light[1]], ['Creatures', crowd[0], crowd[1]]];
+  return out;
+}
 function makeChoices() {
   const d = G.run.depth + 1, seed0 = (rnd() * 1e9) | 0, r = RNG(seed0);
   const ch = [];
   if (d === 4 && !S.shards.includes('shard1') && !bagHas('shard1')) {
     ch.push({ type: 'boss', arch: 'gallery', name: 'The Shrouded Gallery', danger: 5, seed: r.int(1, 1e9), bell: true,
       reward: 'Needle Shard I · a way home', desc: 'Dust sheets over every frame. Something tall stands under one of them, waiting.', omen: 'The gallery\'s guardian. The way back to camp lies beyond it.' });
+    for (const c of ch) c.props = choiceProps(c);
     return ch;
   }
   const archs = r.shuffle(Object.keys(ARCH));
@@ -125,6 +147,7 @@ function makeChoices() {
   if (G.run.hasKey && d >= 6 && !S.vaneDown) {
     ch.push({ type: 'final', arch: 'study', name: 'The Unmapped Door', danger: 5, seed: r.int(1, 1e9), reward: 'The end of the map', desc: 'The compass needle swings and holds. There is a door here that was never on any plan.', omen: 'True North points here.' });
   }
+  for (const c of ch) c.props = choiceProps(c);
   return ch;
 }
 function roomDesc(arch, type, r) {
@@ -211,17 +234,18 @@ function enterRoom(spec, fromDoor) {
 function useDoor(door) {
   if (door.kind === 'entrance') { Audio.locked(); floatText(G.player.x, G.player.y - 30, 'IT WILL NOT OPEN', P.paper); hint('entrance', 'The door behind you will not open from this side. The house only goes forward.'); return; }
   if (door.kind === 'final') return;
-  const choices = makeChoices();
+  if (door.sealed) { Audio.locked(); floatText(G.player.x, G.player.y - 30, 'SEALED', P.paper); return; }
+  const choices = door.choices || (door.choices = makeChoices());
   G.mode = 'choose';
-  Audio.door();
-  UI.showChoices(choices, (c) => {
+  Audio.door(); Audio.creak && Audio.creak();
+  door.target = 0.45; // the door eases ajar; violet light spills out before the rooms are dealt
+  setTimeout(() => UI.showChoices(choices, (c) => {
+    door.target = 1;
     G.mode = 'run';
-    door.openT = 0.01; door.opening = true;
-    const p = G.player;
-    startInteract(p, 0.4, () => {
+    startInteract(G.player, 0.5, () => {
       fadeOut(() => { enterRoom(specFromChoice(c), door); fadeIn(); });
     });
-  }, () => { G.mode = 'run'; });
+  }, () => { G.mode = 'run'; door.target = 0; }), 520);
 }
 
 let fadeCb = null;
@@ -635,6 +659,16 @@ function update(dt) {
     if (G.fade >= 1 && G.fadeDir > 0) { G.fadeDir = 0; const cb = fadeCb; fadeCb = null; cb && cb(); }
     if (G.fade <= 0 && G.fadeDir < 0) G.fadeDir = 0;
   }
+  if (G.room) {
+    let moving = false;
+    for (const d of G.room.doors) {
+      if (d.target == null) continue;
+      const k = d.target > (d.openT || 0) ? 2.2 : 3;
+      d.openT = (d.openT || 0) + clamp(d.target - (d.openT || 0), -dt * k, dt * k); moving = true;
+      if (Math.abs(d.openT - d.target) < 0.001) { d.openT = d.target; if (!d.target) d.openT = 0; d.target = null; }
+    }
+    if (moving && G.mode === 'choose') collectLights();
+  }
   if (G.mode !== 'run' && G.mode !== 'dying' && G.mode !== 'extracting') return;
   const p = G.player;
   if (IN.aim) IN.aim.t += dt;
@@ -643,7 +677,6 @@ function update(dt) {
   if (IN.aim && IN.aim.src === 'touch') { const t = aimTarget(); if (t && Math.hypot(IN.aim.x - IN.aim.ox, IN.aim.y - IN.aim.oy) > 6) p.aim = t.ang; }
   if (!p.hidden) updatePlayer(p, dt, inp);
   // door opening animation
-  for (const d of G.room.doors) if (d.opening) d.openT = Math.min(1, d.openT + dt * 3);
   // bell cage animation
   const b = G.room.bell;
   if (b) { b.t += dt; if (b.state === 'descending' && b.t > 1.6) { b.state = 'down'; b.t = 0; Audio.stoneHit(); shake(1); } }
@@ -729,6 +762,12 @@ function collectLights() {
   for (const pr of G.projs) if (pr.kind === 'wave' || (pr.kind === 'stone' && pr.fire)) get(pr, { x: pr.x, y: pr.y + 8, r: pr.kind === 'wave' ? 44 : 28, i: 0.8, seed: 2 });
   if (R.bell && R.bell.state !== 'up') get(R.bell, { x: R.bell.x + 12, y: R.bell.y + R.bell.d - 6, r: 30, i: 0.55, color: [95, 224, 200], steady: true });
   else if (R.bell) get(R.bell, { x: R.bell.x + 12, y: R.bell.y + R.bell.d - 6, r: 16, i: 0.4, color: [95, 224, 200], steady: true });
+  for (const d of R.doors) {
+    if (d.kind !== 'exit' || d.sealed) continue;
+    const o = d.openT || 0;
+    const x = d.side === 'N' ? d.tx * TILE + 8 : d.side === 'W' ? TILE + 6 : d.tx * TILE - 6, y = d.side === 'N' ? 2 * TILE + 4 : d.ty * TILE + 8;
+    get(d, { x, y, r: 30 + o * 40, i: 0.3 + o * 0.45, color: [140, 110, 255], steady: true, seed: 0 });
+  }
   for (const e of G.enemies) if (e.kind === 'vane' && !e.dead && !e.dark) get(e, { x: e.x, y: e.y - 6, r: 34, i: 0.6, seed: 4, flame: true });
   G.lightCache = next; G.lights = L;
 }
@@ -807,6 +846,7 @@ function render() {
   ctx.drawImage(Light.canvas(), 0, 0);
   ctx.globalCompositeOperation = 'lighter';
   // flame glows, embers, eyes in the dark
+  for (const d of R.doors) { const [x, y] = S2(d.tx * TILE, d.ty * TILE); drawDoorGlow(ctx, d, x, y, t); }
   for (const [x, y, s] of flames) glowDot(ctx, x, y, 7 * s + flick(t, x) * 0.6, 'rgba(255,170,90,A)', 0.35);
   for (const p of G.parts) if (p.add) { const [x, y] = S2(p.x, p.y - p.z); const a = clamp(p.life / p.max, 0, 1); ctx.globalAlpha = a; px(ctx, x, y, p.c); ctx.globalAlpha = 1; }
   ctx.globalCompositeOperation = 'source-over';

@@ -218,16 +218,20 @@ const UI = (() => {
 
   // ── door choices: three illustrated artifacts
   function showChoices(choices, onPick, onCancel) {
-    const p = h('div', 'choices', `<div class="ch-head">Beyond this door…</div><div class="cards"></div><button class="brass ghost" id="ch-back">Step back</button>`);
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const p = h('div', 'choices', `<div class="ch-glow"></div><div class="ch-head">Beyond this door…</div><div class="cards"></div><button class="brass ghost" id="ch-back">Step back</button>`);
+    let picked = false, anim = 0;
     const wrap = push(p, { cls: 'dim', onClose: () => { clearInterval(anim); if (!picked) onCancel(); } });
-    let picked = false;
-    const cards = $('.cards', p), cvs = [];
+    const cards = $('.cards', p), cvs = [], els = [];
+    const lv = ['good', 'mid', 'bad'];
     choices.forEach((c, i) => {
-      const card = h('button', 'card k-' + c.type);
+      const card = h('button', 'card k-' + c.type + (calm ? '' : ' deal'));
       const [cv, cx] = makeCanvas(72, 96); cv.className = 'card-art';
       drawCard(cx, c.type, c.seed, 0); cvs.push([cx, c]);
-      card.appendChild(cv);
+      const side = h('div', 'card-side'); side.appendChild(cv); card.appendChild(side);
       const danger = '<span class="dg">' + Array.from({ length: 5 }, (_, j) => `<i class="${j < c.danger ? 'on' : ''}"></i>`).join('') + '</span>';
+      const props = (c.props || []).map(([k, v, l], j) => `<span class="pr ${lv[l]}" style="--d:${900 + i * 160 + j * 70}ms"><b>${k}</b>${v}</span>`).join('');
+      side.appendChild(h('div', 'c-props', props));
       card.appendChild(h('div', 'card-text', `
         <div class="c-type">${ROOM_TYPES[c.type].label}</div>
         <div class="c-name">${c.name}</div>
@@ -235,12 +239,33 @@ const UI = (() => {
         <div class="c-rew">${c.reward}</div>
         <div class="c-desc">${c.desc}</div>
         ${c.omen ? `<div class="c-omen">${c.bell ? img('compass', 1, 'mini') : ''}${c.omen}</div>` : ''}`));
-      card.style.animationDelay = (i * 90) + 'ms';
-      card.onclick = () => { if (picked) return; picked = true; Audio.door(); closeTop(); onPick(c); };
-      cards.appendChild(card);
+      card.onclick = () => {
+        if (picked) return; picked = true; Audio.door();
+        if (calm || !card.animate) { closeTop(); onPick(c); return; }
+        els.forEach(o => { if (o !== card) o.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(24px) scale(.94)' }], { duration: 320, easing: 'ease-in', fill: 'forwards' }); });
+        card.animate([{ transform: 'none' }, { transform: 'translateY(-6px) scale(1.06)', filter: 'brightness(1.35)' }, { transform: 'scale(1.1)', opacity: 0, filter: 'brightness(2.2)' }], { duration: 520, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' });
+        p.querySelector('.ch-head').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+        setTimeout(() => { closeTop(); onPick(c); }, 480);
+      };
+      cards.appendChild(card); els.push(card);
+    });
+    // deal the cards out of the doorway: they rise from a point below centre, turn over and settle
+    if (!calm && cards.animate) requestAnimationFrame(() => {
+      const box = cards.getBoundingClientRect(), cxm = box.left + box.width / 2, cym = box.top + box.height * 0.65;
+      els.forEach((card, i) => {
+        const r = card.getBoundingClientRect(), dx = cxm - (r.left + r.width / 2), dy = cym - (r.top + r.height / 2);
+        card.classList.remove('deal');
+        card.animate([
+          { transform: `translate(${dx}px, ${dy + 30}px) scale(.3) rotateY(100deg)`, opacity: 0, filter: 'brightness(2.4) saturate(.2)' },
+          { offset: 0.45, opacity: 1 },
+          { offset: 0.7, transform: `translate(${dx * 0.04}px, -10px) scale(1.03) rotateY(-6deg)`, filter: 'brightness(1.25) saturate(.9)' },
+          { transform: 'none', opacity: 1, filter: 'none' }
+        ], { duration: 900, delay: 160 + i * 170, easing: 'cubic-bezier(.22,.8,.26,1)', fill: 'backwards' });
+        setTimeout(() => Audio.page && Audio.page(), 160 + i * 170);
+      });
     });
     const t0 = performance.now();
-    const anim = setInterval(() => { const t = (performance.now() - t0) / 1000; for (const [cx, c] of cvs) drawCard(cx, c.type, c.seed, t); }, 90);
+    anim = setInterval(() => { const t = (performance.now() - t0) / 1000; for (const [cx, c] of cvs) drawCard(cx, c.type, c.seed, t); }, 90);
     $('#ch-back', p).onclick = () => closeTop();
     if (!S.hints.choice) { S.hints.choice = 1; save(); hint('Each door can open onto three different rooms. A Resource room is safer, High Risk pays better, and a Puzzle rewards patience. Listen for the bell.'); }
   }

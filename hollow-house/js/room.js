@@ -75,7 +75,7 @@ function Room(spec) {
 
   // ── exits
   const isFloor = (x, y) => at(x, y) === 0;
-  const exitCount = spec.exits != null ? spec.exits : (spec.type === 'puzzle' ? r.int(1, 2) : r.int(1, 3));
+  const exitCount = Math.max(2, spec.exits != null ? spec.exits : (spec.type === 'puzzle' || spec.type === 'boss' ? 2 : r.int(2, 3)));
   const cands = [];
   for (let x = 2; x < W - 2; x++) if (at(x, 1) === 1 && at(x, 0) === 1 && isFloor(x, 2) && isFloor(x, 3) && Math.abs(x - ex) > 0) cands.push({ side: 'N', tx: x, ty: 1 });
   for (let y = 3; y < H - 3; y++) {
@@ -88,6 +88,7 @@ function Room(spec) {
     const side = spec.type === 'puzzle' || spec.type === 'boss' || spec.type === 'final' ? 'N' : sides[i % 3];
     let pool = cands.filter(c => c.side === side && !chosen.some(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty) < 4));
     if (!pool.length) pool = cands.filter(c => !chosen.some(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty) < 4));
+    if (!pool.length && i < 2) pool = cands.filter(c => !chosen.some(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty) < 3));
     if (!pool.length) break;
     // prefer central positions on the wall
     pool.sort((a, b) => (Math.abs(a.tx - W / 2) + Math.abs(a.ty - H / 2)) - (Math.abs(b.tx - W / 2) + Math.abs(b.ty - H / 2)));

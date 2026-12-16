@@ -177,7 +177,7 @@ const MAP_NOTES = [
 ];
 
 const PUZZLE_RULES = {
-  braziers: { name: 'The Brazier Chapel', clue: 'Braziers: the painting on the wall shows the order. Count the candles above each brazier\'s symbol, fewest first.' },
-  plates:   { name: 'The Sun Room', clue: 'Sun and moon plates: light every sun plate at the same time. The moon plate must stay in darkness or it resets the mechanism.' },
-  altar:    { name: 'The Ash Altar', clue: 'Ash altar: the inscription on the floor only shows in light. It names the portrait that must burn. Burn any other and the frames come alive.' }
+  braziers: { name: 'The Brazier Chapel', short: 'Order of flames', clue: 'Braziers: the painting on the wall shows the order. Count the candles above each brazier\'s symbol, fewest first.' },
+  plates:   { name: 'The Sun Room', short: 'Sun & shadow', clue: 'Sun and moon plates: light every sun plate at the same time. The moon plate must stay in darkness or it resets the mechanism.' },
+  altar:    { name: 'The Ash Altar', short: 'Read, then burn', clue: 'Ash altar: the inscription on the floor only shows in light. It names the portrait that must burn. Burn any other and the frames come alive.' }
 };
