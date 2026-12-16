@@ -199,7 +199,7 @@ img.mini { image-rendering: pixelated; width: 16px; height: 16px; vertical-align
 .k-vault .c-type { color: #7ee8a0; }
 .choices.green .ch-glow { filter: hue-rotate(-120deg) saturate(1.2); }
 .choices.green .cards .card { box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(110,240,150,.25), 0 10px 30px rgba(0,0,0,.6), 0 0 26px rgba(90,230,130,.14); }
-.k-passage .c-type { color: #c8b898; } .k-under .c-type { color: #7ab8b0; }
+.k-passage .c-type { color: #c8b898; } .k-merchant .c-type { color: #f0c860; } .k-under .c-type { color: #7ab8b0; }
 .choices.under .ch-glow { filter: hue-rotate(-90deg) saturate(.45) brightness(.6); }
 .choices.under .cards .card { box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(110,170,170,.22), 0 10px 30px rgba(0,0,0,.7), 0 0 26px rgba(60,120,120,.12); } .k-risk .c-type { color: #d06050; } .k-puzzle .c-type { color: var(--turq); } .k-boss .c-type { color: #e8e0cc; } .k-final .c-type { color: var(--amber2); }
 .c-name { font-size: 19px; color: var(--amber2); margin: 1px 0 3px; line-height: 1.1; }
@@ -219,6 +219,29 @@ img.mini { image-rendering: pixelated; width: 16px; height: 16px; vertical-align
 .c-rew { font-size: 14px; color: #d8c8a8; margin-top: 3px; }
 .c-desc { font-size: 14px; color: #a8987a; font-style: italic; margin-top: 4px; line-height: 1.3; }
 .c-omen { font-size: 13.5px; color: var(--turq); margin-top: 6px; font-style: italic; }
+
+/* ── the merchant ─────────────────────────────────────── */
+.merchant { max-width: min(640px, 96vw); }
+.merchant .sub.hand { font-family: 'Caveat', cursive; font-size: 20px; color: #d8c49a; margin: 0 0 8px; }
+.wares { display: flex; flex-direction: column; gap: 8px; }
+.ware { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: rgba(0,0,0,.25); border: 1px solid rgba(240,200,96,.22); }
+.ware.sold { opacity: .45; }
+.ware .w-ico { flex: 0 0 auto; background: rgba(0,0,0,.3); border: 1px solid rgba(240,200,96,.3); padding: 2px; }
+.ware .w-body { flex: 1; min-width: 0; }
+.w-name { font-size: 18px; color: var(--amber2); }
+.w-prop { font-size: 14px; color: #c8b898; font-style: italic; line-height: 1.25; }
+.w-price { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.cost { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; padding: 1px 6px; border: 1px solid rgba(208,96,80,.45); color: #f0c8a0; background: rgba(60,10,10,.25); }
+.purse { margin-top: 10px; font-size: 14px; color: #a89878; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.slot.ex { box-shadow: inset 0 0 0 1px rgba(240,200,96,.6); }
+@media (max-height: 520px) {
+  .panel.merchant { padding: 10px 16px 8px; max-height: 96vh; }
+  .merchant h2 { font-size: 20px; margin: 0; } .merchant .sub.hand { font-size: 16px; margin: 0 0 4px; line-height: 1.1; }
+  .wares { gap: 4px; } .ware { padding: 3px 6px; gap: 8px; } .ware .w-ico img { width: 32px; height: 32px; }
+  .w-name { font-size: 15px; } .w-prop { font-size: 12px; } .w-price { margin-top: 2px; } .cost { font-size: 12px; padding: 0 5px; }
+  .ware .brass { padding: 4px 12px; font-size: 15px; }
+  .purse { margin-top: 4px; font-size: 12.5px; } .merchant .row { margin-top: 4px; } .merchant .row .brass { padding: 3px 12px; font-size: 15px; }
+}
 
 /* ── messages ──────────────────────────────────────────── */
 #toast { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translate(-50%, -20px); opacity: 0; transition: all .35s; z-index: 30; pointer-events: none;

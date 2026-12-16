@@ -216,9 +216,23 @@ function drawIcon(ctx, id, x, y, t = 0, world = false) {
     case 'satchel': R(3, 5, 10, 9, P.wood2); R(3, 5, 10, 4, P.wood3); R(7, 8, 2, 2, P.brass2); R(5, 2, 6, 1, P.woodD); R(4, 3, 1, 2, P.woodD); R(11, 3, 1, 2, P.woodD); break;
     case 'heart': R(3, 4, 4, 5, P.red3); R(9, 4, 4, 5, P.red3); R(2, 5, 12, 4, P.red3); R(3, 9, 10, 2, P.red3); R(5, 11, 6, 2, P.red3); R(7, 13, 2, 1, P.red3); R(4, 5, 2, 1, '#e08070'); break;
     case 'journal': R(3, 2, 10, 12, '#3a2a20'); R(4, 3, 8, 10, '#5a3a28'); R(12, 4, 1, 8, P.paper); R(6, 6, 4, 1, P.brass); R(7, 7, 2, 3, P.brass); break;
+    case 'phoenix': // a coil of red-gold wick, glowing at the tip
+      for (let i = 0; i < 10; i++) R(3 + i, 12 - Math.round(Math.sin(i * 0.9) * 3) - (i >> 1), 1, 2, i % 2 ? '#f0c860' : '#e06a30');
+      drawFlame(ctx, x + 13, y + 4, 0.6, t, 9); break;
+    case 'skeleton': // a toothless key of yellowed bone
+      E(5, 6, 3, 3, '#d8ccb0'); E(5, 6, 1, 1, '#3a2a1a'); R(7, 7, 7, 2, '#d8ccb0'); R(7, 7, 7, 1, '#f0e8d0'); R(13, 9, 1, 2, '#c8bca0'); R(3, 4, 1, 1, '#fff'); break;
+    case 'hearthstone': // a warm, smooth stone with a slow ember heart
+      E(8, 9, 6, 5, '#5a3a32'); E(8, 9, 5, 4, '#7a4a3a'); E(8, 9, 2, 2, '#e06a30'); R(8, 8, 1, 1, '#f0c860'); R(5, 6, 2, 1, '#9a6a5a'); break;
+    case 'whistle': // a brass whistle on a red cord
+      for (let i = 0; i < 6; i++) R(2 + i, 3 + (i % 2), 1, 1, P.red2); R(7, 6, 7, 4, P.brassD); R(7, 6, 7, 3, P.brass2); R(7, 6, 7, 1, P.brass3); R(10, 7, 2, 1, '#2a1a0c'); E(6, 8, 2, 2, P.brass); break;
+    case 'salamander': // a scaled red gauntlet
+      R(4, 6, 8, 8, '#7a2a1a'); R(4, 6, 8, 2, '#a83a2a'); for (let i = 0; i < 4; i++) R(4 + i * 2, 3, 1, 4, '#a83a2a'); R(12, 8, 2, 3, '#a83a2a');
+      for (let i = 0; i < 3; i++) R(5 + i * 2, 9 + (i % 2), 1, 1, '#d85a3a'); R(4, 13, 8, 1, P.brassD); break;
+    case 'lantern': // a ship's lantern with a bright lens
+      R(6, 1, 4, 1, P.iron3); R(7, 2, 2, 1, P.iron3); R(4, 3, 8, 2, P.iron2); R(4, 5, 8, 7, '#2a2c32'); R(5, 6, 6, 5, '#78d8ff'); R(6, 7, 4, 3, '#d0f0ff'); R(4, 12, 8, 2, P.iron2); R(7, 8, 2, 1, '#fff'); break;
     case 'map': R(2, 3, 12, 10, P.paper); R(6, 3, 1, 10, P.paperD); R(10, 3, 1, 10, P.paperD); R(3, 6, 3, 1, P.red2); R(7, 9, 3, 1, P.red2); R(8, 5, 1, 1, P.ink); break;
   }
-  if (world && ['locket', 'eye', 'wren', 'astrolabe', 'shard', 'wickguard', 'monocle', 'ember'].includes(id)) {
+  if (world && ['locket', 'eye', 'wren', 'astrolabe', 'shard', 'wickguard', 'monocle', 'ember', 'phoenix', 'skeleton', 'hearthstone', 'whistle', 'salamander', 'lantern'].includes(id)) {
     if (Math.sin(t * 2.5 + x) > 0.85) { R(11, 2, 1, 1, '#fff'); R(10, 3, 3, 1, 'rgba(255,255,255,0.6)'); }
   }
 }
@@ -234,6 +248,7 @@ function drawCard(ctx, kind, seed, t) {
     puzzle:   { a: '#4a4a55', b: '#6a6a78', c: '#22222a', trim: P.teal4, trimD: P.teal, gem: P.turq },
     boss:     { a: '#141418', b: '#2a2a30', c: '#000', trim: P.bone, trimD: '#6a6050', gem: P.bone2 },
     final:    { a: '#3a2a10', b: P.brass, c: '#1a1208', trim: P.brass3, trimD: P.brassD, gem: P.turq2 },
+    merchant: { a: '#4a1a1e', b: '#6e2a2c', c: '#1a0808', trim: '#f0c860', trimD: '#7a5a22', gem: '#fff0a0' },
     under:    { a: '#13262a', b: '#24414a', c: '#030809', trim: '#5e9a94', trimD: '#1f3a3e', gem: '#a8e8dc' },
     passage:  { a: '#3a3226', b: '#5c5040', c: '#14100a', trim: '#a8946a', trimD: '#4e4230', gem: P.amber },
     vault:    { a: '#173a24', b: '#2e6a40', c: '#06120a', trim: '#6ae08a', trimD: '#22603a', gem: '#c8ffd8' }
@@ -265,6 +280,7 @@ function drawCard(ctx, kind, seed, t) {
   if (kind === 'risk') { for (let i = 0; i < 3; i++) for (let j = 0; j < 9; j++) px(ctx, W - 12 - i * 3 + (j >> 2), 30 + j * 3 + i, '#0a0a0e'); } // claw marks across the frame
   if (kind === 'puzzle') { for (let i = 0; i < 5; i++) px(ctx, 3, 20 + i * 12, P.turq); for (let i = 0; i < 5; i++) px(ctx, W - 4, 26 + i * 12, P.turq); }
   if (kind === 'resource') { rect(ctx, 2, H / 2 - 6, 2, 12, P.brassD); rect(ctx, W - 4, H / 2 - 6, 2, 12, P.brassD); }
+  if (kind === 'merchant') { for (let i = 0; i < 6; i++) { px(ctx, 3, 14 + i * 11, F.trim); px(ctx, W - 4, 19 + i * 11, F.trim); } } // gilt studs
   if (kind === 'under') { for (let i = 0; i < 6; i++) { px(ctx, 3, 14 + i * 11, '#3a3428'); px(ctx, 4, 15 + i * 11, '#3a3428'); px(ctx, W - 4, 19 + i * 11, '#3a3428'); } } // roots through the frame
   if (kind === 'passage') { for (let y = 12; y < H - 24; y += 8) { px(ctx, 3, y, F.trimD); px(ctx, W - 4, y + 4, F.trimD); } } // plain plaster, a few nail heads
 }
@@ -273,6 +289,7 @@ function drawEmblem(ctx, kind, x, y, F) {
   if (kind === 'resource') { R(3, 0, 2, 2, F.gem); R(2, 2, 4, 1, F.trim); R(3, 3, 2, 6, F.trim); }           // a torch
   else if (kind === 'risk') { R(1, 1, 6, 6, F.trim); R(2, 3, 1, 2, '#111'); R(5, 3, 1, 2, '#111'); R(3, 0, 2, 1, F.gem); R(2, 7, 4, 1, F.trimD); } // cracked mask
   else if (kind === 'puzzle') { R(0, 4, 8, 1, F.trim); R(4, 0, 1, 9, F.trim); R(2, 2, 5, 5, F.trimD); R(3, 3, 3, 3, F.gem); } // glyph
+  else if (kind === 'merchant') { ellipse(ctx, x + 4, y + 4, 4, 4, F.trimD); ellipse(ctx, x + 4, y + 4, 3, 3, F.trim); R(3, 2, 2, 5, F.trimD); R(4, 3, 1, 1, F.gem); } // a gold coin
   else if (kind === 'under') { R(0, 1, 8, 7, F.trimD); R(1, 2, 6, 5, F.trim); R(1, 4, 6, 1, F.trimD); R(3, 3, 2, 2, F.gem); } // a trapdoor with its ring
   else if (kind === 'passage') { R(1, 1, 2, 8, F.trim); R(1, 1, 6, 2, F.trim); R(6, 0, 1, 4, F.gem); } // a corner, turning away
   else if (kind === 'vault') { R(1, 0, 4, 4, F.trim); R(2, 1, 2, 2, F.c); R(3, 4, 1, 5, F.trim); R(4, 6, 2, 1, F.trim); R(4, 8, 2, 1, F.trim); } // a key
@@ -315,6 +332,23 @@ function drawCardScene(ctx, kind, x, y, w, h, r, t) {
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t * 0.1; px(ctx, cx + Math.cos(a) * 18, cy + Math.sin(a) * 8, P.turq2); }
     rect(ctx, cx - 4, cy - 14, 9, 3, P.iron2); rect(ctx, cx - 1, cy - 11, 2, 9, P.iron); drawFlame(ctx, cx, cy - 14, 1, t, 5);
     for (const [sx, sy, s] of [[x + 8, y + 18, 'sun'], [x + w - 13, y + 18, 'moon'], [x + 8, y + h - 12, 'eye'], [x + w - 13, y + h - 12, 'star']]) drawSymbol(ctx, s, sx, sy, P.teal4);
+  } else if (kind === 'merchant') {
+    // a lantern-lit stall in the dark: a hooded shape, a counter of glinting things, warm gold light
+    ctx.fillStyle = '#0c0606'; ctx.fillRect(x, y, w, h);
+    const lx = x + w - 14, ly = y + 20;
+    const g = ctx.createRadialGradient(lx, ly, 1, lx, ly, 40); g.addColorStop(0, 'rgba(240,190,90,0.55)'); g.addColorStop(1, 'rgba(240,190,90,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    const cx = x + w / 2 - 4, base = y + h - 14;
+    rect(ctx, cx - 9, base - 30, 18, 22, '#3a2a1a');                                                     // the pack
+    rect(ctx, cx - 6, base - 24, 12, 20, '#3a3a26'); rect(ctx, cx - 6, base - 24, 2, 20, '#54543a');     // the coat
+    rect(ctx, cx - 5, base - 32, 10, 9, '#2e2a20'); rect(ctx, cx - 3, base - 35, 6, 3, '#2e2a20'); rect(ctx, cx - 1, base - 37, 2, 2, '#2e2a20'); // the hood
+    rect(ctx, cx - 3, base - 30, 6, 5, '#050302');
+    if ((t % 4.2) > 0.14) { px(ctx, cx - 2, base - 28, '#f0c860'); px(ctx, cx + 1, base - 28, '#f0c860'); }
+    rect(ctx, cx - 2, base - 25, 4, 6, '#b0aca2');                                                       // the beard
+    rect(ctx, x, base - 6, w, 8, '#5a3a22'); rect(ctx, x, base - 6, w, 1, '#7a5634'); rect(ctx, x, base + 2, w, 12, '#3e2614'); // counter
+    for (let i = 0; i < w; i += 6) { rect(ctx, x + i, base + 2, 3, 2, '#7a2a2a'); rect(ctx, x + i + 3, base + 2, 3, 2, '#c8b890'); }
+    [['#e06a30'], ['#e8e0cc'], ['#78d8ff'], [P.brass2], ['#a83a2a']].forEach(([c], i) => { rect(ctx, x + 6 + i * 9, base - 5, 4, 3, c); if (Math.sin(t * 2 + i * 1.3) > 0.85) px(ctx, x + 9 + i * 9, base - 5, '#fff'); });
+    rect(ctx, lx + 3, y, 1, 18, '#3a2818'); rect(ctx, lx - 2, ly - 2, 5, 7, '#2a1a0c'); rect(ctx, lx - 1, ly - 1, 3, 5, '#f0a84a'); px(ctx, lx, ly, '#fff0a0');
   } else if (kind === 'under') {
     // a ladder down into black earth; one patch of floor lit, and iron jaws in it
     ctx.fillStyle = '#020506'; ctx.fillRect(x, y, w, h);

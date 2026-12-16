@@ -41,6 +41,7 @@ const FURN = {
   brazier:   { w: 12, d: 12, h: 12, mat: 'metal', lightable: true },
   piano:     { w: 34, d: 16, h: 16, mat: 'wood', wall: true, top: true },
   bed:       { w: 26, d: 32, h: 11, mat: 'cloth' },
+  stall:     { w: 40, d: 14, h: 16, mat: 'stone' }, // the merchant's cart: drawn with him, and it never burns
   // decor: not solid
   rug:       { w: 48, d: 32, h: 0,  mat: 'cloth', flat: true },
   curtain:   { w: 16, d: 4,  h: 26, mat: 'cloth', decor: true },
@@ -119,7 +120,25 @@ const ITEMS = {
   w_poker: { name: 'Fire Poker', kind: 'weapon', weapon: 'poker', icon: 'poker' },
   w_knife: { name: 'Explorer\'s Knife', kind: 'weapon', weapon: 'knife', icon: 'knife' },
   page:    { name: 'Torn Page', kind: 'page', icon: 'page', desc: 'A page torn from someone\'s notebook.' },
+  // the merchant's wares: exclusive, expensive, and good for one expedition
+  phoenix:    { name: 'Phoenix Wick', kind: 'exclusive', icon: 'phoenix', desc: 'A wick of red-gold thread that will not be consumed. It glows even when nothing is burning it.', prop: 'The torch in your hand never burns down. Lasts this expedition.', lore: '"Lit once, in a country I will not name. It has not gone out since." — the Pedlar' },
+  skeleton:   { name: 'Skeleton Key', kind: 'exclusive', icon: 'skeleton', desc: 'A key of yellowed bone with no teeth at all. Every lock seems to agree with it.', prop: 'Opens every locked door, and keeps no count. Lasts this expedition.', lore: '"Do not ask whose bone. He did not need it any more." — the Pedlar' },
+  hearthstone:{ name: 'Hearthstone', kind: 'exclusive', icon: 'hearthstone', desc: 'A smooth stone, warm as a hearth at night, that beats very slowly in the hand.', prop: '+2 hearts, and heals you fully at once. Lasts this expedition.', lore: '"Keep it close. It likes to be close." — the Pedlar' },
+  whistle:    { name: 'Bell Whistle', kind: 'exclusive', icon: 'whistle', desc: 'A brass whistle on a cord. Blown, it makes no sound you can hear, but somewhere above a bell answers.', prop: 'Use it from the satchel: a Bell-Cage comes down where you stand. Once.', lore: '"The Society\'s own. They will want it back. They will not get it." — the Pedlar' },
+  salamander: { name: 'Salamander Gloves', kind: 'exclusive', icon: 'salamander', desc: 'Gauntlets of scaled red leather, cool to the touch no matter what they hold.', prop: 'Fire never hurts you: not burning furniture, oil fires or fire waves. Lasts this expedition.', lore: '"Made from something that lived in a furnace, and complained when it was taken out." — the Pedlar' },
+  lantern:    { name: 'Storm Lantern', kind: 'exclusive', icon: 'lantern', desc: 'A ship\'s lantern with a lens like a lighthouse, fitted to hang from your torch hand.', prop: 'Your light reaches 40% further, and hidden things and traps show from twice as far. Lasts this expedition.', lore: '"It was looking for a coast. It found this house instead." — the Pedlar' },
   key:     { name: 'Brass Key', kind: 'runkey', icon: 'key', desc: 'A heavy brass key with a worn bow. Every lock in the house seems to take it, once.', prop: 'Opens one locked door. Kept until used, for this expedition only.', lore: 'Stamped on the bit: Q.H. The Quill House.' }
+};
+
+// The merchant: what he sells and what he asks. Prices are steep on purpose: he only deals in what keeps
+// you alive down here. 'curio' is a value in funding, paid with curios from your satchel (he gives no change).
+const MERCHANT_WARES = {
+  phoenix:     { torches: 20, curio: 60 },
+  skeleton:    { torches: 14, keys: 2 },
+  hearthstone: { torches: 12, curio: 90 },
+  whistle:     { torches: 24, keys: 1 },
+  salamander:  { torches: 16, curio: 35, oil: 1 },
+  lantern:     { torches: 15, keys: 1, curio: 20 }
 };
 
 // Camp upgrades paid for with Society funding.

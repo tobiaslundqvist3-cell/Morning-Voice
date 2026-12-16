@@ -284,6 +284,7 @@ function drawFurn(ctx, f, sx, sy, t, L) {
   const shk = f.shake > 0 ? Math.round(Math.sin(t * 60) * 1) : 0;
   const x = sx + shk, y = sy;
   if (f.charred) { drawCharred(ctx, f, x, y, t); return; }
+  if (type === 'stall') { drawMerchant(ctx, f, x, y, t); return; }
   const W = woodCols(f);
   switch (type) {
     case 'rug': {
@@ -577,6 +578,54 @@ function drawPadlock(ctx, x, y, t, door) {
   px(ctx, x + 1, y + 2, '#3a2408'); px(ctx, x + 1, y + 3, '#3a2408');               // keyhole
   if (Math.sin(t * 2.2 + door.tx) > 0.93) px(ctx, x, y, '#ffffff');
 }
+// ── The Pedlar behind his cart: a tall hooded figure with a pack frame of pots and bundles, a long grey beard,
+// two lamp-yellow eyes under the hood, and a lantern hung from a crooked pole. He blinks; the lantern sways.
+function drawMerchant(ctx, f, x, y, t) {
+  const cx = x + 20, feet = y + 2;
+  const coat = '#3a3a26', coatL = '#54543a', coatD = '#24241a', hood = '#2e2a20', hoodL = '#4a4232';
+  // pack frame behind him, loaded high
+  rect(ctx, cx - 11, feet - 36, 22, 26, '#2a1c12');
+  rect(ctx, cx - 10, feet - 35, 20, 24, '#4a3422'); rect(ctx, cx - 10, feet - 35, 20, 1, '#6a4c30');
+  rect(ctx, cx - 9, feet - 41, 7, 6, '#6a5a48'); rect(ctx, cx - 8, feet - 42, 5, 1, '#8a7a60');         // a pot
+  rect(ctx, cx + 2, feet - 40, 7, 5, '#5a3a5a'); rect(ctx, cx + 2, feet - 40, 7, 1, '#7a5a7a');         // a bolt of cloth
+  rect(ctx, cx - 1, feet - 44, 3, 9, '#7a7a84'); px(ctx, cx, feet - 45, '#c8c8d0');                     // a rolled map case
+  for (let i = 0; i < 4; i++) px(ctx, cx - 9 + i * 6, feet - 33 + (i % 2) * 3, P.brass2);             // buckles
+  // the coat
+  rect(ctx, cx - 7, feet - 26, 14, 26, coatD); rect(ctx, cx - 6, feet - 26, 12, 26, coat);
+  rect(ctx, cx - 6, feet - 26, 2, 26, coatL); rect(ctx, cx - 1, feet - 20, 1, 20, coatD);
+  for (let i = 0; i < 3; i++) rect(ctx, cx + 2 + (i % 2), feet - 18 + i * 5, 3, 2, i % 2 ? '#5a3a2a' : '#4a4a6a');  // patches
+  // the hood, peaked, and the shadow inside it
+  rect(ctx, cx - 6, feet - 34, 12, 9, hood); rect(ctx, cx - 5, feet - 37, 10, 3, hood); rect(ctx, cx - 3, feet - 39, 6, 2, hood); rect(ctx, cx - 1, feet - 41, 3, 2, hood);
+  rect(ctx, cx - 5, feet - 37, 2, 11, hoodL);
+  rect(ctx, cx - 4, feet - 33, 8, 7, '#0a0806');
+  const blink = (t + (f.seed % 7)) % 4.2 < 0.14;
+  if (!blink) { px(ctx, cx - 2, feet - 31, '#f0c860'); px(ctx, cx + 1, feet - 31, '#f0c860'); }
+  // the beard, long and grey, spilling over the coat
+  rect(ctx, cx - 3, feet - 28, 6, 3, '#a8a49a'); rect(ctx, cx - 2, feet - 25, 4, 4, '#bcb8ae'); rect(ctx, cx - 1, feet - 21, 2, 3, '#a8a49a');
+  px(ctx, cx - 1, feet - 27, '#d8d4c8');
+  // a hand resting on the counter, ringed
+  rect(ctx, cx - 10, feet - 12, 4, 3, '#c89c78'); px(ctx, cx - 9, feet - 12, P.brass3);
+  // the cart: a counter of dark wood with a striped awning edge and his wares laid out
+  const vh = 10;
+  rect(ctx, x - 1, y - vh - 1, 42, f.d + vh + 2, '#140c06');
+  rect(ctx, x, y - vh, 40, f.d, '#5a3a22'); rect(ctx, x, y - vh, 40, 1, '#7a5634');                  // the counter top
+  rect(ctx, x, y - vh + f.d, 40, vh, '#3e2614');                                                   // the front
+  for (let i = 0; i < 40; i += 8) { rect(ctx, x + i, y - vh + f.d, 4, 3, '#7a2a2a'); rect(ctx, x + i + 4, y - vh + f.d, 4, 3, '#c8b890'); } // awning trim
+  rect(ctx, x + 2, y + f.d - 2, 4, 3, '#2a1a10'); rect(ctx, x + 34, y + f.d - 2, 4, 3, '#2a1a10');  // wheels
+  ellipse(ctx, x + 4, y + f.d, 3, 3, '#2a1a10'); ellipse(ctx, x + 36, y + f.d, 3, 3, '#2a1a10');
+  ellipse(ctx, x + 4, y + f.d, 1, 1, P.brassD); ellipse(ctx, x + 36, y + f.d, 1, 1, P.brassD);
+  // wares on the counter: a red-gold wick, a bone key, a warm stone, a whistle, gloves, a lantern lens
+  const items = [['#e06a30', '#f0c860'], ['#e8e0cc', '#a89c80'], ['#c05a3a', '#f09a5a'], [P.brass2, P.brass3], ['#a83a2a', '#d85a3a'], ['#78d8ff', '#d0f0ff']];
+  items.forEach(([a, b], i) => { const ix = x + 3 + i * 6, iy = y - vh + 3 + (i % 2) * 4; rect(ctx, ix, iy, 4, 3, a); px(ctx, ix + 1, iy, b); if (Math.sin(t * 2 + i * 1.7) > 0.93) px(ctx, ix + 3, iy, '#ffffff'); });
+  // the lantern pole, and the lantern swaying on its hook
+  rect(ctx, x + 38, y - 40, 2, 40, '#3a2818'); rect(ctx, x + 34, y - 40, 6, 2, '#3a2818');
+  const sw = Math.round(Math.sin(t * 1.3) * 1);
+  px(ctx, x + 34 + sw, y - 38, P.iron2);
+  rect(ctx, x + 32 + sw, y - 37, 5, 1, P.brassD); rect(ctx, x + 32 + sw, y - 36, 5, 7, '#2a1a0c');
+  rect(ctx, x + 33 + sw, y - 35, 3, 5, '#f0a84a'); px(ctx, x + 34 + sw, y - 34, '#fff0a0');
+  rect(ctx, x + 32 + sw, y - 29, 5, 1, P.brassD);
+}
+
 // underground ways on: a timber-propped opening in the rock, with a ladder going up into the house
 function drawUnderDoor(ctx, door, sx, sy, t) {
   const open = door.openT || 0, wood = '#4a3422', woodL = '#6a4c30', woodD = '#2a1c12';

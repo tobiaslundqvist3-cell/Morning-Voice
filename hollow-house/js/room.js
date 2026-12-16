@@ -9,6 +9,7 @@ const ROOM_TYPES = {
   puzzle:  { label: 'Puzzle' },
   passage: { label: 'Passage' },
   under:   { label: 'Underground' },
+  merchant:{ label: 'Merchant' },
   boss:    { label: 'Guardian' },
   final:   { label: 'Unmapped' },
   vault:   { label: 'Hidden Room' }
@@ -45,6 +46,7 @@ function Room(spec) {
   else if (spec.type === 'final') { W = 20; H = 17; }
   else if (spec.type === 'start') { W = 16; H = 14; }
   else if (spec.type === 'vault') { W = r.int(14, 17); H = r.int(11, 13); }
+  else if (spec.type === 'merchant') { W = r.int(14, 16); H = r.int(11, 12); }
   else if (spec.type === 'under') {
     const form = spec.form || 'tunnel';
     if (form === 'tunnel') { W = r.int(20, 26); H = r.int(8, 10); }
@@ -274,6 +276,7 @@ function Room(spec) {
   else if (spec.type === 'final') buildFinalRoom(R, r, add, placeDecor, placeFree);
   else if (passage) buildPassage(R, spec, r, placeDecor, placeFree);
   else if (spec.type === 'under') buildUnder(R, spec, r, placeFree);
+  else if (spec.type === 'merchant') buildMerchant(R, spec, r, add, placeDecor, placeFree, tileFree);
   else {
     // decor on the north wall
     if (spec.arch === 'gallery') placeDecor('portrait', r.int(3, 5));
@@ -556,6 +559,24 @@ function buildPassage(R, spec, r, placeDecor, placeFree) {
     const n = r.int(1, 2);
     for (let i = 0; i < n; i++) placeFree(r.pick(['planter', 'statue', 'candelabra', 'sidetable', 'clock', 'chair']), 30, { margin: 10 });
   }
+}
+
+// ── The merchant's room: small, warm, and quiet. His cart stands against the north wall, between the doors.
+function buildMerchant(R, spec, r, add, placeDecor, placeFree, tileFree) {
+  const W = R.w, sy = 2 * TILE + 16;
+  let best = null, bs = 1e9;
+  for (let x = TILE + 4; x < (W - 1) * TILE - 44; x += 4) {
+    if (!tileFree(x, 2 * TILE, 40, 30)) continue;
+    if (R.doors.some(d => d.side === 'N' && Math.abs(d.tx * TILE + 8 - (x + 20)) < 40)) continue;
+    const sc = Math.abs(x + 20 - W * TILE / 2); if (sc < bs) { bs = sc; best = x; }
+  }
+  if (best == null) best = Math.round(W * TILE / 2 - 20);
+  const stall = add('stall', best, sy, { keep: true });
+  R.merchant = { x: best + 20, y: sy - 2, stall, wares: (spec.wares || []).map(w => ({ id: w.id, price: w.price, sold: false })), greeted: false, seed: spec.seed };
+  placeDecor('curtain', 1); placeDecor('portrait', r.int(0, 1));
+  add('rug', clamp(best - 4, TILE + 2, (W - 1) * TILE - 50), sy + 18, { keep: true });
+  for (const dx of [-26, 50]) { const x = best + dx; if (x > TILE && x < (W - 2) * TILE) placeFree('candelabra', 20, { region: [x - 6, sy + 2, x + 14, sy + 30], extra: { lit: true, keep: true } }); }
+  for (let i = 0; i < 2; i++) placeFree(r.pick(['crate', 'barrel', 'crate']), 30, { margin: 8 });
 }
 
 // ── Underground rooms. The tunnel is an easy crawl; the trap room is pitch black and full of bear traps;

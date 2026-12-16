@@ -71,6 +71,20 @@ These notes help a fresh session pick up the work. Read this file first, then th
 - **Item rate.** `ITEM_RATE = 0.7` (room.js) scales every random find via `finds(r, p)`: floor pickups in all room types,
   chests in ordinary rooms, spare keys and crate drops. It does not scale lock keys, vault chests, puzzle rewards, the trap
   room's chest, relics, weapons, shards or pages.
+- **Merchant** (room type `merchant`, card "Merchant", gold on oxblood). From depth 3, 16% of door sets swap one non-passage
+  card for him, and never within 4 rooms of the last time he was dealt (`G.run.sinceMerchant`, reset when dealt or entered).
+  About 2 merchant cards per 20 rooms. His room (`buildMerchant`): small, two lit candelabras, a `stall` furniture piece (stone,
+  so it never burns; `drawFurn` hands it to `drawMerchant`: the hooded Pedlar, his pack, the cart, a swaying lantern that also
+  lights the room). No creatures. TRADE opens `UI.merchant` (mode 'trade' pauses the game).
+  Wares (`MERCHANT_WARES` in data.js, ITEMS kind `exclusive`, kept in `G.run.ex`, gone when the expedition ends), three per
+  cart, never one you already own (`merchantWares`; torch prices vary −2..+3):
+  - `phoenix` Phoenix Wick (20 torches + curios 60): the held torch never burns down.
+  - `skeleton` Skeleton Key (14 torches + 2 keys): every locked door opens; brass keys are not spent.
+  - `hearthstone` Hearthstone (12 torches + curios 90): +2 max hearts and a full heal.
+  - `whistle` Bell Whistle (24 torches + 1 key): blow it from the satchel (`blowWhistle`): a Bell-Cage descends where you stand. Once.
+  - `salamander` Salamander Gloves (16 torches + curios 35 + 1 oil): no fire damage (furniture, ground fires, fire waves, barrel blasts).
+  - `lantern` Storm Lantern (15 torches + 1 key + curios 20): player light ×1.4, reveal thresholds lowered (pickups/traps 0.3, crawl-holes 0.4).
+  Curio prices are paid with the subset of carried curios that overpays least (`curioPayment`). He gives no change.
 - **Chests** (`lootchest`). Reddish with a yellow lock. Tiers: red (torches/supplies), blue (curio, maybe a key), gold (relic).
   OPEN prompt; loot comes from `chestLoot` in room.js and `dropLoot` in game.js.
 - **Crates.** Pale wood, so they stand out from the floor. The sword breaks them (the knife takes 2 hits, others 1); a flaming stone also breaks them.
@@ -101,6 +115,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
   - `passages.js`: passage stats (exits, reachability, finds, bells, how often the cards deal one), a shot of each form and the cards
   - `underground.js`: hatch/tunnel stats, underground forms (exits, traps, safe path), trap mechanics, the hatch flow, reveals, shots
   - `fixes.js`: TAKE before LIGHT, unlock → cards → straight through, finds per room (`BASE=` url compares with an older build)
+  - `merchant.js`: how often he is dealt, his rooms, the panel, payment, every ware's effect, shots
   - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
   - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`

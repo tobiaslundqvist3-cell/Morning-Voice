@@ -57,7 +57,7 @@ function startRun() {
   G.run = {
     depth: 0, torches: 60 + 8 * (up.crates || 0), stones: 10 + 6 * (up.pouch || 0), oil: (up.oilworks || 0), camphor: up.apothecary ? 1 : 0,
     maxHp: 3 + (up.surgeon || 0), hp: 3 + (up.surgeon || 0), keys: 0, weapon: S.equip.weapon || 'knife', relic: S.equip.relic, bag: [], learned: {},
-    stats: { thrown: 0, burned: 0, kills: 0, shots: 0, rooms: 0 }, sinceBell: 0, prevName: 'Society Camp', firstRun: S.runs === 1, weapons: S.weapons.slice()
+    stats: { thrown: 0, burned: 0, kills: 0, shots: 0, rooms: 0 }, sinceBell: 0, sinceMerchant: 2, ex: [], prevName: 'Society Camp', firstRun: S.runs === 1, weapons: S.weapons.slice()
   };
   if (S.truenorth) G.run.hasKey = true;
   const spec = { type: 'start', arch: 'parlor', name: 'The Foyer', depth: 0, seed: (rnd() * 1e9) | 0, firstRun: G.run.firstRun, exits: 2 };
@@ -70,6 +70,7 @@ function startRun() {
 }
 
 function bagAdd(id, qty = 1) { const b = G.run.bag.find(o => o.id === id); if (b) b.qty += qty; else G.run.bag.push({ id, qty }); }
+function hasEx(id) { return !!(G.run && G.run.ex && G.run.ex.includes(id)); }
 function bagHas(id) { return G.run && G.run.bag.some(b => b.id === id); }
 
 const POOLS = [['hollowling', 0, 1], ['moth', 3, 1], ['snuffer', 5, 2], ['mimic', 7, 2], ['shade', 9, 2], ['lintel', 11, 4]];
@@ -106,6 +107,7 @@ function choiceProps(c) {
   if (c.type === 'boss') return [['Creatures', 'Guardian', 2], ['Light', 'Shrouded', 2], ['Exit', 'Bell-Cage', 0]];
   if (c.type === 'final') return [['Creatures', 'Unknown', 2], ['Light', 'His', 2], ['Exit', 'None', 2]];
   if (c.type === 'under') return UNDER_FORMS[c.form].props(c);
+  if (c.type === 'merchant') return [['Creatures', 'None', 0], ['Wares', 'Rare', 0], ['Prices', 'Steep', 2]];
   if (c.type === 'passage') return [['Length', PASSAGE_FORMS[c.form].len, 0], ['Creatures', c.danger > 1 ? 'Maybe one' : 'Rarely', c.danger > 1 ? 1 : 0], ['Finds', 'Seldom', 1]];
   if (c.type === 'vault') return [['Chests', 'Three', 0], ['Creatures', c.danger > 1 ? 'A few' : 'Hardly any', c.danger > 1 ? 1 : 0], ['Light', ARCH_TRAITS[c.arch].light[0], ARCH_TRAITS[c.arch].light[1]]];
   const T = ARCH_TRAITS[c.arch];
@@ -145,6 +147,16 @@ function makeUnderChoices() {
     c.omen = c.bell ? 'A bell rings, faintly, somewhere beyond this door.' : '';
     c.props = choiceProps(c);
     return c;
+  });
+}
+const MERCHANT_NAMES = ['The Pedlar\'s Cart', 'The Lantern Stall', 'A Merchant\'s Rest', 'The Night Market'];
+// three wares he has not already sold you, each priced a little differently every time
+function merchantWares(r) {
+  const ids = r.shuffle(Object.keys(MERCHANT_WARES).filter(id => !hasEx(id))).slice(0, 3);
+  return ids.map(id => {
+    const base = MERCHANT_WARES[id], price = {};
+    for (const k in base) price[k] = k === 'torches' ? base[k] + r.int(-2, 3) : base[k];
+    return { id, price };
   });
 }
 function makePassage(d, r) {
@@ -199,6 +211,13 @@ function makeChoices(green) {
   if (d < 2) ch[1].danger = 2;
   // now and then one of the three is only a passage: a hall, a nook or a turn
   if (r.chance(0.35)) ch[r.pick([0, 1, 1, 2])] = makePassage(d, r);
+  // and now and then a lantern behind one of them: the merchant, never twice in four rooms
+  if (d >= 3 && (G.run.sinceMerchant || 0) >= 4 && r.chance(0.16)) {
+    G.run.sinceMerchant = 0; // dealt is enough: he does not turn up again for a while, whether or not you go in
+    const slots = [0, 1, 2].filter(i => ch[i].type !== 'passage');
+    ch[r.pick(slots)] = { type: 'merchant', arch: 'parlor', seed: r.int(1, 1e9), depth: d, name: r.pick(MERCHANT_NAMES), danger: 1, reward: 'Rare wares, at a price',
+      desc: r.pick(['A lantern burns behind this door, and someone is humming. Coins clink.', 'A pedlar has set up his cart in here, as if the house were a crossroads.', 'Warm light under the door, and the smell of pipe smoke and lamp oil.']) };
+  }
   const rooms = ch.filter(c => c.type !== 'passage');
   if (bellDue && !ch.some(c => c.bell)) r.pick(rooms).bell = true;
   // a passage's bell is not foretold: it is simply there, if you happen to walk through
@@ -228,6 +247,7 @@ function roomDesc(arch, type, r) {
 function specFromChoice(c) {
   const d = G.run.depth + 1, r = RNG(c.seed ^ 0xabc);
   const spec = { type: c.type, arch: c.arch, name: c.name, depth: d, seed: c.seed, bell: c.bell, puzzle: c.puzzle, form: c.form };
+  if (c.type === 'merchant') spec.wares = merchantWares(r);
   if (c.type === 'under') {
     spec.enemies = c.form === 'warren' ? enemiesFor('risk', d + 1, r).filter(e => e !== 'mimic')
       : c.form === 'tunnel' && d >= 3 && r.chance(0.35) ? ['hollowling'] : [];
@@ -276,6 +296,7 @@ function enterRoom(spec, fromDoor) {
   if (p) { G.player.held = p.held; }
   G.run.depth = spec.depth; G.run.stats.rooms = spec.depth;
   G.run.sinceBell = spec.bell ? 0 : G.run.sinceBell + 1;
+  G.run.sinceMerchant = spec.type === 'merchant' ? 0 : (G.run.sinceMerchant || 0) + 1;
   S.deepest = Math.max(S.deepest, spec.depth);
   // spawn inhabitants
   for (const s of R.spawns) {
@@ -300,6 +321,7 @@ function enterRoom(spec, fromDoor) {
   if (spec.type === 'puzzle' && S.journal.clues[spec.puzzle]) setTimeout(() => UI.hint('From your journal: ' + PUZZLE_RULES[spec.puzzle].clue), 1500);
   if (spec.type === 'puzzle' && !S.journal.clues[spec.puzzle]) hint('puzzle1', 'Puzzle rooms hold one mechanism. Look for clues, but only light shows them. Study what you find.', 1200);
   if (spec.bell) setTimeout(() => { Audio.bell(0.035); }, 2500);
+  if (spec.type === 'merchant') hint('merchant', 'A pedlar, in the middle of the house. He sells what nobody else has, and he knows what it is worth. Step up to his cart to trade.', 1200);
   G.ambientT = 5 + rnd() * 6;
 }
 
@@ -310,6 +332,7 @@ function useDoor(door) {
   if (door.sealed) { Audio.locked(); floatText(G.player.x, G.player.y - 30, 'SEALED', P.paper); return; }
   if (door.hidden) return;
   if (door.locked) {
+    if (hasEx('skeleton')) { G.run.keys = (G.run.keys || 0) + 1; } // the bone key agrees with every lock, and is never spent
     if ((G.run.keys || 0) <= 0) {
       Audio.locked(); door.rattle = 0.4; floatText(G.player.x, G.player.y - 30, 'LOCKED', P.brass3);
       hint('locked', door.green ? 'A green door, and locked. Somewhere there is a key: under a rug that only fire will lift, inside a crate, or carried from a room behind you.' : 'Locked. A brass key opens it: look under rugs, break open crates, or use one carried from an earlier room. Or take another door.');
@@ -331,6 +354,50 @@ function useDoor(door) {
     G.mode = 'run'; enterNow();
     fadeOut(() => { enterRoom(specFromChoice(c), door); fadeIn(); });
   }, () => { G.mode = 'run'; door.target = 0; }), 520);
+}
+
+// ── the merchant ────────────────────────────────────────────────────────────────
+// curios that cover a value with the least overpaid (he gives no change)
+function curioPayment(value) {
+  if (!value) return [];
+  const units = [];
+  for (const b of G.run.bag) if (ITEMS[b.id].kind === 'curio') for (let i = 0; i < b.qty && units.length < 14; i++) units.push(b.id);
+  let best = null, bv = 1e9;
+  for (let m = 1; m < 1 << units.length; m++) {
+    let v = 0; for (let i = 0; i < units.length; i++) if (m & (1 << i)) v += ITEMS[units[i]].value;
+    if (v >= value && (v < bv || (v === bv && best && popc(m) < popc(best)))) { bv = v; best = m; }
+  }
+  return best == null ? null : units.filter((_, i) => best & (1 << i));
+}
+function popc(m) { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; }
+function canAfford(price) {
+  const run = G.run;
+  if ((price.torches || 0) > run.torches || (price.keys || 0) > (run.keys || 0) || (price.oil || 0) > run.oil) return false;
+  return !price.curio || curioPayment(price.curio) != null;
+}
+function buyWare(m, w) {
+  if (w.sold || hasEx(w.id) || !canAfford(w.price)) return false;
+  const run = G.run, pr = w.price;
+  run.torches -= pr.torches || 0; run.keys = (run.keys || 0) - (pr.keys || 0); run.oil -= pr.oil || 0;
+  for (const id of curioPayment(pr.curio) || []) { const b = run.bag.find(o => o.id === id); b.qty--; if (b.qty <= 0) run.bag.splice(run.bag.indexOf(b), 1); }
+  w.sold = true; run.ex.push(w.id);
+  const p = G.player;
+  if (w.id === 'hearthstone') { run.maxHp += 2; p.hp = run.hp = run.maxHp; }
+  if (w.id === 'phoenix') p.held = 1;
+  Audio.discover(); Audio.pickup();
+  floatText(p.x, p.y - 30, ITEMS[w.id].name.toUpperCase(), P.brass3);
+  burst(m.x, m.y - 10, 12, { c: P.brass3, speed: 30, life: 0.6, add: true, z: 10 });
+  return true;
+}
+// the Bell Whistle: a cage comes down where you stand
+function blowWhistle() {
+  const R = G.room, p = G.player;
+  if (!hasEx('whistle') || !p || R.type === 'final' || (R.bell && R.bell.state !== 'up')) return false;
+  G.run.ex.splice(G.run.ex.indexOf('whistle'), 1);
+  G.run.whistled = true;
+  R.bell = { x: Math.round(clamp(p.x - 12, TILE, (R.w - 1) * TILE - 24)), y: Math.round(clamp(p.y - 30, 2 * TILE, (R.h - 1) * TILE - 20)), w: 24, d: 20, state: 'up', t: 0 };
+  pullBell();
+  return true;
 }
 
 // a card was picked: go straight through. Whatever Elias was doing (the unlock, say) is dropped, and he
@@ -420,9 +487,10 @@ function findInteract() {
     const x = door.tx * TILE + 8, y = door.side === 'N' ? 2 * TILE + 2 : door.side === 'S' ? door.ty * TILE : door.ty * TILE + 8;
     const dx = door.side === 'W' ? x + 12 : door.side === 'E' ? x - 12 : x;
     if (door.hidden) continue;
-    const lbl = door.kind === 'entrance' ? 'DOOR' : door.locked ? ((G.run.keys || 0) > 0 ? 'UNLOCK' : 'LOCKED') : 'OPEN';
+    const lbl = door.kind === 'entrance' ? 'DOOR' : door.locked ? ((G.run.keys || 0) > 0 || hasEx('skeleton') ? 'UNLOCK' : 'LOCKED') : 'OPEN';
     consider(dx, y, door.kind === 'entrance' ? 10 : 16, lbl, () => useDoor(door));
   }
+  if (R.merchant) consider(R.merchant.x, R.merchant.stall.y + R.merchant.stall.d + 6, 20, 'TRADE', () => UI.merchant(R.merchant));
   if (R.hatch && !R.hatch.hidden) consider(R.hatch.x, R.hatch.kind === 'tunnel' ? R.hatch.y + 10 : R.hatch.y, 15, R.hatch.kind === 'tunnel' ? 'CRAWL' : 'DESCEND', () => useHatch(R.hatch));
   for (const f of R.furn) if (f.type === 'lootchest' && !f.open) consider(f.x + 8, f.y + 8, 17, 'OPEN', () => startInteract(p, 0.4, () => openChest(f)));
   if (R.bell) {
@@ -856,8 +924,8 @@ function update(dt) {
     const rug = G.room.furn.find(f => f.id === pk.under);
     if (!rug || rug.charred || (rug.burning && rug.fuel < rug.fuelMax * 0.45)) { pk.revealed = true; pk.hidden = false; Audio.discover(); part('spark', pk.x, pk.y, { z: 6, life: 0.8, c: P.brass3, add: true }); hint('rugkey', 'The rug burned away. Something was hidden under it.'); }
   }
-  for (const pk of G.room.pickups) if (pk.hidden && !pk.under && !pk.revealed && !pk.taken && Light.at(pk.x, pk.y - 2, G.lights) > 0.5) { pk.revealed = true; Audio.discover(); part('spark', pk.x, pk.y, { z: 6, life: 0.6, c: P.amber3, add: true }); }
-  for (const tr of G.room.traps) if (!tr.revealed && Light.at(tr.x, tr.y, G.lights) > (tr.kind === 'bear' ? 0.5 : 0.55)) {
+  for (const pk of G.room.pickups) if (pk.hidden && !pk.under && !pk.revealed && !pk.taken && Light.at(pk.x, pk.y - 2, G.lights) > (hasEx('lantern') ? 0.3 : 0.5)) { pk.revealed = true; Audio.discover(); part('spark', pk.x, pk.y, { z: 6, life: 0.6, c: P.amber3, add: true }); }
+  for (const tr of G.room.traps) if (!tr.revealed && Light.at(tr.x, tr.y, G.lights) > (hasEx('lantern') ? 0.3 : tr.kind === 'bear' ? 0.5 : 0.55)) {
     tr.revealed = true;
     if (tr.kind === 'bear') { if (!tr.sprung) { Audio.discover(); part('spark', tr.x, tr.y - 2, { z: 2, life: 0.5, c: '#c8d0d8', add: true }); } hint('bear', 'A bear trap, set in the dirt. Walk around it, or throw a torch onto it to spring it. The jaws will put the torch out.'); }
     else hint('trap', 'Rotten boards, revealed by the light. In the dark you would have stepped right onto them.');
@@ -865,7 +933,7 @@ function update(dt) {
   const hc = G.room.hatch;
   if (hc && hc.hidden) {
     if (hc.under) { const rug = G.room.furn.find(f => f.id === hc.under); if (!rug || rug.charred || (rug.burning && rug.fuel < rug.fuelMax * 0.45)) { hc.hidden = false; Audio.discover(); hint('hatchrug', 'The rug burned away. There is a trapdoor beneath it, and cold air coming up.'); } }
-    else if (Light.at(hc.x, hc.y + 8, G.lights) > 0.62) { hc.hidden = false; Audio.discover(); burst(hc.x, hc.y + 8, 6, { kind: 'smoke', c: '#2a3436', speed: 6, up: 6, life: 1.2 }); hint('tunnel', 'A hole low in the wall, behind the torn paper. A draught comes out of it. It leads down.'); }
+    else if (Light.at(hc.x, hc.y + 8, G.lights) > (hasEx('lantern') ? 0.4 : 0.62)) { hc.hidden = false; Audio.discover(); burst(hc.x, hc.y + 8, 6, { kind: 'smoke', c: '#2a3436', speed: 6, up: 6, life: 1.2 }); hint('tunnel', 'A hole low in the wall, behind the torn paper. A draught comes out of it. It leads down.'); }
   }
   if (hc && !hc.hidden && !hc.hinted) { hc.hinted = true; if (hc.kind === 'hatch' && !hc.under) hint('hatch', 'A trapdoor in the floor. Below the house there are rooms of a different kind.'); }
   // a hidden crawl-hole breathes a little dust, for those who watch closely
@@ -925,7 +993,7 @@ function collectLights() {
   if (p && !p.dead && p.held > 0 && !p.hidden) {
     const h = torchHand(p.dir, p.action && p.action.kind === 'throw' && p.action.t < 0.2 ? 'throw1' : null);
     const dark = G.run.darkT ? Math.max(0, 1 - G.run.darkT / 7) : 1;
-    get('player', { x: p.x + (p.dir === 'l' ? -h.x : h.x), y: p.y + h.y + 12, r: (58 + 22 * Math.min(1, p.held * 1.5)) * dark, i: 1, seed: 1, flame: true });
+    get('player', { x: p.x + (p.dir === 'l' ? -h.x : h.x), y: p.y + h.y + 12, r: (58 + 22 * Math.min(1, p.held * 1.5)) * dark * (hasEx('lantern') ? 1.4 : 1), i: 1, seed: 1, flame: true });
   } else if (p && G.run.darkT && !p.dead) {
     get('player', { x: p.x, y: p.y, r: 30 * Math.max(0, 1 - G.run.darkT / 7), i: 0.5, seed: 1 });
   }
@@ -940,6 +1008,7 @@ function collectLights() {
     } else if (f.lightable && f.lit) get(f, { x: f.x + f.w / 2, y: f.y + f.d, r: f.type === 'brazier' ? 70 : 62, i: 0.85, seed: f.seed, flame: true });
     else if (f.type === 'window') get(f, { x: f.x + 7, y: 2 * TILE + 6, r: 58, i: 0.32, color: [120, 175, 210], steady: true, seed: 0 });
   }
+  if (R.merchant) get(R.merchant, { x: R.merchant.x + 14, y: R.merchant.y + 4, r: 96, i: 0.9, seed: 5, flame: true });
   for (const g of G.fires) if (g.burning) get(g, { x: g.x, y: g.y, r: 54, i: 0.95, seed: g.x, flame: true, big: true });
   for (const pr of G.projs) if (pr.kind === 'wave' || (pr.kind === 'stone' && pr.fire)) get(pr, { x: pr.x, y: pr.y + 8, r: pr.kind === 'wave' ? 44 : 28, i: 0.8, seed: 2 });
   if (R.bell && R.bell.state !== 'up') get(R.bell, { x: R.bell.x + 12, y: R.bell.y + R.bell.d - 6, r: 30, i: 0.55, color: [95, 224, 200], steady: true });

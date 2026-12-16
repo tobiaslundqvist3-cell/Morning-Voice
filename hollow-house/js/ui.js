@@ -300,6 +300,7 @@ const UI = (() => {
       const b = h('button', 'slot', `${img(ITEMS[it.id].icon, 3)}${it.qty > 1 ? `<b>${it.qty}</b>` : ''}`);
       b.onclick = () => inspect(it.id); g.appendChild(b);
     }
+    for (const id of run.ex || []) { const b = h('button', 'slot ex', `${img(ITEMS[id].icon, 3)}`); b.onclick = () => inspect(id, 'Bought from the Pedlar. Yours until this expedition ends.'); g.appendChild(b); }
     if (run.relic) { const b = h('button', 'slot eq', `${img(ITEMS[run.relic].icon, 3)}<b>EQ</b>`); b.onclick = () => inspect(run.relic, 'Equipped.'); g.appendChild(b); }
     const bw = $('#bw', p);
     for (const w of run.weapons) {
@@ -317,7 +318,7 @@ const UI = (() => {
     const stats = wpn ? wpn.stats : it.stats;
     const desc = wpn ? wpn.desc : it.desc;
     const prop = wpn ? wpn.prop : it.prop;
-    const kindName = { resource: 'Resource', ammo: 'Ammunition', consumable: 'Consumable', relic: 'Relic', curio: 'Curio', shard: 'Key fragment', key: 'Key', weapon: 'Weapon', page: 'Document' }[it.kind];
+    const kindName = { resource: 'Resource', ammo: 'Ammunition', consumable: 'Consumable', relic: 'Relic', curio: 'Curio', shard: 'Key fragment', exclusive: 'Merchant\'s ware', key: 'Key', weapon: 'Weapon', page: 'Document' }[it.kind];
     const p = h('div', 'panel inspect', `
       <div class="ins-art"><div class="ins-frame">${img(it.icon, 8, 'big')}</div></div>
       <div class="ins-body">
@@ -329,16 +330,48 @@ const UI = (() => {
         ${prop ? `<div class="prop">${prop}</div>` : ''}
         ${it.lore && !it.value ? `<div class="lore">${it.lore}</div>` : ''}
         ${note ? `<div class="note">${note}</div>` : ''}
-        <div class="row end">${id === 'camphor' && G.mode === 'run' && G.run && G.run.camphor > 0 ? '<button class="brass" id="ins-use">Use</button>' : ''}<button class="brass ghost" id="ins-close">Close</button></div>
+        <div class="row end">${(id === 'camphor' && G.mode === 'run' && G.run && G.run.camphor > 0) || (id === 'whistle' && G.mode === 'run' && hasEx('whistle')) ? '<button class="brass" id="ins-use">' + (id === 'whistle' ? 'Blow it' : 'Use') + '</button>' : ''}<button class="brass ghost" id="ins-close">Close</button></div>
       </div>`);
     push(p);
     $('#ins-close', p).onclick = closeTop;
     const u = $('#ins-use', p);
-    if (u) u.onclick = () => {
+    if (u && id === 'whistle') u.onclick = () => {
+      closeAll();
+      if (!blowWhistle()) toast('Nothing answers here.'); else toast('No sound at all. Then, far above, a bell.');
+    };
+    else if (u) u.onclick = () => {
       const pl = G.player;
       if (pl.hp >= G.run.maxHp) { toast('You are not hurt.'); return; }
       G.run.camphor--; pl.hp = Math.min(G.run.maxHp, pl.hp + 1); G.run.hp = pl.hp; Audio.pickup(); closeAll(); toast('Camphor. Sharp, cold, steadying.');
     };
+  }
+  // ── the merchant's cart
+  function merchant(m) {
+    if (G.mode !== 'run') return;
+    G.mode = 'trade';
+    const greet = m.greeted ? 'Back again. Good. Nothing has got cheaper.' : 'Evening. Or morning. It is hard to tell in here. Have a look; everything is for sale, and nothing is cheap.';
+    m.greeted = true;
+    const p = h('div', 'panel wood merchant', `<h2>The Pedlar</h2><div class="sub hand">"${greet}"</div><div class="wares"></div><div class="purse"></div><div class="row end"><button class="brass ghost" id="mc-close">Leave the cart</button></div>`);
+    push(p, { onClose: () => { if (G.mode === 'trade') G.mode = 'run'; } });
+    const wares = $('.wares', p), purse = $('.purse', p);
+    const chip = (k, v) => k === 'torches' ? `<span class="cost">${img('torch', 1, 'mini')}${v} torches</span>` : k === 'keys' ? `<span class="cost">${img('key', 1, 'mini')}${v} key${v > 1 ? 's' : ''}</span>`
+      : k === 'oil' ? `<span class="cost">${img('oil', 1, 'mini')}${v} lamp oil</span>` : `<span class="cost">${img('locket', 1, 'mini')}curios worth ${v}</span>`;
+    const draw = () => {
+      wares.innerHTML = '';
+      for (const w of m.wares) {
+        const it = ITEMS[w.id], ok = !w.sold && canAfford(w.price);
+        const row = h('div', 'ware' + (w.sold ? ' sold' : ''), `<button class="w-ico">${img(it.icon, 3)}</button><div class="w-body"><div class="w-name">${it.name}</div><div class="w-prop">${it.prop}</div><div class="w-price">${Object.entries(w.price).map(([k, v]) => chip(k, v)).join('')}</div></div>`);
+        const b = h('button', 'brass' + (ok ? '' : ' ghost'), w.sold ? 'Sold' : 'Trade');
+        b.disabled = w.sold || !ok;
+        b.onclick = () => { if (buyWare(m, w)) { toast(w.id === 'whistle' ? '"Blow it when you want to go home. Once."' : '"A pleasure. Mostly mine."'); draw(); } };
+        $('.w-ico', row).onclick = () => inspect(w.id);
+        row.appendChild(b); wares.appendChild(row);
+      }
+      const curios = G.run.bag.filter(b => ITEMS[b.id].kind === 'curio'), worth = curios.reduce((a, b) => a + ITEMS[b.id].value * b.qty, 0);
+      purse.innerHTML = `You carry ${img('torch', 1, 'mini')}${G.run.torches} · ${img('key', 1, 'mini')}${G.run.keys || 0} · ${img('oil', 1, 'mini')}${G.run.oil} · ${img('locket', 1, 'mini')}curios worth ${worth}. <i>He gives no change.</i>`;
+    };
+    draw();
+    $('#mc-close', p).onclick = closeTop;
   }
   function page(i) {
     const L = LORE[i];
@@ -470,7 +503,7 @@ const UI = (() => {
     const all = ['Society Camp', ...names];
     for (const n of all) {
       const P0 = pos[n], node = S.map.nodes[n] || { type: 'camp' };
-      x.fillStyle = node.type === 'boss' ? 'rgba(30,20,20,0.85)' : node.type === 'puzzle' ? 'rgba(40,110,100,0.25)' : node.type === 'risk' ? 'rgba(150,40,40,0.18)' : node.type === 'passage' ? 'rgba(90,80,60,0.08)' : node.type === 'under' ? 'rgba(20,50,55,0.35)' : 'rgba(120,90,40,0.18)';
+      x.fillStyle = node.type === 'boss' ? 'rgba(30,20,20,0.85)' : node.type === 'puzzle' ? 'rgba(40,110,100,0.25)' : node.type === 'risk' ? 'rgba(150,40,40,0.18)' : node.type === 'passage' ? 'rgba(90,80,60,0.08)' : node.type === 'merchant' ? 'rgba(200,150,40,0.3)' : node.type === 'under' ? 'rgba(20,50,55,0.35)' : 'rgba(120,90,40,0.18)';
       x.strokeStyle = 'rgba(60,40,25,0.8)'; x.lineWidth = 1.2;
       const w = 10 + Math.min(10, (node.visits || 1) * 1.5);
       x.beginPath(); x.rect(P0.x - w / 2 + wob(n) * 2, P0.y - w / 2, w, w); x.fill(); x.stroke();
@@ -529,5 +562,5 @@ const UI = (() => {
     $('#end-go', p).onclick = () => { closeAll(); afterEnding(); toast('The survey continues. The house is endless.'); };
   }
 
-  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, inspect, page, journal, pause, summary, ending, studyPainting, studyInscription };
+  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, merchant, inspect, page, journal, pause, summary, ending, studyPainting, studyInscription };
 })();

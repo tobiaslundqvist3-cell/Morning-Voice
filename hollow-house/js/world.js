@@ -56,7 +56,7 @@ function updatePlayer(p, dt, inp) {
   if (p.dead) { p.deadT += dt; return; }
   p.inv = Math.max(0, p.inv - dt); p.heat = Math.max(0, p.heat - dt);
   // the torch in hand burns down; when it gutters, light the next from the pack
-  p.held -= dt / heldDuration();
+  if (!hasEx('phoenix')) p.held -= dt / heldDuration(); // the Phoenix Wick is never consumed
   if (p.held <= 0) {
     if (G.run.torches > 0) { G.run.torches--; p.held = 1; Audio.ignite(); floatText(p.x, p.y - 30, 'NEW TORCH', P.amber); }
     else { p.held = 0; if (!G.run.darkT) beginDarkness(); }
@@ -98,8 +98,9 @@ function updatePlayer(p, dt, inp) {
     }
   }
   // standing in fire hurts
-  if (p.inv <= 0) for (const f of G.room.furn) if (f.burning && p.x > f.x - 4 && p.x < f.x + f.w + 4 && p.y > f.y - 3 && p.y < f.y + f.d + 5) { hurtPlayer(0.5, f.x + f.w / 2, f.y + f.d / 2, 'Burned.'); break; }
-  if (p.inv <= 0) for (const gf of G.fires) if (gf.burning && dist(p.x, p.y, gf.x, gf.y) < gf.r * 0.8) { hurtPlayer(0.5, gf.x, gf.y, 'Burned.'); break; }
+  const fireproof = hasEx('salamander');
+  if (p.inv <= 0 && !fireproof) for (const f of G.room.furn) if (f.burning && p.x > f.x - 4 && p.x < f.x + f.w + 4 && p.y > f.y - 3 && p.y < f.y + f.d + 5) { hurtPlayer(0.5, f.x + f.w / 2, f.y + f.d / 2, 'Burned.'); break; }
+  if (p.inv <= 0 && !fireproof) for (const gf of G.fires) if (gf.burning && dist(p.x, p.y, gf.x, gf.y) < gf.r * 0.8) { hurtPlayer(0.5, gf.x, gf.y, 'Burned.'); break; }
 }
 
 // ── bear traps: iron jaws in the dirt. They take whoever steps in, and they snuff whatever flame they bite.
@@ -403,7 +404,7 @@ function igniteFurn(f) {
     burst(cx, cy - 6, 30, { c: P.amber, speed: 90, life: 0.7, add: true, up: 40 });
     for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; G.fires.push({ x: cx + Math.cos(a) * 14, y: cy + Math.sin(a) * 10, r: 12, life: 7, burning: true, oil: true }); }
     for (const e of G.enemies) if (!e.dead && dist(e.x, e.y, cx, cy) < 36) damageEnemy(e, 3, cx, cy, { knock: 120, burn: true, fire: true });
-    if (G.player && dist(G.player.x, G.player.y, cx, cy) < 30) hurtPlayer(0.5, cx, cy, 'Caught in the blast.');
+    if (G.player && !hasEx('salamander') && dist(G.player.x, G.player.y, cx, cy) < 30) hurtPlayer(0.5, cx, cy, 'Caught in the blast.');
     noise(cx, cy, 220);
   }
 }
@@ -473,7 +474,7 @@ function updateProjs(dt) {
         if (pr.foe === 'player') continue;
         if (dist(pr.x, pr.y, e.x, e.y) < e.r + 9) { pr.hit.add(e); damageEnemy(e, 2, pr.x - pr.vx * 0.1, pr.y - pr.vy * 0.1, { knock: 80, burn: true, fire: true }); }
       }
-      if (pr.foe === 'player' && G.player && dist(pr.x, pr.y, G.player.x, G.player.y) < 10) { hurtPlayer(0.5, pr.x - pr.vx * 0.1, pr.y - pr.vy * 0.1, 'A wave of fire.'); pr.life = 0; }
+      if (pr.foe === 'player' && G.player && !hasEx('salamander') && dist(pr.x, pr.y, G.player.x, G.player.y) < 10) { hurtPlayer(0.5, pr.x - pr.vx * 0.1, pr.y - pr.vy * 0.1, 'A wave of fire.'); pr.life = 0; }
       for (const f of G.room.furn) if (!f.charred && !f.burning && !f.flat && pr.x > f.x - 4 && pr.x < f.x + f.w + 4 && pr.y > f.y - 4 && pr.y < f.y + f.d + 4) { f.heat += 4; f.heatT = G.t; }
       for (const g of G.fires) if (!g.burning && dist(pr.x, pr.y, g.x, g.y) < g.r) igniteGround(g);
       if (rnd() < 0.8) part('ember', pr.x + (rnd() - 0.5) * 10, pr.y + (rnd() - 0.5) * 6, { z: 2, vz: 25, vx: (rnd() - 0.5) * 10, life: 0.6, c: rnd() < 0.5 ? P.amber : P.orange2, add: true });

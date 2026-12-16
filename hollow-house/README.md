@@ -46,6 +46,10 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
   burn), or a crawl-hole in the wall that only shows in strong light. Below the house is an
   easy tunnel, a creature warren, or a pitch-black room seeded with bear traps. Light the floor
   to find them; a torch thrown onto a trap springs it, and the jaws put the torch out.
+- **The Pedlar.** Now and then a door card shows a lantern-lit merchant's room. He sells rare,
+  powerful wares for one expedition (a torch that never burns down, a key for every lock, extra
+  hearts, a whistle that calls the Bell-Cage, fireproof gloves, a lantern that sees further),
+  and he asks a lot for them: torches, keys, lamp oil and curios. He gives no change.
 - **Puzzles.** Small rooms where light is the solution: braziers lit in an order, sun and
   moon plates, an ash altar. Whatever you work out goes into the journal and stays there for later runs.
 - **Extraction.** Some rooms hold a Bell-Cage. Pull the cord, wait while it descends, then
