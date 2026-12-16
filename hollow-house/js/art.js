@@ -285,6 +285,7 @@ function drawFurn(ctx, f, sx, sy, t, L) {
   const x = sx + shk, y = sy;
   if (f.charred) { drawCharred(ctx, f, x, y, t); return; }
   if (type === 'stall') { drawMerchant(ctx, f, x, y, t); return; }
+  if (type === 'mechanism') { drawMechanism(ctx, f, x, y, t); return; }
   const W = woodCols(f);
   switch (type) {
     case 'rug': {
@@ -627,6 +628,64 @@ function drawMerchant(ctx, f, x, y, t) {
 }
 
 // underground ways on: a timber-propped opening in the rock, with a ladder going up into the house
+// ── The puzzle room's mechanism, on a veined marble plinth: a cipher box, a board of signs, or a stopped clock.
+// It glows faintly turquoise while it waits to be examined, and warm gold once it has been opened.
+function drawMechanism(ctx, f, x, y, t) {
+  const w = f.w, d = f.d, done = f.solved;
+  // the plinth: pale marble, a darker veined front, a brass band
+  rect(ctx, x - 1, y + d - 1, w + 2, 2, 'rgba(0,0,0,0.5)');
+  drawBox(ctx, x, y, w, d, 6, '#2e423a', '#1c2a25', '#d8b25a');
+  rect(ctx, x, y - 6, w, 1, '#d8b25a'); rect(ctx, x, y - 6 + d + 3, w, 1, '#8a6a2e');
+  for (let i = 0; i < 5; i++) px(ctx, x + 3 + i * 4, y - 6 + d + 4 + (i % 2), '#3e5a4e');
+  px(ctx, x + 3, y - 6 + 3, '#4e6a5e'); px(ctx, x + w - 5, y - 6 + 7, '#4e6a5e'); px(ctx, x + 9, y - 6 + 9, '#4e6a5e');
+  // the plinth's top: veined, with brass studs at the corners and a thin inlaid line
+  for (let i = 0; i < 7; i++) px(ctx, x + 4 + i * 2 + (i % 3), y - 6 + 2 + (i % 4) * 2, '#3e5a4e');
+  for (const [cx0, cy0] of [[1, 1], [w - 2, 1], [1, d - 2], [w - 2, d - 2]]) px(ctx, x + cx0, y - 6 + cy0, '#f3dc8e');
+  rect(ctx, x + 2, y - 6 + d - 3, w - 4, 1, '#8a6a2e');
+  const top = y - 6 + 3; // where things stand on the plinth
+  const glow = done ? 'rgba(255,208,138,' : 'rgba(95,224,200,';
+  const pulse = 0.25 + 0.15 * Math.sin(t * 2.4);
+  if (f.puzzle === 'cipher') {
+    // a walnut box bound in brass, its lid engraved, four dials across the front
+    const bx = x + 3, by = top - 2;
+    rect(ctx, bx, by - 8, 18, 10, '#4a2414'); rect(ctx, bx, by - 8, 18, 1, '#6e3a22');
+    rect(ctx, bx, by - 14, 18, 6, done ? '#2a120a' : '#5a2e1a'); rect(ctx, bx + 1, by - 14, 16, 1, '#8a4a2a');
+    if (done) { rect(ctx, bx, by - 20, 18, 6, '#5a2e1a'); rect(ctx, bx + 1, by - 20, 16, 1, '#8a4a2a'); rect(ctx, bx + 2, by - 13, 14, 3, '#ffd08a'); }
+    for (const xx of [0, 17]) rect(ctx, bx + xx, by - 14, 1, 16, '#b08a3e');
+    rect(ctx, bx, by - 9, 18, 1, '#d8b25a');
+    for (let i = 0; i < 4; i++) { rect(ctx, bx + 2 + i * 4, by - 6, 3, 4, '#1a0e08'); rect(ctx, bx + 3 + i * 4, by - 5, 1, 2, '#f3dc8e'); }
+    if (!done) for (let i = 0; i < 4; i++) px(ctx, bx + 3 + i * 4, by - 12, '#d8b25a');
+  } else if (f.puzzle === 'board') {
+    // a slab of dark stone on a brass stand, six carved signs set in it
+    const bx = x + 2, by = top - 3;
+    rect(ctx, x + w / 2 - 1, by - 4, 2, 5, '#b08a3e');
+    rect(ctx, bx, by - 20, 20, 16, '#1c2422'); rect(ctx, bx, by - 20, 20, 1, '#3a4a44'); rect(ctx, bx, by - 5, 20, 1, '#0a0e0d');
+    rect(ctx, bx - 1, by - 21, 22, 1, '#b08a3e'); rect(ctx, bx - 1, by - 4, 22, 1, '#6e5222');
+    for (let i = 0; i < 6; i++) {
+      const tx = bx + 2 + (i % 3) * 6, ty = by - 18 + Math.floor(i / 3) * 6;
+      rect(ctx, tx, ty, 5, 5, '#8a6a2e'); rect(ctx, tx, ty, 5, 1, '#d8b25a'); px(ctx, tx + 2, ty + 2, done ? '#ffd08a' : '#2a1a10');
+    }
+  } else {
+    // a brass-cased clock, stopped at twelve, its pendulum hanging still
+    const bx = x + w / 2 - 6, by = top - 1;
+    rect(ctx, bx, by - 24, 12, 24, '#4a2414'); rect(ctx, bx, by - 24, 12, 1, '#6e3a22'); rect(ctx, bx + 11, by - 24, 1, 24, '#2a120a');
+    rect(ctx, bx - 1, by - 26, 14, 2, '#b08a3e'); rect(ctx, bx + 3, by - 28, 6, 2, '#b08a3e');
+    ellipse(ctx, bx + 6, by - 18, 5, 5, '#b08a3e'); ellipse(ctx, bx + 6, by - 18, 4, 4, '#efe6cf');
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; px(ctx, bx + 6 + Math.round(Math.cos(a) * 3.4), by - 18 + Math.round(Math.sin(a) * 3.4), '#8a7a5a'); }
+    const pz = G.room && G.room.puzzle, hh = done && pz ? pz.answer : [12, 0];
+    const ha = ((hh[0] % 12) + hh[1] / 60) / 12 * TAU - Math.PI / 2, ma = hh[1] / 60 * TAU - Math.PI / 2;
+    px(ctx, bx + 6 + Math.round(Math.cos(ha) * 2), by - 18 + Math.round(Math.sin(ha) * 2), '#1a1008');
+    for (let k = 1; k <= 3; k++) px(ctx, bx + 6 + Math.round(Math.cos(ma) * k), by - 18 + Math.round(Math.sin(ma) * k), '#2a1a10');
+    rect(ctx, bx + 2, by - 11, 8, 9, '#1a0e08'); rect(ctx, bx + 2, by - 11, 8, 1, '#b08a3e');
+    const sw = done ? Math.round(Math.sin(t * 3) * 2) : 0;
+    rect(ctx, bx + 6 + Math.round(sw / 2), by - 10, 1, 5, '#b08a3e'); rect(ctx, bx + 5 + sw, by - 5, 3, 2, '#d8b25a');
+  }
+  // a faint light over it while it waits, warm once opened
+  ctx.fillStyle = glow + (done ? 0.18 : pulse * 0.4) + ')';
+  ctx.fillRect(x + 2, top - 22, w - 4, 1);
+  if (!done && Math.sin(t * 1.7) > 0.7) px(ctx, x + w - 5, top - 16, '#a6fff0');
+}
+
 function drawUnderDoor(ctx, door, sx, sy, t) {
   const open = door.openT || 0, wood = '#4a3422', woodL = '#6a4c30', woodD = '#2a1c12';
   if (door.side === 'N') {

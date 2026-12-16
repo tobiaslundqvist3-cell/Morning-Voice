@@ -10,7 +10,7 @@ const S = (process.env.SHOTS || require('path').join(__dirname, 'shots') + '/');
     document.body.innerHTML = '';
     const archs = Object.keys(ARCH_TRAITS);
     const list = [...archs.map(a => ({ type: 'resource', arch: a })), ...archs.map(a => ({ type: 'risk', arch: a })),
-      ...['braziers', 'plates', 'altar'].map(z => ({ type: 'puzzle', puzzle: z, arch: 'study' })),
+      ...['cipher', 'board', 'clock'].map(z => ({ type: 'puzzle', puzzle: z, arch: 'study' })),
       ...['hall', 'nook', 'turn'].map(f => ({ type: 'passage', form: f, arch: 'library' })),
       ...['tunnel', 'traps', 'warren'].map(f => ({ type: 'under', form: f, arch: 'cellar' })),
       { type: 'merchant', arch: 'parlor' }, { type: 'vault', arch: 'parlor' }, { type: 'boss', arch: 'gallery' }, { type: 'final', arch: 'study' }];

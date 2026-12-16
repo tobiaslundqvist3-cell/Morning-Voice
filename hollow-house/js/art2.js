@@ -230,6 +230,8 @@ function drawIcon(ctx, id, x, y, t = 0, world = false) {
       for (let i = 0; i < 3; i++) R(5 + i * 2, 9 + (i % 2), 1, 1, '#d85a3a'); R(4, 13, 8, 1, P.brassD); break;
     case 'lantern': // a ship's lantern with a bright lens
       R(6, 1, 4, 1, P.iron3); R(7, 2, 2, 1, P.iron3); R(4, 3, 8, 2, P.iron2); R(4, 5, 8, 7, '#2a2c32'); R(5, 6, 6, 5, '#78d8ff'); R(6, 7, 4, 3, '#d0f0ff'); R(4, 12, 8, 2, P.iron2); R(7, 8, 2, 1, '#fff'); break;
+    case 'note': // a folded note with a red wax seal
+      R(3, 3, 10, 11, '#b9a983'); R(3, 3, 10, 1, P.paper); R(4, 4, 9, 9, P.paper); for (let i = 0; i < 4; i++) R(5, 6 + i * 2, 6 - (i % 2) * 2, 1, '#6a5a44'); R(10, 10, 3, 3, P.red2); R(11, 11, 1, 1, P.red3); break;
     case 'chest': // a small iron-bound chest
       R(2, 5, 12, 4, '#7a4e26'); R(3, 4, 10, 1, '#9a6a36'); R(2, 9, 12, 5, '#5a3a1a'); R(4, 4, 1, 10, P.iron2); R(11, 4, 1, 10, P.iron2); R(7, 8, 2, 3, P.brass2); R(2, 9, 12, 1, '#3a2410'); break;
     case 'map': R(2, 3, 12, 10, P.paper); R(6, 3, 1, 10, P.paperD); R(10, 3, 1, 10, P.paperD); R(3, 6, 3, 1, P.red2); R(7, 9, 3, 1, P.red2); R(8, 5, 1, 1, P.ink); break;
@@ -237,6 +239,22 @@ function drawIcon(ctx, id, x, y, t = 0, world = false) {
   if (world && ['locket', 'eye', 'wren', 'astrolabe', 'shard', 'wickguard', 'monocle', 'ember', 'phoenix', 'skeleton', 'hearthstone', 'whistle', 'salamander', 'lantern'].includes(id)) {
     if (Math.sin(t * 2.5 + x) > 0.85) { R(11, 2, 1, 1, '#fff'); R(10, 3, 3, 1, 'rgba(255,255,255,0.6)'); }
   }
+}
+
+// ── The puzzle rooms' signs, large enough to read on a note or a dial: 9×9, '#' ink and '+' a darker accent
+const GLYPHS = {
+  sun:   ['....#....', '.#.....#.', '...###...', '..#####..', '#.##+##.#', '..#####..', '...###...', '.#.....#.', '....#....'],
+  moon:  ['..####...', '.###.....', '###......', '##.......', '##.......', '##.......', '###......', '.###.....', '..####...'],
+  star:  ['....#....', '....#....', '...###...', '#########', '.#######.', '..#####..', '..##.##..', '.##...##.', '.#.....#.'],
+  eye:   ['.........', '..#####..', '.#.....#.', '#..###..#', '#..#+#..#', '#..###..#', '.#.....#.', '..#####..', '.........'],
+  key:   ['..###....', '.#...#...', '.#...#...', '..###....', '...#.....', '...#.....', '...###...', '...#.....', '...##....'],
+  rose:  ['...###...', '..##+##..', '..#+#+#..', '..#####..', '...###...', '....#.##.', '.##.#.#..', '..###....', '....#....'],
+  bird:  ['.........', '.##......', '####.....', '.#####..#', '..#######', '...#####.', '....##...', '....#....', '...##....'],
+  crown: ['.........', '#...#...#', '##.###.##', '#########', '#########', '#+#+#+#+#', '#########', '.........', '.........']
+};
+function drawGlyph(ctx, s, x, y, c, c2) {
+  const g = GLYPHS[s]; if (!g) return;
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const ch = g[j][i]; if (ch === '#') rect(ctx, x + i, y + j, 1, 1, c); else if (ch === '+') rect(ctx, x + i, y + j, 1, 1, c2 || c); }
 }
 
 // ── Door choice cards: the frames and pictures are in cards.js; the emblem on each card's plate

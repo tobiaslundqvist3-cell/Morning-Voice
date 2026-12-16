@@ -41,7 +41,8 @@ const FURN = {
   brazier:   { w: 12, d: 12, h: 12, mat: 'metal', lightable: true },
   piano:     { w: 34, d: 16, h: 16, mat: 'wood', wall: true, top: true },
   bed:       { w: 26, d: 32, h: 11, mat: 'cloth' },
-  stall:     { w: 40, d: 14, h: 16, mat: 'stone' }, // the merchant's cart: drawn with him, and it never burns
+  stall:     { w: 40, d: 14, h: 16, mat: 'stone' },
+  mechanism: { w: 24, d: 14, h: 22, mat: 'metal' }, // the puzzle room's centrepiece: examine it to open its screen // the merchant's cart: drawn with him, and it never burns
   // decor: not solid
   rug:       { w: 48, d: 32, h: 0,  mat: 'cloth', flat: true },
   curtain:   { w: 16, d: 4,  h: 26, mat: 'cloth', decor: true },
@@ -127,6 +128,7 @@ const ITEMS = {
   whistle:    { name: 'Bell Whistle', kind: 'exclusive', icon: 'whistle', desc: 'A brass whistle on a cord. Blown, it makes no sound you can hear, but somewhere above a bell answers.', prop: 'Use it from the satchel: a Bell-Cage comes down where you stand. Once.', lore: '"The Society\'s own. They will want it back. They will not get it." — the Pedlar' },
   salamander: { name: 'Salamander Gloves', kind: 'exclusive', icon: 'salamander', desc: 'Gauntlets of scaled red leather, cool to the touch no matter what they hold.', prop: 'Fire never hurts you: not burning furniture, oil fires or fire waves. Lasts this expedition.', lore: '"Made from something that lived in a furnace, and complained when it was taken out." — the Pedlar' },
   lantern:    { name: 'Storm Lantern', kind: 'exclusive', icon: 'lantern', desc: 'A ship\'s lantern with a lens like a lighthouse, fitted to hang from your torch hand.', prop: 'Your light reaches 40% further, and hidden things and traps show from twice as far. Lasts this expedition.', lore: '"It was looking for a coast. It found this house instead." — the Pedlar' },
+  note:    { name: 'Note', kind: 'note', icon: 'note', desc: 'A note left in a puzzle room. It is about the mechanism.' },
   key:     { name: 'Brass Key', kind: 'runkey', icon: 'key', desc: 'A heavy brass key with a worn bow. Every lock in the house seems to take it, once.', prop: 'Opens one locked door. Kept until used, for this expedition only.', lore: 'Stamped on the bit: Q.H. The Quill House.' }
 };
 
@@ -197,8 +199,16 @@ const MAP_NOTES = [
   [24, 'I caught myself apologising to a door. It did not accept.']
 ];
 
+// Puzzle rooms: a small, well-kept room with one mechanism in the middle. Examining it opens its screen.
+// The answer is in the notes left around the room; one of them is usually somewhere dark.
 const PUZZLE_RULES = {
-  braziers: { name: 'The Brazier Chapel', short: 'Order of flames', clue: 'Braziers: the painting on the wall shows the order. Count the candles above each brazier\'s symbol, fewest first.' },
-  plates:   { name: 'The Sun Room', short: 'Sun & shadow', clue: 'Sun and moon plates: light every sun plate at the same time. The moon plate must stay in darkness or it resets the mechanism.' },
-  altar:    { name: 'The Ash Altar', short: 'Read, then burn', clue: 'Ash altar: the inscription on the floor only shows in light. It names the portrait that must burn. Burn any other and the frames come alive.' }
+  cipher: { name: 'The Cipher Box', short: 'Signs to numbers', mech: 'A brass-bound cipher box',
+            clue: 'Cipher box: the torn notes give every sign a number. Read the four signs on the box and turn each dial to its number. You need both halves.' },
+  board:  { name: 'The Rhyme Board', short: 'A rhyme, in order', mech: 'A board of carved signs',
+            clue: 'Rhyme board: a rhyme in the room names four signs in order. Press them in that order, unless a second note says otherwise.' },
+  clock:  { name: 'The Stopped Clock', short: 'The hour it stopped', mech: 'A clock that has stopped',
+            clue: 'Stopped clock: one note gives a time, another says how long before or after it something happened. Set the hands to that moment.' }
 };
+const PUZZLE_SIGNS = { sun: 'the sun', moon: 'the moon', star: 'a star', eye: 'an eye', key: 'a key', rose: 'a rose', bird: 'a bird', crown: 'a crown' };
+const PUZZLE_RHYME = { sun: 'the sun came up', moon: 'the moon rose pale', star: 'a star fell down', eye: 'an eye came open', key: 'the key was turned',
+  rose: 'a rose was cut', bird: 'a bird began to sing', crown: 'the crown was lost' };

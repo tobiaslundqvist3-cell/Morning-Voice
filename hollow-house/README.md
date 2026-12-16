@@ -51,8 +51,9 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
   powerful wares for one expedition (a torch that never burns down, a key for every lock, extra
   hearts, a whistle that calls the Bell-Cage, fireproof gloves, a lantern that sees further),
   and he asks a lot for them: torches, keys, lamp oil and curios. He gives no change.
-- **Puzzles.** Small rooms where light is the solution: braziers lit in an order, sun and
-  moon plates, an ash altar. Whatever you work out goes into the journal and stays there for later runs.
+- **Puzzles.** Small, richly kept rooms with one mechanism in the middle: a cipher box, a board of
+  carved signs, or a stopped clock. Examine it to bring up its screen. The answer is in the notes
+  left in the room (one of them usually in the dark). Three wrong tries let something out of it.
 - **Extraction.** Some rooms hold a Bell-Cage. Pull the cord, wait while it descends, then
   board it. If you die, you lose everything in your satchel.
 - **Camp.** From camp you prepare your loadout (weapon and relic), keep relics and shards in storage,

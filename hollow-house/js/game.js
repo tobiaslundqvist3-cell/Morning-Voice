@@ -106,7 +106,7 @@ const ARCH_TRAITS = {
 function cardBlurb(c) {
   if (c.type === 'resource') return ['Supplies', ['torch', 'stone', 'oil', 'camphor']];
   if (c.type === 'risk') return ['Rare items', ['locket', 'wren', 'astrolabe', 'ember']];
-  if (c.type === 'puzzle') return ['A sealed chest', ['chest', 'page']];
+  if (c.type === 'puzzle') return ['A locked mechanism', ['chest', 'note']];
   if (c.type === 'passage') return ['Usually empty', ['torch', 'key']];
   if (c.type === 'merchant') return ['Rare wares, steep prices', ['phoenix', 'hearthstone', 'skeleton']];
   if (c.type === 'vault') return ['Three chests', ['chest', 'astrolabe', 'wickguard']];
@@ -205,10 +205,10 @@ function makeChoices(green) {
     const arch = type === 'puzzle' ? 'study' : archs[i];
     const c = { type, arch, seed: r.int(1, 1e9), depth: d };
     if (type === 'puzzle') {
-      const kinds = ['braziers', 'plates', 'altar'];
+      const kinds = ['cipher', 'board', 'clock'];
       c.puzzle = kinds[(d + r.int(0, 2)) % 3];
       c.name = PUZZLE_RULES[c.puzzle].name; c.danger = 1;
-      c.desc = { braziers: 'Four cold braziers before a painted wall. The air smells of old candle wax.', plates: 'Brass plates set in the floor, and a single silver one, polished as if by worried hands.', altar: 'Four portraits watch a scorched altar. One of them looks guilty.' }[c.puzzle];
+      c.desc = { cipher: 'A small, kept room. A brass-bound box waits on a pedestal, its dials set to nothing.', board: 'A small, kept room. A board of carved signs stands in the middle, waiting to be pressed.', clock: 'A small, kept room. A clock stands in the middle of it, stopped, its hands at noon.' }[c.puzzle];
       c.reward = 'A sealed chest · knowledge';
     } else {
       c.name = r.pick(ARCH[arch].names);
@@ -332,7 +332,7 @@ function enterRoom(spec, fromDoor) {
   G.mode = 'run';
   // knowledge carried between expeditions helps
   if (spec.type === 'puzzle' && S.journal.clues[spec.puzzle]) setTimeout(() => UI.hint('From your journal: ' + PUZZLE_RULES[spec.puzzle].clue), 1500);
-  if (spec.type === 'puzzle' && !S.journal.clues[spec.puzzle]) hint('puzzle1', 'Puzzle rooms hold one mechanism. Look for clues, but only light shows them. Study what you find.', 1200);
+  if (spec.type === 'puzzle' && !S.journal.clues[spec.puzzle]) hint('puzzle1', 'A puzzle room: one mechanism in the middle, and a sealed chest. Examine the mechanism. What opens it is written in the notes left in this room, and one of them is usually in the dark.', 1200);
   if (spec.bell) setTimeout(() => { Audio.bell(0.035); }, 2500);
   if (spec.type === 'merchant') hint('merchant', 'A pedlar, in the middle of the house. He sells what nobody else has, and he knows what it is worth. Step up to his cart to trade.', 1200);
   G.ambientT = 5 + rnd() * 6;
@@ -529,10 +529,9 @@ function findInteract() {
     const ex = clamp(p.x, f.x, f.x + f.w), ey = clamp(p.y, f.y, f.y + f.d + 2);
     consider(ex, ey, R.puzzle || f.hidesDoor ? 14 : 9, 'LIGHT', () => lightWithTorch(f));
   }
-  if (R.puzzle) {
-    const pz = R.puzzle;
-    if (pz.painting) consider(pz.painting.x + 20, 2 * TILE + 2, 22, 'STUDY', () => study('painting'));
-    if (pz.inscription) consider(pz.inscription.x, pz.inscription.y, 18, 'STUDY', () => study('inscription'));
+  if (R.puzzle && !R.puzzle.solved) {
+    const m = R.puzzle.mech;
+    consider(m.x + m.w / 2, m.y + m.d + 2, 22, 'EXAMINE', () => startInteract(p, 0.2, () => UI.puzzle(R.puzzle)));
   }
   return best;
 }
@@ -545,6 +544,7 @@ function takePickup(pk) {
   else if (pk.id === 'oil') { G.run.oil++; floatText(pk.x, pk.y - 14, 'LAMP OIL', P.amber); hint('oil', 'Lamp oil: use the flask button (or F) to throw it. A spark turns the slick into a blaze.'); }
   else if (pk.id === 'camphor') { G.run.camphor++; floatText(pk.x, pk.y - 14, 'CAMPHOR', P.teal4); }
   else if (pk.id === 'page') { addPage(pk.page); UI.page(pk.page); }
+  else if (pk.id === 'note') { const pz = G.room.puzzle; if (pz) { pz.notes[pk.note].found = true; UI.note(pz, pk.note); } }
   else if (pk.id === 'key') { G.run.keys = (G.run.keys || 0) + 1; floatText(pk.x, pk.y - 14, 'BRASS KEY', P.brass3); hint('key', 'A brass key. It opens one locked door, here or in a room further on.'); }
   else if (it.kind === 'weapon') {
     bagAdd(pk.id); if (!G.run.weapons.includes(it.weapon)) G.run.weapons.push(it.weapon);
@@ -606,74 +606,39 @@ function revealHiddenDoor(f) {
   burst(d.tx * TILE + 8, 2 * TILE + 4, 14, { c: '#8affb0', speed: 30, life: 0.8, z: 8, add: true });
   hint('greendoor', 'A green door. The house hides its best rooms behind these.');
 }
-function study(what) {
-  const R = G.room, pz = R.puzzle;
-  if (what === 'painting') {
-    const L = Light.at(pz.painting.x + 20, 2 * TILE, G.lights);
-    if (L < 0.35) { floatText(G.player.x, G.player.y - 30, 'TOO DARK TO SEE', P.paperD); return; }
-    UI.studyPainting(pz);
-  } else {
-    const L = Light.at(pz.inscription.x, pz.inscription.y, G.lights);
-    if (L < 0.55) { floatText(G.player.x, G.player.y - 30, 'NEEDS MORE LIGHT', P.paperD); hint('insc', 'Something is cut into the floor here, but your light is too weak to read it. Bring more light.'); return; }
-    UI.studyInscription(pz);
-  }
-}
-
 // ── puzzles ─────────────────────────────────────────────────────────────────────
-function onLightableLit(f) {
-  const pz = G.room.puzzle;
-  if (!pz || pz.solved || pz.kind !== 'braziers' || f.idx == null) return;
-  if (pz.order[pz.progress] === f.idx) {
-    pz.progress++; Audio.tone ? 0 : 0; Audio.pickup();
-    if (pz.progress >= pz.order.length) solvePuzzle();
-  } else {
-    // a cold draught: every flame in the chapel goes out
-    pz.progress = 0; Audio.wrong(); Audio.snuff(); shake(1);
-    setTimeout(() => {
-      for (const b of pz.braziers) b.lit = false;
-      for (const t of G.torches) if (t.state === 'lit' && pz.braziers.some(b => dist(t.x, t.y, b.x + 6, b.y + 6) < 16)) t.life = 0;
-      for (const b of pz.braziers) burst(b.x + 6, b.y - 4, 6, { kind: 'smoke', c: '#3a3640', speed: 8, up: 12, life: 1.5 });
-      UI.hint('A cold draught snuffs every brazier. The order was wrong.');
-    }, 400);
-  }
-}
+function onLightableLit(f) {}
+// the lightable furniture of any room can be lit by a torch lying at its foot, a flaming stone or a fire wave
 function updatePuzzle(dt) {
-  const R = G.room, pz = R.puzzle;
-  // any lightable furniture can be lit by a torch lying at its foot, a flaming stone or a wave
+  const R = G.room;
   for (const f of R.furn) {
     if (!f.lightable || f.lit) continue;
     const cx = f.x + f.w / 2, cy = f.y + f.d / 2;
     if (G.torches.some(t => t.state === 'lit' && dist(t.x, t.y, cx, cy) < 11) || G.projs.some(p => (p.kind === 'wave' || (p.kind === 'stone' && p.fire)) && dist(p.x, p.y + 8, cx, cy) < 10)) { f.lit = true; Audio.ignite(); onLightableLit(f); }
   }
-  if (!pz || pz.solved) return;
-  if (pz.kind === 'plates') {
-    let allSun = true, moon = false;
-    for (const p of pz.plates) {
-      const L = Light.at(p.x, p.y, G.lights);
-      const f = R.furn.find(o => o.plate && Math.abs(o.x + 7 - p.x) < 2 && Math.abs(o.y + 7 - p.y) < 2);
-      if (p.kind === 'sun') { const lit = L > 0.42; if (!lit) allSun = false; if (f) f.glow = lerp(f.glow || 0, lit ? 1 : clamp(L / 0.42, 0, 0.6) * 0.5, dt * 4); }
-      else { moon = L > 0.3; if (f) { f.glow = lerp(f.glow || 0, clamp(L, 0, 1), dt * 4); f.warn = moon && Math.sin(G.t * 12) > 0; } }
-    }
-    pz.hold = allSun && !moon ? (pz.hold || 0) + dt : 0;
-    if (pz.hold > 0.6) solvePuzzle();
-    if (allSun && moon && !pz.warned) { pz.warned = true; UI.hint('The silver plate shivers in the light. Something resists.'); }
-  } else if (pz.kind === 'altar') {
-    for (const f of pz.portraits) {
-      if ((f.burning || f.charred) && !pz.burned.includes(f.figure)) {
-        pz.burned.push(f.figure);
-        if (f.figure === pz.answer) solvePuzzle();
-        else {
-          Audio.wrong(); Audio.screech(0);
-          for (let i = 0; i < 2; i++) { const h = spawnEnemy('hollowling', f.x + 8 + (i ? 8 : -8), 2 * TILE + 12); h.alert = 8; burst(h.x, h.y - 8, 10, { kind: 'dust', c: '#6a6058', speed: 30, life: 0.8 }); }
-          UI.hint('The wrong face burned. Its frame empties, and what was inside steps out.');
-        }
-      }
-    }
+  if (R.puzzle) R.puzzle.t += dt;
+}
+// an answer from the mechanism's screen: right opens the chest; wrong resets it, and the third wrong try lets something out
+function tryPuzzle(ans) {
+  const R = G.room, pz = R.puzzle;
+  if (!pz || pz.solved) return true;
+  const ok = ans.length === pz.answer.length && ans.every((v, i) => v === pz.answer[i]);
+  if (ok) { solvePuzzle(); return true; }
+  pz.wrong++; Audio.wrong(); shake(0.6);
+  if (pz.wrong >= 3 && !pz.released) {
+    pz.released = true;
+    setTimeout(() => {
+      const m = pz.mech, h = spawnEnemy('hollowling', m.x + m.w / 2, m.y + m.d + 10); h.alert = 8;
+      burst(h.x, h.y - 8, 12, { kind: 'dust', c: '#6a6058', speed: 30, life: 0.8 });
+      Audio.screech(0);
+    }, 300);
+    return 'released';
   }
+  return false;
 }
 function solvePuzzle() {
   const R = G.room, pz = R.puzzle;
-  pz.solved = true; R.chest.locked = false;
+  pz.solved = true; R.chest.locked = false; pz.mech.solved = true;
   Audio.puzzle(); shake(1);
   showBanner('The mechanism yields', 'The chest is unsealed');
   if (!S.journal.clues[pz.kind]) { S.journal.clues[pz.kind] = true; save(); journalToast('Journal · ' + PUZZLE_RULES[pz.kind].name + ' understood'); }
@@ -1022,6 +987,8 @@ function collectLights() {
     else if (f.type === 'window') get(f, { x: f.x + 7, y: 2 * TILE + 6, r: 58, i: 0.32, color: [120, 175, 210], steady: true, seed: 0 });
   }
   if (R.merchant) get(R.merchant, { x: R.merchant.x + 14, y: R.merchant.y + 4, r: 96, i: 0.9, seed: 5, flame: true });
+  // the mechanism gives off a faint turquoise light while it waits, and warm gold once it is open
+  if (R.puzzle) { const m = R.puzzle.mech; get(R.puzzle, { x: m.x + m.w / 2, y: m.y + 2, r: R.puzzle.solved ? 84 : 66, i: R.puzzle.solved ? 0.7 : 0.42, color: R.puzzle.solved ? [255, 200, 130] : [110, 230, 205], steady: true, seed: 3 }); }
   for (const g of G.fires) if (g.burning) get(g, { x: g.x, y: g.y, r: 54, i: 0.95, seed: g.x, flame: true, big: true });
   for (const pr of G.projs) if (pr.kind === 'wave' || (pr.kind === 'stone' && pr.fire)) get(pr, { x: pr.x, y: pr.y + 8, r: pr.kind === 'wave' ? 44 : 28, i: 0.8, seed: 2 });
   if (R.bell && R.bell.state !== 'up') get(R.bell, { x: R.bell.x + 12, y: R.bell.y + R.bell.d - 6, r: 30, i: 0.55, color: [95, 224, 200], steady: true });
@@ -1056,7 +1023,6 @@ function render() {
   // wall decor, doors, flat things
   for (const d of R.doors) { const [x, y] = S2(d.tx * TILE, d.ty * TILE); drawDoor(ctx, d, x, y, t, R); }
   for (const f of R.furn) if (f.decor) { const [x, y] = S2(f.x, f.y); drawFurn(ctx, f, x, -cam.y + 0, t); }
-  if (R.puzzle && R.puzzle.painting) drawPaintingWall(R.puzzle, cam, t);
   for (const f of R.furn) if (f.flat) { const [x, y] = S2(f.x, f.y); drawFurn(ctx, f, x, y, t); }
   // traps
   if (R.hatch && !R.hatch.hidden) { const [x, y] = S2(R.hatch.x, R.hatch.y); drawHatch(ctx, R.hatch, x, y, t); }
@@ -1068,8 +1034,6 @@ function render() {
   }
   // oil slicks and ground fires
   for (const g of G.fires) { const [x, y] = S2(g.x, g.y); ctx.fillStyle = g.burning ? 'rgba(30,14,6,0.7)' : 'rgba(40,30,12,0.55)'; ctx.beginPath(); ctx.ellipse(x, y, g.r, g.r * 0.6, 0, 0, TAU); ctx.fill(); }
-  // altar inscription, only legible in strong light
-  if (R.puzzle && R.puzzle.inscription) drawInscription(R.puzzle, cam, t);
   // y-sorted world
   const list = [];
   for (const f of R.furn) if (!f.decor && !f.flat) list.push({ y: f.y + f.d, f });
@@ -1112,7 +1076,7 @@ function render() {
     else { ctx.globalAlpha = Math.min(1, a * 1.5); px(ctx, x, y, p.c); ctx.globalAlpha = 1; }
   }
   // ── lighting
-  const ambient = R.type === 'final' ? '#06040a' : R.type === 'under' ? (R.dark ? '#000000' : '#030506') : '#05050b';
+  const ambient = R.type === 'final' ? '#06040a' : R.type === 'puzzle' ? '#191b25' : R.type === 'under' ? (R.dark ? '#000000' : '#030506') : '#05050b';
   Light.render(cam, G.lights, t, ambient);
   ctx.globalCompositeOperation = 'multiply';
   ctx.drawImage(Light.canvas(), 0, 0);
@@ -1258,28 +1222,6 @@ function drawEnemyEyes(e, S2, t) {
   if (e.kind === 'lintel') px(ctx, x, y - 34, e.state === 'wind' ? P.red3 : P.turq);
   if (e.kind === 'vane' && Math.sin(t * 1.3) > 0.3) px(ctx, x + (e.face < 0 ? -2 : 2), y - 21, P.turq2);
   if (e.kind === 'curator' && e.unshrouded) { px(ctx, x - 2, y - 46, P.turq2); px(ctx, x + 1, y - 46, P.turq2); }
-}
-function drawPaintingWall(pz, cam, t) {
-  // the clue painting: four symbols, each crowned with a number of candles
-  const x = pz.painting.x - cam.x, y = 16 - cam.y + 1;
-  rect(ctx, x, y, 40, 14, P.brass); rect(ctx, x + 1, y + 1, 38, 12, P.brassD); rect(ctx, x + 2, y + 2, 36, 10, '#1a1420');
-  for (let i = 0; i < 4; i++) {
-    const sx = x + 4 + i * 9;
-    drawSymbol(ctx, pz.syms[i], sx, y + 6, P.bone);
-    for (let c = 0; c < pz.counts[i]; c++) { px(ctx, sx + c + (c >= 2 ? 1 : 0), y + 4, P.bone); px(ctx, sx + c + (c >= 2 ? 1 : 0), y + 3, P.amber); }
-  }
-}
-function drawInscription(pz, cam, t) {
-  const L = Light.at(pz.inscription.x, pz.inscription.y, G.lights);
-  const a = clamp((L - 0.45) * 3, 0, 1);
-  const x = pz.inscription.x - cam.x, y = pz.inscription.y - cam.y;
-  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y, 16, 9, 0, 0, TAU); ctx.stroke();
-  if (a <= 0) return;
-  ctx.globalAlpha = a;
-  ctx.strokeStyle = P.amber; ctx.beginPath(); ctx.ellipse(x, y, 14, 8, 0, 0, TAU); ctx.stroke();
-  drawSymbol(ctx, pz.syms[pz.answer], x - 2, y - 2, P.amber2);
-  for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; px(ctx, x + Math.cos(an) * 11, y + Math.sin(an) * 6, P.amber); }
-  ctx.globalAlpha = 1;
 }
 function drawAimPreview(S2, t) {
   const p = G.player, tg = aimTarget(); if (!tg) return;

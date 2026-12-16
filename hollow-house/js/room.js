@@ -17,6 +17,8 @@ const ROOM_TYPES = {
 
 // Underground rooms: below the house, in cold slate-teal rock and black earth
 const UNDER_ARCH = { floor: 'earth', wall: ['#0f1c1f', '#16292d'], trim: '#24363a' };
+// Puzzle rooms: kept, not abandoned. Deep green silk, gilt, mahogany, and a marble floor with a brass star in it
+const PUZZLE_ARCH = { floor: 'inlay', wall: ['#0f2e2b', '#17423d'], trim: '#5a2e1a' };
 
 // How often the house leaves things lying about. Every random find (floor pickups, chests in ordinary
 // rooms, spare keys, crate drops) is scaled by this. Promised finds are not: keys for a room's own locks,
@@ -30,7 +32,7 @@ function makeFurn(type, x, y, extra = {}) {
   const m = MAT[d.mat] || {};
   return Object.assign({
     id: FURN_ID++, type, x: Math.round(x), y: Math.round(y), w: d.w, d: d.d, h: d.h, mat: d.mat,
-    solid: !d.flat && !d.decor, decor: !!d.decor, flat: !!d.flat, top: !!d.top,
+    solid: !d.flat && !d.decor, decor: !!d.decor, flat: !!d.flat, top: !!d.top, lightable: !!d.lightable,
     heat: 0, burning: false, fuel: m.fuel || 0, fuelMax: m.fuel || 0, charred: false, lit: false,
     seed: (Math.random() * 1000) | 0, shake: 0
   }, extra);
@@ -41,7 +43,7 @@ function Room(spec) {
   const R = { spec, type: spec.type, arch: spec.arch, name: spec.name, depth: spec.depth, rng: r,
     furn: [], doors: [], pickups: [], traps: [], spawns: [], props: [], decals: [], puzzle: null, bell: null, chest: null, messages: [] };
   let W, H;
-  if (spec.type === 'puzzle') { W = 13; H = 11; }
+  if (spec.type === 'puzzle') { W = 11; H = 9; }
   else if (spec.type === 'boss') { W = 22; H = 16; }
   else if (spec.type === 'final') { W = 20; H = 17; }
   else if (spec.type === 'start') { W = 16; H = 14; }
@@ -106,7 +108,6 @@ function Room(spec) {
   }
   if (spec.type === 'boss') { for (const [px, py] of [[5, 6], [16, 6], [5, 11], [16, 11]]) { set(px, py, 1); set(px, py + 1, 1); } }
   if (spec.type === 'final') { for (const [px, py] of [[4, 5], [15, 5], [4, 12], [15, 12]]) { set(px, py, 1); set(px, py + 1, 1); } }
-  if (spec.type === 'puzzle' && spec.puzzle === 'plates') { set(6, 5, 1); set(6, 6, 1); }
   // the turn: wall in one upper quadrant so the floor runs in from the south and bends up and away
   let turn = null;
   if (spec.type === 'passage' && spec.form === 'turn') {
@@ -131,7 +132,7 @@ function Room(spec) {
   const passage = spec.type === 'passage';
   const exitCount = Math.max(2, spec.exits != null ? spec.exits : passage ? (spec.form !== 'nook' && r.chance(0.25) ? 3 : 2) : (spec.type === 'puzzle' || spec.type === 'boss' ? 2 : r.int(2, 3)));
   const cands = [];
-  for (let x = 2; x < W - 2; x++) if (at(x, 1) === 1 && at(x, 0) === 1 && isFloor(x, 2) && isFloor(x, 3) && Math.abs(x - ex) > 0) cands.push({ side: 'N', tx: x, ty: 1 });
+  for (let x = 2; x < W - 2; x++) if (at(x, 1) === 1 && at(x, 0) === 1 && isFloor(x, 2) && isFloor(x, 3) && Math.abs(x - ex) > (spec.type === 'puzzle' ? 1 : 0)) cands.push({ side: 'N', tx: x, ty: 1 });
   for (let y = 3; y < H - 3; y++) {
     if (isFloor(1, y) && isFloor(2, y) && at(0, y - 1) && at(0, y + 1)) cands.push({ side: 'W', tx: 0, ty: y });
     if (isFloor(W - 2, y) && isFloor(W - 3, y) && at(W - 1, y - 1) && at(W - 1, y + 1)) cands.push({ side: 'E', tx: W - 1, ty: y });
@@ -268,7 +269,7 @@ function Room(spec) {
   for (const d of R.doors) if (d.hidden) { const f = add('bookshelf', d.tx * TILE - 6, 2 * TILE + 1, { keep: true, hidesDoor: d }); f.seed = 7; }
 
   // ── contents by type
-  const A = spec.type === 'under' ? UNDER_ARCH : ARCH[spec.arch] || ARCH.parlor;
+  const A = spec.type === 'under' ? UNDER_ARCH : spec.type === 'puzzle' ? PUZZLE_ARCH : ARCH[spec.arch] || ARCH.parlor;
   R.wall = A.wall; R.trim = A.trim; R.floor = A.floor;
 
   if (spec.type === 'puzzle') buildPuzzle(R, spec, r, add, placeDecor, set);
@@ -504,40 +505,67 @@ function placeBell(R, r, overlaps, tileFree, add) {
   R.bell = { x: p.x, y: p.y, w: 24, d: 20, state: 'up', t: 0 };
 }
 
-// ── Puzzle rooms: small, focused, one central idea each.
+// ── Puzzle rooms: small and kept. One mechanism in the middle, a sealed chest at the back, notes about the room.
+// The notes hold everything needed to open the mechanism. One lies in the open; the other is usually in the dark.
+function makePuzzle(kind, r) {
+  const signs = Object.keys(PUZZLE_SIGNS);
+  const pz = { kind, solved: false, t: 0, wrong: 0, released: false, notes: [] };
+  if (kind === 'cipher') {
+    const order = r.shuffle(signs.slice()), digits = r.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const key = {}; order.forEach((s, i) => key[s] = digits[i]);
+    const A = order.slice(0, 4), B = order.slice(4);
+    pz.signs = r.shuffle([...r.shuffle(A.slice()).slice(0, 2), ...r.shuffle(B.slice()).slice(0, 2)]);
+    pz.answer = pz.signs.map(s => key[s]);
+    pz.dials = [0, 0, 0, 0];
+    const list = (half) => half.map(s => `{sym:${s}} is ${key[s]}`);
+    pz.notes.push({ title: 'A torn page, the left half', lines: ['…so that I stop forgetting the box. Every sign has its number:', ...list(A)] });
+    pz.notes.push({ title: 'A torn page, the right half', lines: ['…and the rest of them:', ...list(B), 'Burn this once you know it by heart.'] });
+  } else if (kind === 'board') {
+    pz.board = r.shuffle(signs.slice()).slice(0, 6);
+    const seq = r.shuffle(pz.board.slice()).slice(0, 4);
+    pz.reversed = r.chance(0.5);
+    pz.answer = pz.reversed ? seq.slice().reverse() : seq;
+    pz.pressed = [];
+    pz.notes.push({ title: 'A rhyme, copied out in a child\'s hand', lines: [`First {sym:${seq[0]}} ${PUZZLE_RHYME[seq[0]]},`, `then {sym:${seq[1]}} ${PUZZLE_RHYME[seq[1]]},`, `then {sym:${seq[2]}} ${PUZZLE_RHYME[seq[2]]},`, `and last of all, {sym:${seq[3]}} ${PUZZLE_RHYME[seq[3]]}.`] });
+    pz.notes.push(pz.reversed
+      ? { title: 'A note pinned beneath it', lines: ['Mother\'s rule for the board:', 'say the rhyme backwards. The last line first.', 'The board in this room has always been contrary.'] }
+      : { title: 'A note pinned beneath it', lines: ['Mother\'s rule for the board:', 'say the rhyme the way it is written, top to bottom.', 'Four signs and no more. If it clicks at you, start again.'] });
+  } else {
+    const hourW = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+    const h0 = r.int(5, 10), m0 = r.pick([0, 15, 30, 45]);
+    const tw = (h, m) => m === 0 ? `${hourW[h - 1]} o'clock` : m === 15 ? `a quarter past ${hourW[h - 1]}` : m === 30 ? `half past ${hourW[h - 1]}` : `a quarter to ${hourW[h % 12]}`;
+    const offs = [[75, 'an hour and a quarter'], [45, 'three quarters of an hour'], [120, 'two hours'], [30, 'half an hour'], [90, 'an hour and a half'], [105, 'an hour and three quarters']];
+    const [om, ow] = r.pick(offs), before = r.chance(0.35);
+    let tot = (h0 % 12) * 60 + m0 + (before ? -om : om); tot = ((tot % 720) + 720) % 720;
+    pz.answer = [Math.floor(tot / 60) || 12, tot % 60];
+    pz.hands = [12, 0];
+    pz.notes.push({ title: 'From a household book', lines: [`Dinner, every evening, at ${tw(h0, m0)}.`, 'Father would not be moved on it. Not once in twenty years.'] });
+    pz.notes.push({ title: 'A letter, never sent', lines: [`The night it happened, he came in ${ow} ${before ? 'before' : 'after'} dinner.`, 'When the door shut behind him, every clock in the house stopped.', 'They have not been wound since. I will not be the one to do it.'] });
+  }
+  return pz;
+}
 function buildPuzzle(R, spec, r, add, placeDecor, set) {
   const W = R.w, H = R.h, kind = spec.puzzle;
-  R.puzzle = { kind, solved: false, t: 0 };
+  const pz = R.puzzle = makePuzzle(kind, r);
   const cx = (W * TILE) / 2;
-  if (kind === 'braziers') {
-    const syms = r.shuffle(['sun', 'moon', 'star', 'eye']).slice(0, 4);
-    const counts = r.shuffle([1, 2, 3, 4]);
-    R.puzzle.syms = syms; R.puzzle.counts = counts;
-    R.puzzle.order = syms.map((s, i) => ({ s, c: counts[i], i })).sort((a, b) => a.c - b.c).map(o => o.i);
-    R.puzzle.progress = 0;
-    // painting: three tiles wide on the north face
-    R.puzzle.painting = { tx: (W >> 1) - 1, x: ((W >> 1) - 1) * TILE - 4, y: TILE, w: 40 };
-    const bx = [2.5, 5.2, 7.8, 10.5];
-    R.puzzle.braziers = syms.map((s, i) => add('brazier', bx[i] * TILE - 6, 6 * TILE, { sym: s, idx: i, keep: true }));
-    add('rug', cx - 40, 5 * TILE - 4);
-    placeDecor('curtain', 1);
-  } else if (kind === 'plates') {
-    // three sun plates, one moon plate; a stone pillar casts the shadow that makes it possible
-    const pl = [[2.6, 3.4, 'sun'], [10.3, 3.4, 'sun'], [6.4, 8.6, 'sun'], [6.4, 3.2, 'moon']];
-    R.puzzle.plates = pl.map(([x, y, k]) => ({ x: x * TILE, y: y * TILE, kind: k, lit: 0 }));
-    for (const p of R.puzzle.plates) add('plate', p.x - 7, p.y - 7, { plate: p.kind });
-    placeDecor('window', 1);
-  } else if (kind === 'altar') {
-    const syms = r.shuffle(['key', 'rose', 'bird', 'crown']);
-    R.puzzle.syms = syms; R.puzzle.answer = r.int(0, 3); R.puzzle.burned = [];
-    const xs = [2, 4.66, 7.33, 10];
-    R.puzzle.portraits = syms.map((s, i) => add('portrait', Math.round(xs[i] * TILE), TILE + 8, { sym: s, figure: i, keep: true, wallTx: Math.round(xs[i]) }));
-    R.puzzle.inscription = { x: cx, y: 7 * TILE };
-    add('candelabra', 2 * TILE, 8 * TILE); add('candelabra', (W - 3) * TILE, 8 * TILE);
-  }
-  // reward chest, locked until solved
-  R.chest = { x: cx - 8, y: (kind === 'plates' ? 6 : 8.6) * TILE - (kind === 'plates' ? 4 : 0), w: 16, d: 11, open: false, locked: true, loot: spec.loot || [] };
-  if (kind === 'plates') { R.chest.x = 10 * TILE - 4; R.chest.y = 8 * TILE; }
+  pz.mech = add('mechanism', cx - 12, 4 * TILE + 10, { keep: true, puzzle: kind });
+  // a candelabra burning in each back corner; the front of the room stays dim
+  add('candelabra', TILE + 3, 2 * TILE + 4, { keep: true, lit: true });
+  add('candelabra', (W - 2) * TILE + 5, 2 * TILE + 4, { keep: true, lit: true });
+  // the writing desk with the first note on it, and its chair
+  const west = r.chance(0.5);
+  const desk = add('desk', west ? TILE + 2 : (W - 1) * TILE - 28, 5 * TILE + 4, { keep: true });
+  add('chair', desk.x + 8, desk.y + desk.d + 1, { keep: true });
+  // something tall on the other side, and a little order on the walls
+  add(r.pick(['globe', 'clock', 'planter']), west ? (W - 2) * TILE - 2 : TILE + 4, 5 * TILE, { keep: true });
+  placeDecor('portrait', 1);
+  addPickup(R, 'note', 1, desk.x + 13, desk.y + 6, false, { note: 0, z: FURN.desk.h });
+  // the second note in a dark place: a front corner, under the chair, or behind the mechanism
+  const spots = [[west ? (W - 2) * TILE + 6 : TILE + 10, (H - 2) * TILE + 8], [desk.x + 13, desk.y + desk.d + 12], [cx + (r.chance(0.5) ? -30 : 30), pz.mech.y + 4]];
+  const sp = r.pick(spots);
+  addPickup(R, 'note', 1, sp[0], sp[1], true, { note: 1 });
+  // the reward chest, sealed until the mechanism opens; it stands against the back wall between the two doors
+  R.chest = { x: cx - 8, y: 2 * TILE + 4, w: 16, d: 11, open: false, locked: true, loot: spec.loot || [] };
 }
 
 // ── Passages: a hallway, a nook or a turn. A few pieces against the walls, never a crowd.
@@ -677,7 +705,7 @@ function renderRoomBG(R) {
   const at = R.at;
   for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
     const X = tx * TILE, Y = ty * TILE;
-    if (at(tx, ty) === 0) drawFloorTile(x, R.floor, X, Y, tx, ty, seed);
+    if (at(tx, ty) === 0) drawFloorTile(x, R.floor, X, Y, tx, ty, seed, R);
   }
   // soft contact shadow under walls
   for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
@@ -699,8 +727,9 @@ function renderRoomBG(R) {
   return c;
 }
 
-function drawFloorTile(x, kind, X, Y, tx, ty, seed) {
+function drawFloorTile(x, kind, X, Y, tx, ty, seed, R) {
   const n = (a, b) => hash2(tx * 16 + a, ty * 16 + b, seed);
+  if (kind === 'inlay') return drawInlayTile(x, X, Y, tx, ty, seed, R);
   if (kind === 'parquet') {
     // long oak boards running east-west, each with its own tone and a grain line; joints are quiet
     const tones = ['#4f3120', '#553522', '#5b3a25', '#4b2e1e', '#583723'];
@@ -765,6 +794,70 @@ function drawFloorTile(x, kind, X, Y, tx, ty, seed) {
   }
 }
 
+// the puzzle room's floor: polished green-black marble with pale veins, laid in squares, a brass border inset from
+// the walls and a brass-and-bone compass star set into the floor under the mechanism
+function drawInlayTile(x, X, Y, tx, ty, seed, R) {
+  const m = R && R.puzzle && R.puzzle.mech, cxp = m ? m.x + m.w / 2 : 88, cyp = m ? m.y + m.d / 2 : 81;
+  const nn = (a, b) => hash2(tx * 16 + a, ty * 16 + b, seed);
+  // a vein or two wandering across this square
+  const vein = new Set();
+  for (let k = 0; k < (nn(1, 1) > 0.6 ? 1 : 0); k++) {
+    let vx = Math.floor(nn(2 + k, 3) * 16), vy = 0, dir = nn(4 + k, 5) > 0.5 ? 1 : -1;
+    for (let i = 0; i < 24 && vy < 16; i++) { vein.add(vx + vy * 16); if (nn(i, 6 + k) > 0.55) vy++; else vx += dir; if (vx < 0 || vx > 15) dir = -dir, vx = clamp(vx, 0, 15); }
+  }
+  for (let py = 0; py < 16; py++) for (let px0 = 0; px0 < 16; px0++) {
+    const wx = X + px0, wy = Y + py, dx = wx - cxp, dy = (wy - cyp) * 1.25, rr = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    // marble: two tones by square, a faint mottle, thin pale veins
+    const sq = ((tx + ty) & 1), mot = hash2(wx, wy, seed);
+    let c = sq ? (mot > 0.7 ? '#18261f' : '#16231d') : (mot > 0.7 ? '#1e2f28' : '#1b2b25');
+    if (vein.has(px0 + py * 16)) c = sq ? '#24342d' : '#2a3b33';
+    if (mot > 0.992) c = '#4a5a50';
+    // the star: eight points, bone and brass, inside two brass rings
+    const star = 30 * (0.34 + 0.66 * Math.pow(Math.abs(Math.cos(a * 4)), 6)), star2 = 22 * (0.3 + 0.7 * Math.pow(Math.abs(Math.sin(a * 4)), 6));
+    if (rr < star) c = Math.cos(a * 8) > 0 ? '#a8946a' : '#86744e';
+    else if (rr < star2) c = '#5a4222';
+    if (rr < 5) c = '#d8b25a';
+    if (Math.abs(rr - 34) < 0.8 || Math.abs(rr - 37) < 0.6) c = '#b08a3e';
+    else if (rr > 34 && rr < 37) c = '#0e1714';
+    x.fillStyle = c; x.fillRect(wx, wy, 1, 1);
+  }
+  // grout between the squares, with a little light on the top edge
+  x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(X, Y + 15, 16, 1); x.fillRect(X + 15, Y, 1, 16);
+  x.fillStyle = 'rgba(200,230,210,0.05)'; x.fillRect(X, Y, 15, 1);
+  // a brass border five pixels in from every wall, with a dot at each tile
+  if (R) {
+    x.fillStyle = '#8a6a2e';
+    if (R.at(tx, ty - 1) === 1) { x.fillRect(X, Y + 7, 16, 1); x.fillStyle = '#d8b25a'; x.fillRect(X + 7, Y + 7, 1, 1); x.fillStyle = '#8a6a2e'; }
+    if (R.at(tx, ty + 1) === 1) x.fillRect(X, Y + 10, 16, 1);
+    if (R.at(tx - 1, ty) === 1) x.fillRect(X + 5, Y, 1, 16);
+    if (R.at(tx + 1, ty) === 1) x.fillRect(X + 10, Y, 1, 16);
+  }
+}
+
+// the puzzle room's walls: green silk with a gold damask, a gilt frieze, mahogany panels with brass bosses
+function drawPuzzleWall(x, R, X, Y, tx, ty, seed) {
+  const [w1, w2] = R.wall;
+  x.fillStyle = w1; x.fillRect(X, Y, 16, 16);
+  for (let i = 0; i < 16; i += 2) { x.fillStyle = 'rgba(120,200,170,0.05)'; x.fillRect(X + i, Y + 2, 1, 8); } // the sheen of silk
+  // damask: a small gold flower in a lozenge, alternating
+  const o = (tx % 2) * 8;
+  x.fillStyle = w2; x.fillRect(X + ((3 + o) % 16), Y + 3, 3, 5); x.fillRect(X + ((2 + o) % 16), Y + 4, 5, 3);
+  x.fillStyle = '#8a6a2e'; x.fillRect(X + ((4 + o) % 16), Y + 4, 1, 3); x.fillRect(X + ((3 + o) % 16), Y + 5, 3, 1);
+  x.fillStyle = '#d8b25a'; x.fillRect(X + ((4 + o) % 16), Y + 5, 1, 1);
+  // gilt frieze along the top
+  x.fillStyle = '#6e5222'; x.fillRect(X, Y, 16, 2); x.fillStyle = '#d8b25a'; x.fillRect(X, Y + 1, 16, 1);
+  for (let i = 1; i < 16; i += 4) { x.fillStyle = '#f3dc8e'; x.fillRect(X + i, Y + 1, 1, 1); }
+  // mahogany wainscot with raised panels and a brass boss in each
+  x.fillStyle = '#3a1a10'; x.fillRect(X, Y + 10, 16, 6);
+  x.fillStyle = '#8a6a2e'; x.fillRect(X, Y + 10, 16, 1);
+  x.fillStyle = '#5a2e1a'; x.fillRect(X + 1, Y + 12, 6, 3); x.fillRect(X + 9, Y + 12, 6, 3);
+  x.fillStyle = '#6e3a22'; x.fillRect(X + 1, Y + 12, 6, 1); x.fillRect(X + 9, Y + 12, 6, 1);
+  x.fillStyle = '#b08a3e'; x.fillRect(X + 3, Y + 13, 2, 1); x.fillRect(X + 11, Y + 13, 2, 1);
+  x.fillStyle = '#0b0806'; x.fillRect(X, Y + 15, 16, 1);
+  if (R.at(tx - 1, ty + 1)) { x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(X, Y, 2, 16); }
+  if (R.at(tx + 1, ty + 1)) { x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(X + 14, Y, 2, 16); }
+}
+
 function drawDecal(x, d, floor) {
   const X = d.x, Y = d.y;
   if (d.k === 0) { x.fillStyle = 'rgba(190,180,160,0.07)'; x.fillRect(X, Y, 6, 2); x.fillRect(X + 2, Y - 1, 3, 4); } // dust drift
@@ -815,6 +908,7 @@ function drawWallTop(x, R, X, Y, tx, ty) {
 
 function drawWallFace(x, R, X, Y, tx, ty, seed) {
   if (R.type === 'under') return drawRockFace(x, R, X, Y, tx, ty, seed);
+  if (R.type === 'puzzle') return drawPuzzleWall(x, R, X, Y, tx, ty, seed);
   // wallpaper above, wainscot panel below, crown moulding and skirting
   const [w1, w2] = R.wall;
   x.fillStyle = w1; x.fillRect(X, Y, 16, 16);

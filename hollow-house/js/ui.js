@@ -376,30 +376,98 @@ const UI = (() => {
     push(p);
     $('#pg-close', p).onclick = closeTop;
   }
-  function studyPainting(pz) {
-    const [c, x] = makeCanvas(44, 18);
-    rect(x, 0, 0, 44, 18, '#0e0a10');
-    x.fillStyle = P.brass; x.fillRect(2, 2, 40, 14); x.fillStyle = P.brassD; x.fillRect(3, 3, 38, 12); x.fillStyle = '#1a1420'; x.fillRect(4, 4, 36, 10);
-    for (let i = 0; i < 4; i++) { const sx = 6 + i * 9; drawSymbol(x, pz.syms[i], sx, 8, P.bone); for (let k = 0; k < pz.counts[i]; k++) { px(x, sx + k + (k >= 2 ? 1 : 0), 6, P.bone); px(x, sx + k + (k >= 2 ? 1 : 0), 5, P.amber); } }
-    c.className = 'study-art';
-    const p = h('div', 'panel letter', `<div class="paper"><div class="hand">A painting above the braziers</div><h2>Four Signs, and Candles</h2><div class="study"></div><p class="hand">Each sign wears a crown of candles. The braziers below bear the same four signs. ${S.journal.clues.braziers ? '<br><b>From my journal:</b> fewest candles first.' : ''}</p><div class="row end"><button class="brass" id="st-close">Back</button></div></div>`);
-    $('.study', p).appendChild(c);
+  // ── puzzle rooms: notes and the mechanism's screen
+  const symCache = {};
+  const sym = (s, cls = 'sym') => {
+    if (!symCache[s]) { const [c, x] = makeCanvas(11, 11); drawGlyph(x, s, 1, 1, '#2a1a10', '#8a2a1a'); symCache[s] = c.toDataURL(); }
+    return `<img class="${cls}" src="${symCache[s]}" alt="${s}">`;
+  };
+  // a note's lines; a run of "{sign} is N" lines (the cipher key) is laid out as a compact table
+  const noteHTML = (n) => {
+    let out = `<div class="nt-title">${n.title}</div>`, pairs = [];
+    const flush = () => { if (pairs.length) out += `<div class="pairs">${pairs.join('')}</div>`; pairs = []; };
+    for (const l of n.lines) {
+      const m = l.match(/^\{sym:(\w+)\} is (\d)$/);
+      if (m) { pairs.push(`<span>${sym(m[1])}<b>${m[2]}</b></span>`); continue; }
+      flush(); out += `<p>${l.replace(/\{sym:(\w+)\}/g, (_, k) => sym(k))}</p>`;
+    }
+    flush(); return out;
+  };
+  function note(pz, i) {
+    const p = h('div', 'panel letter note', `<div class="paper"><div class="hand">A note · ${pz.notes.filter(n => n.found).length} of ${pz.notes.length} found in this room</div><div class="nt hand big">${noteHTML(pz.notes[i])}</div><div class="row end"><button class="brass" id="nt-close">Keep it</button></div></div>`);
     push(p);
-    $('#st-close', p).onclick = closeTop;
+    $('#nt-close', p).onclick = closeTop;
   }
-  function studyInscription(pz) {
-    const [c, x] = makeCanvas(24, 16);
-    rect(x, 0, 0, 24, 16, '#2a2018');
-    x.strokeStyle = P.amber; x.beginPath(); x.ellipse(12, 8, 10, 6, 0, 0, TAU); x.stroke();
-    drawSymbol(x, pz.syms[pz.answer], 10, 6, P.amber2);
-    c.className = 'study-art';
-    const p = h('div', 'panel letter', `<div class="paper"><div class="hand">Cut into the floor, legible only in strong light</div><h2>"Burn the one who bears this sign"</h2><div class="study"></div><p class="hand">The portraits above each carry a small brass emblem on the frame.</p><div class="row end"><button class="brass" id="st-close">Back</button></div></div>`);
-    $('.study', p).appendChild(c);
-    push(p);
-    $('#st-close', p).onclick = closeTop;
+  // a plate with one sign on it, as it appears on the mechanism
+  const plateCache = {};
+  const plate = (s) => plateCache[s] || (plateCache[s] = (() => { const [c, x] = makeCanvas(13, 13); rect(x, 0, 0, 13, 13, '#6e5222'); rect(x, 1, 1, 11, 11, '#d8b25a'); rect(x, 1, 1, 11, 1, '#f3dc8e'); rect(x, 1, 11, 11, 1, '#b08a3e'); drawGlyph(x, s, 2, 2, '#3a2410', '#7a2a1a'); return c.toDataURL(); })());
+  function puzzle(pz) {
+    if (G.mode !== 'run' || pz.solved) return;
+    G.mode = 'puzzle';
+    const rule = PUZZLE_RULES[pz.kind], found = pz.notes.filter(n => n.found);
+    const p = h('div', 'panel wood puzzlep', `<h2>${rule.mech}</h2>
+      <div class="pz-body"><div class="pz-mech"></div>
+        <div class="pz-notes"><h3>Your notes · ${found.length} of ${pz.notes.length}</h3>${found.length ? found.map(n => `<div class="pz-note hand">${noteHTML(n)}</div>`).join('') : ''}
+          ${found.length < pz.notes.length ? `<div class="pz-missing">${found.length ? 'Another note is somewhere in this room.' : 'You have found no notes here yet.'} Look on the furniture, and light the dark corners.</div>` : ''}
+          ${S.journal.clues[pz.kind] ? `<div class="pz-journal"><b>From your journal:</b> ${rule.clue}</div>` : ''}</div></div>
+      <div class="pz-msg"></div>
+      <div class="row end"><button class="brass ghost" id="pz-close">Step away</button><button class="brass" id="pz-try"></button></div>`);
+    push(p, { onClose: () => { if (G.mode === 'puzzle') G.mode = 'run'; } });
+    const mech = $('.pz-mech', p), msg = $('.pz-msg', p), tryB = $('#pz-try', p);
+    const say = (t, cls = '') => { msg.className = 'pz-msg ' + cls; msg.textContent = t; if (cls === 'bad' && p.animate) p.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 }); };
+    const submit = (ans) => {
+      const r = tryPuzzle(ans);
+      if (r === true) { closeTop(); return true; }
+      say(r === 'released' ? 'The mechanism shudders. Something unfolds out of it, and it is not pleased.' : pz.wrong === 2 ? 'Wrong again. Something inside it stirs. It will not take much more.' : 'Wrong. The mechanism clacks back to where it started.', 'bad');
+      if (r === 'released') setTimeout(() => { if (G.mode === 'puzzle') closeTop(); }, 900);
+      return false;
+    };
+    if (pz.kind === 'cipher') {
+      mech.innerHTML = `<div class="cipher">${pz.signs.map((s, i) => `<div class="dial"><img class="pzsign" src="${plate(s)}" alt=""><button class="arr" data-i="${i}" data-d="1">▲</button><div class="digit">${pz.dials[i]}</div><button class="arr" data-i="${i}" data-d="-1">▼</button></div>`).join('')}</div>`;
+      mech.querySelectorAll('.arr').forEach(b => b.onclick = () => { const i = +b.dataset.i; pz.dials[i] = (pz.dials[i] + +b.dataset.d + 10) % 10; mech.querySelectorAll('.digit')[i].textContent = pz.dials[i]; Audio.ui(); });
+      tryB.textContent = 'Try the lid';
+      tryB.onclick = () => submit(pz.dials.slice());
+    } else if (pz.kind === 'board') {
+      mech.innerHTML = `<div class="board">${pz.board.map(s => `<button class="tile" data-s="${s}"><img src="${plate(s)}" alt=""></button>`).join('')}</div><div class="slots"></div>`;
+      const slots = $('.slots', mech);
+      const draw = () => { slots.innerHTML = [0, 1, 2, 3].map(i => `<span class="pzslot">${pz.pressed[i] ? `<img src="${plate(pz.pressed[i])}" alt="">` : ''}</span>`).join(''); };
+      draw();
+      mech.querySelectorAll('.tile').forEach(b => b.onclick = () => {
+        if (pz.pressed.length >= 4) return;
+        pz.pressed.push(b.dataset.s); Audio.ui(); draw();
+        if (pz.pressed.length === 4) { const ans = pz.pressed.slice(); setTimeout(() => { if (!submit(ans)) { pz.pressed = []; draw(); } }, 350); }
+      });
+      tryB.textContent = 'Start again';
+      tryB.onclick = () => { pz.pressed = []; draw(); say(''); };
+    } else {
+      const [cv, cx] = makeCanvas(64, 64); cv.className = 'clockface';
+      const drawClock = () => {
+        cx.clearRect(0, 0, 64, 64);
+        ellipse(cx, 32, 32, 31, 31, '#6e5222'); ellipse(cx, 32, 32, 29, 29, '#b08a3e'); ellipse(cx, 32, 32, 27, 27, '#efe6cf'); ellipse(cx, 32, 32, 25, 25, '#e8dcbc');
+        for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; const r0 = i % 5 ? 23 : 20; for (let k = r0; k <= 24; k++) px(cx, 32 + Math.cos(a) * k, 32 + Math.sin(a) * k, i % 5 ? '#8a7a5a' : '#2a1a10'); }
+        const hand = (a, len, w, c) => { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.moveTo(32, 32); cx.lineTo(32 + Math.cos(a) * len, 32 + Math.sin(a) * len); cx.stroke(); };
+        const [hh, mm] = pz.hands;
+        hand(((hh % 12) + mm / 60) / 12 * TAU - Math.PI / 2, 13, 2.5, '#1a1008'); hand(mm / 60 * TAU - Math.PI / 2, 20, 1.5, '#2a1a10');
+        ellipse(cx, 32, 32, 2, 2, '#b08a3e');
+      };
+      mech.innerHTML = `<div class="clockwrap"></div><div class="clockctl"><span>Hour</span><button class="arr" data-k="h" data-d="-1">◀</button><button class="arr" data-k="h" data-d="1">▶</button><span>Minutes</span><button class="arr" data-k="m" data-d="-5">◀</button><button class="arr" data-k="m" data-d="5">▶</button><b class="readout"></b></div>`;
+      $('.clockwrap', mech).appendChild(cv);
+      const rd = $('.readout', mech);
+      const upd = () => { drawClock(); rd.textContent = `${pz.hands[0]}:${String(pz.hands[1]).padStart(2, '0')}`; };
+      upd();
+      mech.querySelectorAll('.arr').forEach(b => b.onclick = () => {
+        const d = +b.dataset.d;
+        if (b.dataset.k === 'h') pz.hands[0] = ((pz.hands[0] - 1 + d + 12) % 12) + 1;
+        else { let t = pz.hands[0] % 12 * 60 + pz.hands[1] + d; t = (t + 720) % 720; pz.hands = [Math.floor(t / 60) || 12, t % 60]; }
+        Audio.ui(); upd();
+      });
+      tryB.textContent = 'Set the hands';
+      tryB.onclick = () => submit(pz.hands.slice());
+    }
+    if (pz.wrong) say(pz.wrong >= 3 ? 'It has been angered once already. It will only reset now.' : 'It has been tried and failed ' + (pz.wrong === 1 ? 'once.' : 'twice.'), 'bad');
+    $('#pz-close', p).onclick = closeTop;
   }
 
-  // ── journal: notes, bestiary, clues, and the map that will not hold still
   function journal(tab = 'notes') {
     const p = h('div', 'panel journal', `
       <div class="tabs"><button data-t="notes">Notes</button><button data-t="beasts">Bestiary</button><button data-t="clues">Observations</button><button data-t="map">Map</button><span class="sp"></span><button class="x" id="j-close">✕</button></div>
@@ -559,5 +627,5 @@ const UI = (() => {
     $('#end-go', p).onclick = () => { closeAll(); afterEnding(); toast('The survey continues. The house is endless.'); };
   }
 
-  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, merchant, inspect, page, journal, pause, summary, ending, studyPainting, studyInscription };
+  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, merchant, puzzle, note, inspect, page, journal, pause, summary, ending };
 })();

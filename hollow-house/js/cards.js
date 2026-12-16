@@ -186,33 +186,53 @@ function drawCardScene(ctx, c, x, y, w, h, r, t) {
     cardEyes(ctx, hx + 2, hy - 3, t, 7, '#ff6a50');
     if (Math.sin(t * 2) > 0.6) px(ctx, cx - 3, cy - 10, '#fff');
   } else if (kind === 'puzzle') {
-    // a cold stone chamber in turquoise light; what fills it depends on its test
-    ctx.fillStyle = '#0e1a1c'; ctx.fillRect(x, y, w, h);
-    const wh = Math.round(h * 0.5);
-    for (let yy = 0; yy < wh; yy += 6) for (let xx = (yy / 6) % 2 ? 0 : 5; xx < w; xx += 10) rect(ctx, x + xx, y + yy, 9, 5, (xx + yy) % 3 ? '#16282a' : '#1a2e30');
-    cardFloor(ctx, x, y + wh, w, h - wh, 'flags', r);
-    const fl = y + wh, cx = x + w / 2;
-    if (c.puzzle === 'braziers') {
-      rect(ctx, cx - 16, y + 12, 32, 20, P.brassD); rect(ctx, cx - 15, y + 13, 30, 18, '#2a1e14');           // the painting of the order
-      for (let i = 0; i < 4; i++) { rect(ctx, cx - 12 + i * 7, y + 26 - i * 2, 3, 2 + i * 2, P.paper); px(ctx, cx - 11 + i * 7, y + 25 - i * 2, P.amber); }
-      for (let i = 0; i < 4; i++) { const bx = x + 9 + i * 20, by = fl + 14 + (i % 2) * 6; rect(ctx, bx - 4, by - 2, 9, 3, P.iron2); rect(ctx, bx - 1, by + 1, 2, 8, P.iron); rect(ctx, bx - 3, by + 9, 7, 1, P.iron);
-        if (i === 1) drawFlame(ctx, bx + 0.5, by - 2, 1, t, 5 + i); }
-    } else if (c.puzzle === 'plates') {
-      ellipse(ctx, cx, y + 20, 8, 8, '#e8c860'); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; px(ctx, cx + Math.cos(a) * 11, y + 20 + Math.sin(a) * 11, '#e8c860'); } // a sun on the wall
-      for (const [px0, py0, s] of [[x + 14, fl + 12, 'sun'], [x + w - 22, fl + 12, 'sun'], [x + 14, fl + 32, 'sun'], [x + w - 22, fl + 32, 'sun'], [cx - 4, fl + 22, 'moon']]) {
-        rect(ctx, px0 - 1, py0 - 1, 10, 10, '#0a1214'); rect(ctx, px0, py0, 8, 8, s === 'moon' ? '#c8d0d8' : P.brass); drawSymbol(ctx, s, px0, py0, s === 'moon' ? '#3a4a5a' : P.brassD);
-      }
-    } else {
-      for (const [fx, fy0] of [[x + 4, y + 10], [x + 22, y + 6], [x + w - 38, y + 6], [x + w - 20, y + 10]]) { rect(ctx, fx, fy0, 16, 20, P.brassD); rect(ctx, fx + 1, fy0 + 1, 14, 18, '#2a2232'); rect(ctx, fx + 6, fy0 + 4, 4, 5, '#7a6a5a'); rect(ctx, fx + 5, fy0 + 10, 6, 8, '#3a2a3a'); }
-      rect(ctx, cx - 12, fl + 4, 24, 14, P.stone2); rect(ctx, cx - 12, fl + 4, 24, 2, P.stone3); rect(ctx, cx - 9, fl + 1, 18, 3, P.ash);  // the altar
-      for (let i = 0; i < 6; i++) px(ctx, cx - 8 + i * 3, fl + 22 + (i % 2), P.teal4);                                                  // the inscription
+    // the small kept room: green silk and gilt, a marble floor with a brass star, the mechanism on its plinth
+    const wh = Math.round(h * 0.42), cx = x + w / 2;
+    rect(ctx, x, y, w, wh, '#0f2e2b');
+    for (let xx = 0; xx < w; xx += 8) for (let yy = 4; yy < wh - 12; yy += 8) { const o = ((yy / 8) % 2) * 4; rect(ctx, x + xx + o + 1, y + yy, 3, 4, '#17423d'); px(ctx, x + xx + o + 2, y + yy + 1, '#8a6a2e'); }
+    rect(ctx, x, y + 2, w, 2, '#6e5222'); rect(ctx, x, y + 3, w, 1, '#d8b25a');
+    rect(ctx, x, y + wh - 12, w, 12, '#3a1a10'); rect(ctx, x, y + wh - 12, w, 1, '#8a6a2e');
+    for (let xx = 2; xx < w - 6; xx += 12) { rect(ctx, x + xx, y + wh - 9, 9, 6, '#5a2e1a'); rect(ctx, x + xx + 4, y + wh - 7, 2, 1, '#b08a3e'); }
+    // floor
+    const fy = y + wh, fh = h - wh, scx = cx, scy = fy + fh * 0.48;
+    for (let yy = 0; yy < fh; yy++) for (let xx = 0; xx < w; xx++) {
+      const sq = ((Math.floor(xx / 10) + Math.floor(yy / 8)) & 1), dx = x + xx - scx, dy = (fy + yy - scy) * 1.5, rr = Math.hypot(dx, dy), an = Math.atan2(dy, dx);
+      let c = sq ? '#16231d' : '#1b2b25';
+      if (xx % 10 === 9 || yy % 8 === 7) c = '#0e1714';
+      const st = 26 * (0.3 + 0.7 * Math.pow(Math.abs(Math.cos(an * 4)), 6));
+      if (rr < st) c = Math.cos(an * 8) > 0 ? '#a8946a' : '#86744e';
+      if (Math.abs(rr - 30) < 0.7) c = '#b08a3e';
+      px(ctx, x + xx, fy + yy, c);
     }
-    // the sealed chest the test opens
-    const kx = cx - 8, ky = y + h - 16;
-    rect(ctx, kx, ky, 16, 11, '#2a3a48'); rect(ctx, kx, ky - 4, 16, 5, '#3a5068'); rect(ctx, kx + 3, ky - 4, 1, 15, P.teal4); rect(ctx, kx + 12, ky - 4, 1, 15, P.teal4); rect(ctx, kx + 6, ky - 1, 4, 4, P.turq);
-    cardDark(ctx, x, y, w, h, cx, y + h * 0.55, 66, 0.7);
-    cardGlow(ctx, x, y, w, h, cx, y + h - 14, 26, '95,224,200', 0.22);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t * 0.3; px(ctx, cx + Math.cos(a) * 14, y + h - 14 + Math.sin(a) * 5, P.turq2); }
+    // candelabras in the back corners, lit
+    for (const lx of [x + 6, x + w - 7]) { rect(ctx, lx, fy - 12, 1, 14, P.brass); rect(ctx, lx - 3, fy - 12, 7, 1, P.brass); for (const d0 of [-3, 0, 3]) cardCandle(ctx, lx + d0, fy - 15, t, lx + d0); }
+    // the sealed chest against the back wall
+    rect(ctx, cx - 7, fy - 6, 14, 9, '#3a2050'); rect(ctx, cx - 7, fy - 9, 14, 4, '#5a3a7a'); rect(ctx, cx - 4, fy - 9, 1, 12, P.brass); rect(ctx, cx + 3, fy - 9, 1, 12, P.brass); rect(ctx, cx - 1, fy - 5, 2, 3, P.brass2);
+    // the plinth
+    const py = scy + 4;
+    rect(ctx, cx - 14, py - 6, 28, 10, '#2e423a'); rect(ctx, cx - 14, py - 6, 28, 1, '#d8b25a'); rect(ctx, cx - 14, py + 4, 28, 6, '#1c2a25'); rect(ctx, cx - 14, py + 4, 28, 1, '#d8b25a');
+    if (c.puzzle === 'cipher') {
+      rect(ctx, cx - 10, py - 18, 20, 13, '#4a2414'); rect(ctx, cx - 10, py - 22, 20, 5, '#5a2e1a'); rect(ctx, cx - 9, py - 22, 18, 1, '#8a4a2a');
+      for (const xx of [-10, 9]) rect(ctx, cx + xx, py - 22, 1, 17, '#b08a3e'); rect(ctx, cx - 10, py - 17, 20, 1, '#d8b25a');
+      for (let i = 0; i < 4; i++) { rect(ctx, cx - 8 + i * 4 + (i > 1 ? 1 : 0), py - 14, 3, 5, '#1a0e08'); px(ctx, cx - 7 + i * 4 + (i > 1 ? 1 : 0), py - 12, '#f3dc8e'); }
+    } else if (c.puzzle === 'board') {
+      rect(ctx, cx - 1, py - 10, 2, 5, '#b08a3e');
+      rect(ctx, cx - 12, py - 28, 24, 18, '#1c2422'); rect(ctx, cx - 13, py - 29, 26, 1, '#b08a3e'); rect(ctx, cx - 13, py - 10, 26, 1, '#6e5222');
+      const sg = ['sun', 'moon', 'star', 'eye', 'key', 'rose'];
+      for (let i = 0; i < 6; i++) { const tx = cx - 11 + (i % 3) * 8, ty = py - 27 + Math.floor(i / 3) * 8; rect(ctx, tx, ty, 7, 7, '#d8b25a'); drawSymbol(ctx, sg[(i + c.seed) % 6], tx + 1, ty + 1, '#3a2410'); }
+    } else {
+      rect(ctx, cx - 7, py - 34, 14, 29, '#4a2414'); rect(ctx, cx - 8, py - 36, 16, 2, '#b08a3e'); rect(ctx, cx - 3, py - 38, 6, 2, '#b08a3e');
+      ellipse(ctx, cx, py - 27, 6, 6, '#b08a3e'); ellipse(ctx, cx, py - 27, 5, 5, '#efe6cf');
+      rect(ctx, cx, py - 31, 1, 4, '#1a1008'); px(ctx, cx, py - 27, '#1a1008');
+      rect(ctx, cx - 4, py - 19, 8, 12, '#1a0e08'); rect(ctx, cx, py - 18, 1, 8, '#b08a3e'); rect(ctx, cx - 1, py - 10, 3, 2, '#d8b25a');
+    }
+    // a note on the floor, and one more half-hidden at the edge of the light
+    rect(ctx, x + 10, y + h - 14, 7, 5, P.paper); rect(ctx, x + 11, y + h - 13, 4, 1, '#6a5a44'); px(ctx, x + 15, y + h - 11, P.red2);
+    cardDark(ctx, x, y, w, h, cx, scy - 6, 64, 0.62);
+    cardGlow(ctx, x, y, w, h, cx, py - 16, 26, '110,230,205', 0.22);
+    cardGlow(ctx, x, y, w, h, x + 6, fy - 14, 18, '240,168,74', 0.25); cardGlow(ctx, x, y, w, h, x + w - 7, fy - 14, 18, '240,168,74', 0.25);
+    rect(ctx, x + w - 16, y + h - 9, 5, 4, '#4a443a');
+    if (Math.sin(t * 1.7) > 0.7) px(ctx, cx + 9, py - 20, '#a6fff0');
   } else if (kind === 'merchant') {
     // a lantern-lit stall: the Pedlar behind his counter, his wares on show, his cart and his pack
     ctx.fillStyle = '#140a0a'; ctx.fillRect(x, y, w, h);

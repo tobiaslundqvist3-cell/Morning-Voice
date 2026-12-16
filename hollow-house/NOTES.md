@@ -66,13 +66,28 @@ These notes help a fresh session pick up the work. Read this file first, then th
   (`updateTrapsForEnemies`). Bosses and flying creatures are immune. Sprung traps stay shut and are harmless.
 - **Interaction priority.** `findInteract` picks the nearest target, but LIGHT only wins when nothing else is in reach.
   An item on burnable furniture reads TAKE first, then LIGHT once it has been taken.
+- **Puzzle rooms** (`makePuzzle` and `buildPuzzle` in room.js; `tryPuzzle` in game.js; `UI.puzzle` and `UI.note`).
+  11×9 tiles, `PUZZLE_ARCH`: green silk walls with gold damask, gilt frieze and mahogany panels (`drawPuzzleWall`), and
+  a veined marble floor with a brass-and-bone star inlaid under the mechanism (`drawInlayTile`). Two lit candelabras at
+  the back, a desk with a chair, one tall piece, a portrait. The `mechanism` furniture (24×14, metal, drawn by
+  `drawMechanism` in art.js) stands in the middle on a plinth. EXAMINE opens its screen (mode 'puzzle', the game pauses).
+  The sealed chest stands against the back wall between the two N doors; puzzle doors keep 2 tiles clear of the middle.
+  Three kinds, answers random per room, everything needed is in the room's two notes (`note` pickups):
+  - `cipher`: 8 signs, each given a digit. The box shows 4 signs, 2 from each torn half of the key. Set 4 dials.
+  - `board`: 6 signs on the board. A rhyme names 4 in order; the second note says read it as written, or backwards (50%).
+  - `clock`: one note gives dinner's time, the other "came in X before/after dinner". Set the hands (12-hour, 5-minute steps).
+  Note 0 lies on the desk; note 1 is hidden (revealed by light, like other hidden pickups) in a front corner, under
+  the chair, or beside the mechanism. The screen lists the notes found so far ("2 of 2") and says when one is missing.
+  The signs on notes and dials are 9×9 glyphs (`GLYPHS`, `drawGlyph` in art2.js). Wrong answers reset the mechanism;
+  the third wrong try releases one hollowling (once). Solving unseals the chest, writes the rule to the journal, and turns
+  the mechanism's turquoise light gold. The old braziers / plates / altar puzzles are gone. Test: `tools/puzzles.js`.
 - **Door cards are mostly picture.** Text is only: the room type, a short line (`cardBlurb` in game.js: "Supplies",
   "Rare items", "A sealed chest"…), the danger pips, "Possible finds" as item icons, and "A bell rings beyond" when a
   Bell-Cage is announced. No room name, description or Fire/Light/Creatures chips any more (`choiceProps` is still
   computed but no longer shown). The picture (js/cards.js) shows the actual room: resource and risk cards draw that
   room kind's wallpaper, floor and furniture (`cardFurnish`: library shelves, dining table and candelabras, cellar racks
   and barrels, and so on); resource adds supplies in warm light, risk goes dark red with eyes, a sheeted shape and a lure.
-  Puzzle cards differ by test (braziers, plates, altar), passages by form (hall, nook, turn), underground by form
+  Puzzle cards show the room's mechanism (cipher box, rhyme board, stopped clock), passages by form (hall, nook, turn), underground by form
   (tunnel, trap field lit by one torch, warren). Sheet of every picture: `node tools/card-sheet.js` →
   `shots/card-sheet.png`; real card rows at phone and desktop size: `node tools/cards.js`.
 - **Picking a door card enters at once** (`enterNow` in game.js, for doors and hatches). Earlier, the unlock's interact action
@@ -109,6 +124,8 @@ These notes help a fresh session pick up the work. Read this file first, then th
   It burns enemies, lights lightables, and ignites furniture except flat furniture (rugs). Hold and drag still throws.
 - **LIGHT prompt.** While holding a torch, the interact button reads LIGHT near lightables (braziers etc.) and burnable furniture.
   The range is larger in puzzle rooms and for door-hiding shelves.
+- **`lightable` is now copied onto furniture** (`makeFurn`). Before, no candelabra or brazier ever had it, so none could
+  be lit, give light, or be snuffed, and rooms built with `lit: true` (the merchant's) stayed dark.
 - **Camp.** A close-up scene. Elias is the in-game sprite at 3× scale, sitting on a log by the fire next to his tent.
   His ONLY animation is blinking and an occasional coffee sip from an enamel cup. Don't add other animations.
   A big chest is used for prepare/inventory. Spots: prepare (chest), supply, journal, map, descend (house). Labels are small pills.
@@ -126,6 +143,8 @@ These notes help a fresh session pick up the work. Read this file first, then th
   - `underground.js`: hatch/tunnel stats, underground forms (exits, traps, safe path), trap mechanics, the hatch flow, reveals, shots
   - `fixes.js`: TAKE before LIGHT, unlock → cards → straight through, finds per room (`BASE=` url compares with an older build)
   - `merchant.js`: how often he is dealt, his rooms, the panel, payment, every ware's effect, shots
+  - `puzzles.js`: 900 puzzle rooms (exits, chest clear of doors, everything reachable, a hidden note), each kind played
+    through its screen (no notes, both notes, three wrong tries and the hollowling, the right answer, chest opens), shots
   - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
   - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`
