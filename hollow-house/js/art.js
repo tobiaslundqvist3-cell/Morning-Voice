@@ -178,7 +178,7 @@ function drawWeapon(ctx, hx, hy, ang, weapon, heat, flash) {
   const c = Math.cos(ang), s = Math.sin(ang) * 0.75; // top-down 3/4: depth is foreshortened
   const nx = -Math.sin(ang), ny = Math.cos(ang) * 0.75;   // leading side of the blade
   const P2 = (x, y, col) => { ctx.fillStyle = flash ? '#fff' : col; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  const len = weapon === 'knife' ? 11 : weapon === 'sabre' ? 23 : 18;
+  const len = weapon === 'knife' ? 11 : weapon === 'sabre' ? 19 : 18;
   // grip behind the hand, pommel
   for (let r = -3; r < 0; r += 0.5) P2(hx + c * r, hy + s * r, weapon === 'poker' ? '#3a3a42' : '#4a2a18');
   P2(hx - c * 3.5, hy - s * 3.5, weapon === 'poker' ? '#5a5a64' : P.brass2);

@@ -85,7 +85,7 @@ const WEAPONS = {
   knife:  { name: 'Explorer\'s Knife', dmg: 1, range: 19, arc: 2.0, wind: 0.07, active: 0.09, recover: 0.16, knock: 40, carriesFire: false,
             desc: 'A short, honest blade. It was bought for cutting rope and map paper. It is quick, and it is never quite enough.',
             stats: [['Damage', 1], ['Reach', 'Short'], ['Speed', 'Fast']], prop: 'Quick enough to strike twice in the time an enemy prepares once.' },
-  sabre:  { name: 'Cavalry Sabre', dmg: 2, range: 31, arc: 2.7, wind: 0.16, active: 0.12, recover: 0.26, knock: 70, carriesFire: true,
+  sabre:  { name: 'Cavalry Sabre', dmg: 2, range: 27, arc: 2.7, wind: 0.16, active: 0.12, recover: 0.26, knock: 70, carriesFire: true,
             desc: 'A curved sabre from the Society\'s old campaigns, its guard pitted by heat. Swung through flame, it drags the fire with it.',
             stats: [['Damage', 2], ['Reach', 'Long'], ['Speed', 'Medium']], prop: 'Swing it through a burning object to cast a wave of fire forward.' },
   poker:  { name: 'Fire Poker', dmg: 3, range: 26, arc: 2.2, wind: 0.32, active: 0.12, recover: 0.38, knock: 140, carriesFire: 'heat',

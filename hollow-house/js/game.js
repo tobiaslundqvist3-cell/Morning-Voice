@@ -908,7 +908,7 @@ function drawPlayerFull(p, S2, t) {
     const ox = x + sh.x, oy = y + sh.y + bob;
     const reachHand = ss.ph === 'wind' ? 4 : 5.5;
     const hx = ox + Math.cos(ss.b) * reachHand, hy = oy + Math.sin(ss.b) * reachHand * 0.75;
-    const len = a.weapon === 'knife' ? 11 : a.weapon === 'sabre' ? 23 : 18;
+    const len = a.weapon === 'knife' ? 11 : a.weapon === 'sabre' ? 19 : 18;
     const fade = ss.ph === 'recover' && ss.k > 0.7 ? 1 - (ss.k - 0.7) / 0.3 : 1;
     arm = () => {
       ctx.globalAlpha = fade;
