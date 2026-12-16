@@ -21,7 +21,8 @@ These notes help a fresh session pick up the work. Read this file first, then th
 | `js/room.js` | room generation (exits, locks, green doors, keys, chests, stocking), floor/wall pre-render |
 | `js/light.js` | visibility polygons, additive light canvas, multiply composite, `Light.at` |
 | `js/art.js` | explorer sprite (`EL` palette, `drawHat`), doors (`DC_`/`GC`, padlocks, glow), furniture, chests (`CHEST` tiers), crates, `drawWeapon` |
-| `js/art2.js` | creatures, bosses, icons (`drawIcon`), door cards (`drawCard`), title |
+| `js/art2.js` | creatures, bosses, icons (`drawIcon`), card emblems (`drawEmblem`), title |
+| `js/cards.js` | door card pictures (`drawCard`, 96×128): frame, then a scene of the room behind the door |
 | `js/camp.js` | camp close-up on its own `#scene` canvas: Elias on a log, fire, tent, chest, tree, house, night sky. Per-pixel Bayer-dithered lighting (`lev=14`) |
 | `js/world.js` | player, melee (`swingState` timeline, shared by hits and render), torch strike, torches, fire, projectiles, crate breaking, charring |
 | `js/enemies.js` | creature and boss AI (the Curator early, Theodric Vane final) |
@@ -65,6 +66,15 @@ These notes help a fresh session pick up the work. Read this file first, then th
   (`updateTrapsForEnemies`). Bosses and flying creatures are immune. Sprung traps stay shut and are harmless.
 - **Interaction priority.** `findInteract` picks the nearest target, but LIGHT only wins when nothing else is in reach.
   An item on burnable furniture reads TAKE first, then LIGHT once it has been taken.
+- **Door cards are mostly picture.** Text is only: the room type, a short line (`cardBlurb` in game.js: "Supplies",
+  "Rare items", "A sealed chest"…), the danger pips, "Possible finds" as item icons, and "A bell rings beyond" when a
+  Bell-Cage is announced. No room name, description or Fire/Light/Creatures chips any more (`choiceProps` is still
+  computed but no longer shown). The picture (js/cards.js) shows the actual room: resource and risk cards draw that
+  room kind's wallpaper, floor and furniture (`cardFurnish`: library shelves, dining table and candelabras, cellar racks
+  and barrels, and so on); resource adds supplies in warm light, risk goes dark red with eyes, a sheeted shape and a lure.
+  Puzzle cards differ by test (braziers, plates, altar), passages by form (hall, nook, turn), underground by form
+  (tunnel, trap field lit by one torch, warren). Sheet of every picture: `node tools/card-sheet.js` →
+  `shots/card-sheet.png`; real card rows at phone and desktop size: `node tools/cards.js`.
 - **Picking a door card enters at once** (`enterNow` in game.js, for doors and hatches). Earlier, the unlock's interact action
   was still pending while the cards were up (the game pauses in 'choose' mode), so the pick's `startInteract` was refused
   and nothing happened.

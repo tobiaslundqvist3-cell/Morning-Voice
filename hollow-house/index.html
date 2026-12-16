@@ -186,39 +186,32 @@ img.mini { image-rendering: pixelated; width: 16px; height: 16px; vertical-align
 @keyframes chHead { from { opacity: 0; letter-spacing: .3em; filter: blur(3px); } to { opacity: 1; letter-spacing: .05em; filter: none; } }
 .ch-head { font-style: italic; font-size: 22px; color: #c8b898; letter-spacing: .05em; }
 .cards { perspective: 900px; display: flex; gap: 14px; justify-content: center; flex-wrap: nowrap; max-width: 98vw; overflow-x: auto; padding: 6px 4px 10px; }
-.card { flex: 0 0 auto; display: flex; flex-direction: column; align-items: stretch; width: 196px; padding: 0 0 10px; color: var(--paper); text-align: left; border: none; border-radius: 3px; background: linear-gradient(180deg, #1c120c, #120a06); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(216,178,90,.15), 0 10px 30px rgba(0,0,0,.6); animation: cardIn .45s ease both; transition: transform .15s, box-shadow .2s; transform-style: preserve-3d; }
+.card { flex: 0 0 auto; display: flex; flex-direction: column; align-items: stretch; width: 210px; padding: 0 0 12px; color: var(--paper); text-align: left; border: none; border-radius: 3px; background: linear-gradient(180deg, #1c120c, #120a06); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(216,178,90,.15), 0 10px 30px rgba(0,0,0,.6); animation: cardIn .45s ease both; transition: transform .15s, box-shadow .2s; transform-style: preserve-3d; }
 .card.deal { opacity: 0; }
 .cards .card { animation: none; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(150,120,255,.22), 0 10px 30px rgba(0,0,0,.6), 0 0 26px rgba(120,90,255,.12); }
 .cards .card:hover { box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(170,140,255,.5), 0 14px 34px rgba(0,0,0,.6), 0 0 30px rgba(130,100,255,.3); }
 .card:hover { transform: translateY(-3px); }
 .card:active { transform: translateY(1px); }
 @keyframes cardIn { from { opacity: 0; transform: translateY(14px) rotate(-1deg); } to { opacity: 1; transform: none; } }
-.card-art { width: 196px; height: 261px; image-rendering: pixelated; display: block; }
-.card-text { padding: 6px 12px 0; }
-.c-type { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--brass2); }
+.card-art { width: 210px; height: 280px; image-rendering: pixelated; display: block; flex: 0 0 auto; }
+.card-text { padding: 8px 12px 0; display: flex; flex-direction: column; gap: 5px; }
+.c-type { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--brass2); }
 .k-vault .c-type { color: #7ee8a0; }
 .choices.green .ch-glow { filter: hue-rotate(-120deg) saturate(1.2); }
 .choices.green .cards .card { box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(110,240,150,.25), 0 10px 30px rgba(0,0,0,.6), 0 0 26px rgba(90,230,130,.14); }
 .k-passage .c-type { color: #c8b898; } .k-merchant .c-type { color: #f0c860; } .k-under .c-type { color: #7ab8b0; }
 .choices.under .ch-glow { filter: hue-rotate(-90deg) saturate(.45) brightness(.6); }
 .choices.under .cards .card { box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(110,170,170,.22), 0 10px 30px rgba(0,0,0,.7), 0 0 26px rgba(60,120,120,.12); } .k-risk .c-type { color: #d06050; } .k-puzzle .c-type { color: var(--turq); } .k-boss .c-type { color: #e8e0cc; } .k-final .c-type { color: var(--amber2); }
-.c-name { font-size: 19px; color: var(--amber2); margin: 1px 0 3px; line-height: 1.1; }
-.c-meta { font-size: 13px; color: #a89878; display: flex; align-items: center; gap: 6px; }
+.c-tag { font-size: 19px; color: var(--amber2); line-height: 1.1; }
+.c-meta { font-size: 13px; color: #a89878; display: flex; align-items: center; gap: 7px; font-style: italic; }
 .dg { display: inline-flex; gap: 3px; }
-.dg i { width: 7px; height: 9px; background: #2a1a12; border: 1px solid #4a2a1a; border-radius: 3px 3px 1px 1px; }
+.dg i { width: 8px; height: 11px; background: #2a1a12; border: 1px solid #4a2a1a; border-radius: 3px 3px 1px 1px; }
 .dg i.on { background: linear-gradient(180deg, #f0a84a, #9b3434); border-color: #5a1418; }
-.card-side { display: contents; }
-.card-art { order: 0; } .card-text { order: 1; }
-.c-props { order: 2; display: flex; flex-wrap: wrap; gap: 3px 4px; padding: 8px 12px 0; }
-.pr { display: flex; justify-content: space-between; gap: 6px; }
-.pr { font-size: 12px; line-height: 1; padding: 3px 6px 3px 5px; border-radius: 2px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); color: #d8c8a8; animation: prIn .4s ease var(--d, 0ms) both; white-space: nowrap; }
-.pr b { font-weight: 400; font-style: italic; color: #9a8a6e; margin-right: 4px; }
-.pr.good { border-color: rgba(95,224,200,.35); color: #8ae8d4; } .pr.mid { border-color: rgba(240,168,74,.35); color: #f0c890; } .pr.bad { border-color: rgba(208,96,80,.45); color: #f09a88; }
-@keyframes prIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ch-glow, .ch-head, .pr { animation: none; } }
-.c-rew { font-size: 14px; color: #d8c8a8; margin-top: 3px; }
-.c-desc { font-size: 14px; color: #a8987a; font-style: italic; margin-top: 4px; line-height: 1.3; }
-.c-omen { font-size: 13.5px; color: var(--turq); margin-top: 6px; font-style: italic; }
+.c-finds { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #a89878; font-style: italic; }
+.c-finds div { display: flex; gap: 3px; }
+img.fi { width: 32px; height: 32px; image-rendering: pixelated; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 2px; }
+@media (prefers-reduced-motion: reduce) { .ch-glow, .ch-head { animation: none; } }
+.c-omen { font-size: 13.5px; color: var(--turq); font-style: italic; }
 
 /* ── the merchant ─────────────────────────────────────── */
 .merchant { max-width: min(640px, 96vw); }
@@ -290,14 +283,11 @@ body.touch #hint { bottom: auto; top: max(54px, env(safe-area-inset-top)); }
   .summary .sub { margin: 4px 0 0; font-size: 14px; }
   .summary .row { margin-top: 6px; }
   .cards { gap: 10px; }
-  .card { flex-direction: row; width: min(290px, 31vw); padding: 8px; gap: 8px; align-items: flex-start; }
-  .card-art { width: 108px; height: 144px; flex: 0 0 auto; }
-  .card-side { display: flex; flex-direction: column; flex: 0 0 108px; gap: 4px; }
-  .c-props { padding: 0; flex-direction: column; gap: 3px; }
-  .pr { font-size: 11px; padding: 3px 4px; }
-  .pr b { margin-right: 0; }
-  .card-text { padding: 0; min-width: 0; }
-  .c-name { font-size: 17px; } .c-desc { font-size: 13px; } .c-rew { font-size: 13px; }
+  .card { flex-direction: row; width: min(272px, 31.5vw); padding: 8px; gap: 9px; align-items: flex-start; }
+  .card-art { width: 141px; height: 188px; }
+  .card-text { padding: 2px 0 0; min-width: 0; gap: 6px; overflow-wrap: anywhere; }
+  .c-type { font-size: 12px; letter-spacing: .06em; } .c-tag { font-size: 17px; }
+  .c-finds div { flex-wrap: wrap; } img.fi { width: 26px; height: 26px; }
   .ch-head { font-size: 18px; }
   .panel { max-height: 94vh; } .title-screen h1 { font-size: clamp(36px, 8vw, 70px); }
   .journal { height: 94vh; }
@@ -326,6 +316,7 @@ body.touch #hint { bottom: auto; top: max(54px, env(safe-area-inset-top)); }
 <script src="js/light.js"></script>
 <script src="js/art.js"></script>
 <script src="js/art2.js"></script>
+<script src="js/cards.js"></script>
 <script src="js/camp.js"></script>
 <script src="js/world.js"></script>
 <script src="js/enemies.js"></script>

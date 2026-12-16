@@ -102,6 +102,19 @@ const ARCH_TRAITS = {
   cellar:  { fire: ['Lamp oil', 2], light: ['Pitch dark', 2] },
   bedroom: { fire: ['Cloth', 1], light: ['Dim', 1] }
 };
+// What a door card says: a short line under the room type, and the things you might find there (icons).
+function cardBlurb(c) {
+  if (c.type === 'resource') return ['Supplies', ['torch', 'stone', 'oil', 'camphor']];
+  if (c.type === 'risk') return ['Rare items', ['locket', 'wren', 'astrolabe', 'ember']];
+  if (c.type === 'puzzle') return ['A sealed chest', ['chest', 'page']];
+  if (c.type === 'passage') return ['Usually empty', ['torch', 'key']];
+  if (c.type === 'merchant') return ['Rare wares, steep prices', ['phoenix', 'hearthstone', 'skeleton']];
+  if (c.type === 'vault') return ['Three chests', ['chest', 'astrolabe', 'wickguard']];
+  if (c.type === 'boss') return ['The way home', ['shard']];
+  if (c.type === 'final') return ['The end of the map', []];
+  if (c.type === 'under') return { tunnel: ['Supplies', ['torch', 'stone']], traps: ['Bear traps, and a chest', ['chest', 'wren']], warren: ['Rare items', ['locket', 'eye', 'astrolabe']] }[c.form];
+  return ['', []];
+}
 function choiceProps(c) {
   if (c.type === 'puzzle') return [['Creatures', 'None', 0], ['Test', PUZZLE_RULES[c.puzzle].short || 'Light', 1], ['Chest', 'Sealed', 1]];
   if (c.type === 'boss') return [['Creatures', 'Guardian', 2], ['Light', 'Shrouded', 2], ['Exit', 'Bell-Cage', 0]];

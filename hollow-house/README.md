@@ -39,7 +39,8 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
   through flame sends out a fire wave. A sling stone fired past a flame comes out burning.
   A poker held in fire stays heated for a while. Oil barrels explode.
 - **Doors.** At every exit you pick one of three illustrated cards: a resource room, a
-  high-risk room, or a puzzle room. Each card shows its danger, reward and a description.
+  high-risk room, or a puzzle room. Each card is a picture of the room behind the door, with
+  its danger and the things you might find there.
   Now and then one of the three is only a passage: a hallway, a nook or a turn. Passages are
   quick and mostly empty, but some hide a few supplies or a key, and very rarely a Bell-Cage.
 - **Underground.** Some rooms hide a way down: a trapdoor (sometimes under a rug that has to
@@ -72,7 +73,8 @@ js/data.js     materials, furniture, rooms, items, bestiary, lore
 js/room.js     room generation + pre-rendered floors/walls
 js/light.js    visibility polygons + light compositing
 js/art.js      player, furniture, props, bell-cage (pixel art in code)
-js/art2.js     creatures, bosses, icons, door cards, camp, title
+js/art2.js     creatures, bosses, icons, card emblems, camp, title
+js/cards.js    door card pictures
 js/world.js    player, torches, fire, projectiles
 js/enemies.js  creature and boss AI
 js/ui.js       menus, journal, camp stations (HTML overlay)

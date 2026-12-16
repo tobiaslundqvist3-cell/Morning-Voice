@@ -227,22 +227,19 @@ const UI = (() => {
     let picked = false, anim = 0;
     const wrap = push(p, { cls: 'dim', onClose: () => { clearInterval(anim); if (!picked) onCancel(); } });
     const cards = $('.cards', p), cvs = [], els = [];
-    const lv = ['good', 'mid', 'bad'];
     choices.forEach((c, i) => {
       const card = h('button', 'card k-' + c.type + (calm ? '' : ' deal'));
-      const [cv, cx] = makeCanvas(72, 96); cv.className = 'card-art';
-      drawCard(cx, c.type, c.seed, 0); cvs.push([cx, c]);
-      const side = h('div', 'card-side'); side.appendChild(cv); card.appendChild(side);
+      const [cv, cx] = makeCanvas(96, 128); cv.className = 'card-art';
+      drawCard(cx, c, 0); cvs.push([cx, c]);
+      card.appendChild(cv);
       const danger = '<span class="dg">' + Array.from({ length: 5 }, (_, j) => `<i class="${j < c.danger ? 'on' : ''}"></i>`).join('') + '</span>';
-      const props = (c.props || []).map(([k, v, l], j) => `<span class="pr ${lv[l]}" style="--d:${900 + i * 160 + j * 70}ms"><b>${k}</b>${v}</span>`).join('');
-      side.appendChild(h('div', 'c-props', props));
+      const [tag, finds] = cardBlurb(c);
       card.appendChild(h('div', 'card-text', `
         <div class="c-type">${ROOM_TYPES[c.type].label}</div>
-        <div class="c-name">${c.name}</div>
-        <div class="c-meta">Danger ${danger}</div>
-        <div class="c-rew">${c.reward}</div>
-        <div class="c-desc">${c.desc}</div>
-        ${c.omen ? `<div class="c-omen">${c.bell ? img('compass', 1, 'mini') : ''}${c.omen}</div>` : ''}`));
+        ${tag ? `<div class="c-tag">${tag}</div>` : ''}
+        <div class="c-meta"><span>Danger</span>${danger}</div>
+        ${finds.length ? `<div class="c-finds"><span>Possible finds</span><div>${finds.map(id => img(id, 2, 'fi')).join('')}</div></div>` : ''}
+        ${c.bell && c.omen && c.type !== 'boss' ? `<div class="c-omen">${img('compass', 1, 'mini')}A bell rings beyond</div>` : ''}`));
       card.onclick = () => {
         if (picked) return; picked = true; Audio.door();
         if (calm || !card.animate) { closeTop(); onPick(c); return; }
@@ -269,7 +266,7 @@ const UI = (() => {
       });
     });
     const t0 = performance.now();
-    anim = setInterval(() => { const t = (performance.now() - t0) / 1000; for (const [cx, c] of cvs) drawCard(cx, c.type, c.seed, t); }, 90);
+    anim = setInterval(() => { const t = (performance.now() - t0) / 1000; for (const [cx, c] of cvs) drawCard(cx, c, t); }, 90);
     $('#ch-back', p).onclick = () => closeTop();
     if (!S.hints.choice) { S.hints.choice = 1; save(); hint('Each door can open onto three different rooms. A Resource room is safer, High Risk pays better, and a Puzzle rewards patience. Listen for the bell.'); }
     else if (!S.hints.under && choices.every(c => c.type === 'under')) { S.hints.under = 1; save(); hint('Below the house: one easy crawl, two hard ones. The ways on lead back up into the house.'); }

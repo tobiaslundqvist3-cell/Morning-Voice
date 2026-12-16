@@ -230,6 +230,8 @@ function drawIcon(ctx, id, x, y, t = 0, world = false) {
       for (let i = 0; i < 3; i++) R(5 + i * 2, 9 + (i % 2), 1, 1, '#d85a3a'); R(4, 13, 8, 1, P.brassD); break;
     case 'lantern': // a ship's lantern with a bright lens
       R(6, 1, 4, 1, P.iron3); R(7, 2, 2, 1, P.iron3); R(4, 3, 8, 2, P.iron2); R(4, 5, 8, 7, '#2a2c32'); R(5, 6, 6, 5, '#78d8ff'); R(6, 7, 4, 3, '#d0f0ff'); R(4, 12, 8, 2, P.iron2); R(7, 8, 2, 1, '#fff'); break;
+    case 'chest': // a small iron-bound chest
+      R(2, 5, 12, 4, '#7a4e26'); R(3, 4, 10, 1, '#9a6a36'); R(2, 9, 12, 5, '#5a3a1a'); R(4, 4, 1, 10, P.iron2); R(11, 4, 1, 10, P.iron2); R(7, 8, 2, 3, P.brass2); R(2, 9, 12, 1, '#3a2410'); break;
     case 'map': R(2, 3, 12, 10, P.paper); R(6, 3, 1, 10, P.paperD); R(10, 3, 1, 10, P.paperD); R(3, 6, 3, 1, P.red2); R(7, 9, 3, 1, P.red2); R(8, 5, 1, 1, P.ink); break;
   }
   if (world && ['locket', 'eye', 'wren', 'astrolabe', 'shard', 'wickguard', 'monocle', 'ember', 'phoenix', 'skeleton', 'hearthstone', 'whistle', 'salamander', 'lantern'].includes(id)) {
@@ -237,53 +239,7 @@ function drawIcon(ctx, id, x, y, t = 0, world = false) {
   }
 }
 
-// ── Door choice cards: artifacts of the house, 72×96 ────────────────────────────
-function drawCard(ctx, kind, seed, t) {
-  const W = 72, H = 96, r = RNG(seed);
-  ctx.clearRect(0, 0, W, H);
-  // frame materials
-  const F = {
-    resource: { a: '#5a3520', b: '#93603a', c: '#2a160c', trim: P.brass2, trimD: P.brassD, gem: P.amber2 },
-    risk:     { a: '#2a2a32', b: '#4a4a56', c: '#111116', trim: '#a03030', trimD: '#5a1418', gem: P.red3 },
-    puzzle:   { a: '#4a4a55', b: '#6a6a78', c: '#22222a', trim: P.teal4, trimD: P.teal, gem: P.turq },
-    boss:     { a: '#141418', b: '#2a2a30', c: '#000', trim: P.bone, trimD: '#6a6050', gem: P.bone2 },
-    final:    { a: '#3a2a10', b: P.brass, c: '#1a1208', trim: P.brass3, trimD: P.brassD, gem: P.turq2 },
-    merchant: { a: '#4a1a1e', b: '#6e2a2c', c: '#1a0808', trim: '#f0c860', trimD: '#7a5a22', gem: '#fff0a0' },
-    under:    { a: '#13262a', b: '#24414a', c: '#030809', trim: '#5e9a94', trimD: '#1f3a3e', gem: '#a8e8dc' },
-    passage:  { a: '#3a3226', b: '#5c5040', c: '#14100a', trim: '#a8946a', trimD: '#4e4230', gem: P.amber },
-    vault:    { a: '#173a24', b: '#2e6a40', c: '#06120a', trim: '#6ae08a', trimD: '#22603a', gem: '#c8ffd8' }
-  }[kind];
-  // outer frame with bevel
-  rect(ctx, 0, 0, W, H, F.c); rect(ctx, 1, 1, W - 2, H - 2, F.a); rect(ctx, 1, 1, W - 2, 1, F.b); rect(ctx, 1, 1, 1, H - 2, F.b);
-  rect(ctx, W - 2, 1, 1, H - 2, F.c); rect(ctx, 1, H - 2, W - 2, 1, F.c);
-  // material texture
-  for (let i = 0; i < 160; i++) { const x = r.int(2, W - 3), y = r.int(2, H - 3); if (x > 6 && x < W - 7 && y > 6 && y < H - 7) continue; px(ctx, x, y, r.chance(0.5) ? shade(F.a, 0.15) : shade(F.a, -0.25)); }
-  if (kind === 'resource') for (let y = 3; y < H - 3; y += 3) { px(ctx, 3, y, shade(F.a, 0.2)); px(ctx, W - 4, y + 1, shade(F.a, -0.3)); } // wood grain
-  // arched window opening
-  const ix = 7, iy = 7, iw = W - 14, ih = H - 30;
-  rect(ctx, ix - 1, iy + 6, iw + 2, ih - 5, F.trimD);
-  for (let y = 0; y < 8; y++) { const w = Math.round(iw / 2 * Math.sqrt(1 - Math.pow((8 - y) / 8, 2))); rect(ctx, ix + iw / 2 - w - 1, iy + y - 1, w * 2 + 2, 1, F.trimD); }
-  const clip = (fn) => { ctx.save(); ctx.beginPath(); ctx.moveTo(ix, iy + 8); ctx.quadraticCurveTo(ix, iy, ix + iw / 2, iy); ctx.quadraticCurveTo(ix + iw, iy, ix + iw, iy + 8); ctx.lineTo(ix + iw, iy + ih); ctx.lineTo(ix, iy + ih); ctx.closePath(); ctx.clip(); fn(); ctx.restore(); };
-  clip(() => drawCardScene(ctx, kind, ix, iy, iw, ih, r, t));
-  // inner trim line
-  for (let y = iy + 8; y < iy + ih; y++) { px(ctx, ix - 1, y, F.trim); px(ctx, ix + iw, y, F.trimD); }
-  rect(ctx, ix - 1, iy + ih, iw + 2, 1, F.trim);
-  // corner ornaments
-  for (const [cx, cy] of [[3, 3], [W - 7, 3], [3, H - 7], [W - 7, H - 7]]) { rect(ctx, cx, cy, 4, 4, F.trimD); rect(ctx, cx + 1, cy + 1, 2, 2, F.trim); }
-  // keystone with gem at top
-  rect(ctx, W / 2 - 4, 1, 8, 6, F.trimD); rect(ctx, W / 2 - 3, 2, 6, 4, F.trim); rect(ctx, W / 2 - 1, 3, 2, 2, F.gem);
-  // nameplate area
-  rect(ctx, 8, H - 20, W - 16, 13, F.c); rect(ctx, 9, H - 19, W - 18, 11, shade(F.a, -0.3)); rect(ctx, 9, H - 19, W - 18, 1, F.trimD);
-  for (const xx of [10, W - 12]) { rect(ctx, xx, H - 15, 2, 2, F.trim); }
-  // category emblem on plate
-  drawEmblem(ctx, kind, W / 2 - 4, H - 17, F);
-  if (kind === 'risk') { for (let i = 0; i < 3; i++) for (let j = 0; j < 9; j++) px(ctx, W - 12 - i * 3 + (j >> 2), 30 + j * 3 + i, '#0a0a0e'); } // claw marks across the frame
-  if (kind === 'puzzle') { for (let i = 0; i < 5; i++) px(ctx, 3, 20 + i * 12, P.turq); for (let i = 0; i < 5; i++) px(ctx, W - 4, 26 + i * 12, P.turq); }
-  if (kind === 'resource') { rect(ctx, 2, H / 2 - 6, 2, 12, P.brassD); rect(ctx, W - 4, H / 2 - 6, 2, 12, P.brassD); }
-  if (kind === 'merchant') { for (let i = 0; i < 6; i++) { px(ctx, 3, 14 + i * 11, F.trim); px(ctx, W - 4, 19 + i * 11, F.trim); } } // gilt studs
-  if (kind === 'under') { for (let i = 0; i < 6; i++) { px(ctx, 3, 14 + i * 11, '#3a3428'); px(ctx, 4, 15 + i * 11, '#3a3428'); px(ctx, W - 4, 19 + i * 11, '#3a3428'); } } // roots through the frame
-  if (kind === 'passage') { for (let y = 12; y < H - 24; y += 8) { px(ctx, 3, y, F.trimD); px(ctx, W - 4, y + 4, F.trimD); } } // plain plaster, a few nail heads
-}
+// ── Door choice cards: the frames and pictures are in cards.js; the emblem on each card's plate
 function drawEmblem(ctx, kind, x, y, F) {
   const R = (a, b, w, h, c) => rect(ctx, x + a, y + b, w, h, c);
   if (kind === 'resource') { R(3, 0, 2, 2, F.gem); R(2, 2, 4, 1, F.trim); R(3, 3, 2, 6, F.trim); }           // a torch
@@ -296,132 +252,6 @@ function drawEmblem(ctx, kind, x, y, F) {
   else if (kind === 'boss') { R(1, 0, 6, 9, F.trim); R(2, 1, 4, 7, '#000'); R(3, 3, 1, 1, F.gem); R(5, 3, 1, 1, F.gem); }
   else { R(4, 0, 1, 9, F.trim); R(0, 4, 9, 1, F.trim); R(3, 3, 3, 3, F.gem); }
 }
-function drawCardScene(ctx, kind, x, y, w, h, r, t) {
-  if (kind === 'resource') {
-    // a warm storeroom glimpsed through a door: crates, a torch bundle, amber light
-    const g = ctx.createRadialGradient(x + w / 2, y + h * 0.55, 2, x + w / 2, y + h * 0.55, h * 0.8);
-    g.addColorStop(0, '#7a4a22'); g.addColorStop(0.5, '#3a2010'); g.addColorStop(1, '#120a06');
-    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    rect(ctx, x, y + h - 14, w, 14, '#2a1a10'); for (let i = 0; i < w; i += 6) rect(ctx, x + i, y + h - 14, 1, 14, '#20140c');
-    rect(ctx, x + 6, y + h - 26, 16, 14, '#6e5234'); rect(ctx, x + 6, y + h - 26, 16, 2, '#8a6a44'); rect(ctx, x + 7, y + h - 20, 14, 1, '#4a3622');
-    rect(ctx, x + 10, y + h - 36, 12, 10, '#5e4630'); rect(ctx, x + 10, y + h - 36, 12, 2, '#7a5c3a');
-    for (let i = 0; i < 4; i++) { rect(ctx, x + w - 22 + i * 2, y + h - 30 + i, 2, 16, P.wood3); rect(ctx, x + w - 22 + i * 2, y + h - 32 + i, 2, 3, '#2a1a12'); }
-    rect(ctx, x + w - 23, y + h - 22, 10, 2, P.red);
-    drawFlame(ctx, x + w / 2, y + 26, 1.4, t, 3);
-    rect(ctx, x + w / 2, y + 26, 1, 8, P.brassD); rect(ctx, x + w / 2 - 3, y + 34, 7, 1, P.brassD);
-  } else if (kind === 'risk') {
-    // a crimson-lit corridor; something waiting at the end
-    ctx.fillStyle = '#1a0608'; ctx.fillRect(x, y, w, h);
-    for (let i = 0; i < 6; i++) { const k = i / 6; const ww = w * (1 - k * 0.8), hh = h * (1 - k * 0.75); rect(ctx, x + (w - ww) / 2, y + (h - hh) * 0.6, ww, 1, mix('#5a1418', '#1a0608', k)); rect(ctx, x + (w - ww) / 2, y + (h - hh) * 0.6, 1, hh, mix('#4a1014', '#100406', k)); rect(ctx, x + (w + ww) / 2 - 1, y + (h - hh) * 0.6, 1, hh, mix('#4a1014', '#100406', k)); }
-    const g = ctx.createRadialGradient(x + w / 2, y + h * 0.5, 1, x + w / 2, y + h * 0.5, 16);
-    g.addColorStop(0, 'rgba(192,74,63,0.6)'); g.addColorStop(1, 'rgba(192,74,63,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    // silhouette
-    rect(ctx, x + w / 2 - 3, y + h * 0.42, 6, 14, '#050203'); rect(ctx, x + w / 2 - 2, y + h * 0.36, 4, 5, '#050203');
-    const blink = Math.sin(t * 0.7) > -0.9;
-    if (blink) { px(ctx, x + w / 2 - 1, y + h * 0.38, P.red3); px(ctx, x + w / 2 + 1, y + h * 0.38, P.red3); }
-    // curio glinting on the floor, the lure
-    rect(ctx, x + 10, y + h - 8, 3, 2, P.brass2); if (Math.sin(t * 2) > 0.5) px(ctx, x + 12, y + h - 10, '#fff');
-    for (let i = 0; i < 4; i++) rect(ctx, x + 6 + i * 3, y + h - 3 - i, 2, 1, '#3a0a0c');
-  } else if (kind === 'puzzle') {
-    // a small stone chamber: a brazier, a glyph circle, turquoise light
-    ctx.fillStyle = '#0e1a1c'; ctx.fillRect(x, y, w, h);
-    for (let yy = 0; yy < h; yy += 6) for (let xx = (yy / 6) % 2 ? 0 : 5; xx < w; xx += 10) rect(ctx, x + xx, y + yy, 9, 5, (xx + yy) % 3 ? '#16282a' : '#1a2e30');
-    const cx = x + w / 2, cy = y + h * 0.62;
-    ctx.strokeStyle = P.teal4; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, 18, 8, 0, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = 'rgba(95,224,200,0.5)'; ctx.beginPath(); ctx.ellipse(cx, cy, 13, 5, 0, 0, TAU); ctx.stroke();
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t * 0.1; px(ctx, cx + Math.cos(a) * 18, cy + Math.sin(a) * 8, P.turq2); }
-    rect(ctx, cx - 4, cy - 14, 9, 3, P.iron2); rect(ctx, cx - 1, cy - 11, 2, 9, P.iron); drawFlame(ctx, cx, cy - 14, 1, t, 5);
-    for (const [sx, sy, s] of [[x + 8, y + 18, 'sun'], [x + w - 13, y + 18, 'moon'], [x + 8, y + h - 12, 'eye'], [x + w - 13, y + h - 12, 'star']]) drawSymbol(ctx, s, sx, sy, P.teal4);
-  } else if (kind === 'merchant') {
-    // a lantern-lit stall in the dark: a hooded shape, a counter of glinting things, warm gold light
-    ctx.fillStyle = '#0c0606'; ctx.fillRect(x, y, w, h);
-    const lx = x + w - 14, ly = y + 20;
-    const g = ctx.createRadialGradient(lx, ly, 1, lx, ly, 40); g.addColorStop(0, 'rgba(240,190,90,0.55)'); g.addColorStop(1, 'rgba(240,190,90,0)');
-    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    const cx = x + w / 2 - 4, base = y + h - 14;
-    rect(ctx, cx - 9, base - 30, 18, 22, '#3a2a1a');                                                     // the pack
-    rect(ctx, cx - 6, base - 24, 12, 20, '#3a3a26'); rect(ctx, cx - 6, base - 24, 2, 20, '#54543a');     // the coat
-    rect(ctx, cx - 5, base - 32, 10, 9, '#2e2a20'); rect(ctx, cx - 3, base - 35, 6, 3, '#2e2a20'); rect(ctx, cx - 1, base - 37, 2, 2, '#2e2a20'); // the hood
-    rect(ctx, cx - 3, base - 30, 6, 5, '#050302');
-    if ((t % 4.2) > 0.14) { px(ctx, cx - 2, base - 28, '#f0c860'); px(ctx, cx + 1, base - 28, '#f0c860'); }
-    rect(ctx, cx - 2, base - 25, 4, 6, '#b0aca2');                                                       // the beard
-    rect(ctx, x, base - 6, w, 8, '#5a3a22'); rect(ctx, x, base - 6, w, 1, '#7a5634'); rect(ctx, x, base + 2, w, 12, '#3e2614'); // counter
-    for (let i = 0; i < w; i += 6) { rect(ctx, x + i, base + 2, 3, 2, '#7a2a2a'); rect(ctx, x + i + 3, base + 2, 3, 2, '#c8b890'); }
-    [['#e06a30'], ['#e8e0cc'], ['#78d8ff'], [P.brass2], ['#a83a2a']].forEach(([c], i) => { rect(ctx, x + 6 + i * 9, base - 5, 4, 3, c); if (Math.sin(t * 2 + i * 1.3) > 0.85) px(ctx, x + 9 + i * 9, base - 5, '#fff'); });
-    rect(ctx, lx + 3, y, 1, 18, '#3a2818'); rect(ctx, lx - 2, ly - 2, 5, 7, '#2a1a0c'); rect(ctx, lx - 1, ly - 1, 3, 5, '#f0a84a'); px(ctx, lx, ly, '#fff0a0');
-  } else if (kind === 'under') {
-    // a ladder down into black earth; one patch of floor lit, and iron jaws in it
-    ctx.fillStyle = '#020506'; ctx.fillRect(x, y, w, h);
-    for (let yy = 0; yy < h; yy += 4) for (let xx = (yy / 4) % 2 ? 0 : 4; xx < w; xx += 9) rect(ctx, x + xx, y + yy, 7, 3, (xx + yy) % 3 ? '#0b1518' : '#0e1a1d');
-    const cx = x + w / 2, fy = y + h - 16;
-    const g = ctx.createRadialGradient(cx, fy, 1, cx, fy, 22); g.addColorStop(0, 'rgba(240,168,74,0.42)'); g.addColorStop(1, 'rgba(240,168,74,0)');
-    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    rect(ctx, x, y + h - 10, w, 10, '#0e1414');
-    for (const lx of [x + 6, x + 14]) rect(ctx, lx, y, 1, h - 10, '#5a4028');           // the ladder from above
-    for (let ry = y + 4; ry < y + h - 10; ry += 5) rect(ctx, x + 6, ry, 9, 1, '#6a4c30');
-    // the trap
-    ctx.strokeStyle = '#8a9098'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx + 6, fy + 2, 8, 3.5, 0, 0, TAU); ctx.stroke();
-    for (let i = -6; i <= 6; i += 2) { px(ctx, cx + 6 + i, fy - 1, '#c8d0d8'); px(ctx, cx + 7 + i, fy + 5, '#c8d0d8'); }
-    rect(ctx, cx + 5, fy + 1, 3, 2, '#a89060');
-    if (Math.sin(t * 2) > 0.6) px(ctx, cx + 2, fy - 1, '#ffffff');
-    // a torch lying where it was thrown
-    rect(ctx, cx - 14, fy + 3, 7, 1, P.wood3); drawFlame(ctx, cx - 14, fy + 2, 0.8, t, 4);
-    // roots hanging from the dark
-    for (const [rx, rl] of [[x + w - 10, 14], [x + w - 18, 8], [x + 24, 10]]) for (let i = 0; i < rl; i++) px(ctx, rx + Math.round(Math.sin(i * 0.7) * 0.8), y + i, '#3a3428');
-  } else if (kind === 'passage') {
-    // a long, dim hall in one-point perspective: a runner down the middle, one sconce, and a turn at the far end
-    ctx.fillStyle = '#0c0a08'; ctx.fillRect(x, y, w, h);
-    const vx = x + w / 2 + 3, vy = y + h * 0.46;
-    for (let i = 0; i < 8; i++) {
-      const k = i / 8, ww = w * (1 - k * 0.82), hh = h * (1 - k * 0.8), lx = vx - ww / 2 - 3 * (1 - k), ty = vy - hh * 0.5;
-      const c = mix('#3a3024', '#0c0a08', k);
-      rect(ctx, lx, ty, ww, 1, mix('#2a2218', '#0c0a08', k));       // ceiling line
-      rect(ctx, lx, ty + hh - 1, ww, 1, c);                          // floor line
-      rect(ctx, lx, ty, 1, hh, c); rect(ctx, lx + ww - 1, ty, 1, hh, mix('#2e261c', '#0c0a08', k));
-    }
-    // the runner, narrowing into the dark
-    for (let yy = 0; yy < h * 0.42; yy++) { const k = 1 - yy / (h * 0.42), ww = 3 + k * 14; rect(ctx, vx - ww / 2 - 2 * k, y + h - 1 - yy, ww, 1, yy % 5 ? '#4a1a22' : '#6a2a30'); }
-    // the far end turns left: a lit edge of wall and nothing past it
-    rect(ctx, vx - 4, vy - 6, 3, 12, '#020202'); rect(ctx, vx - 1, vy - 6, 1, 12, '#5a4a34');
-    // one candle sconce on the right wall
-    const sx = x + w - 12, sy = y + 22;
-    const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, 18); g.addColorStop(0, 'rgba(240,168,74,0.45)'); g.addColorStop(1, 'rgba(240,168,74,0)');
-    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    rect(ctx, sx - 2, sy + 4, 5, 1, P.brassD); rect(ctx, sx, sy, 1, 4, '#e8dcbc'); drawFlame(ctx, sx + 0.5, sy, 0.8, t, 7);
-    // a picture frame on the left wall
-    rect(ctx, x + 5, y + 18, 7, 10, P.brassD); rect(ctx, x + 6, y + 19, 5, 8, '#1a1410');
-  } else if (kind === 'vault') {
-    // a close little strongroom in green light: three chests, red, blue and gold
-    const g = ctx.createRadialGradient(x + w / 2, y + h * 0.5, 2, x + w / 2, y + h * 0.5, h * 0.75);
-    g.addColorStop(0, '#2a6a40'); g.addColorStop(0.55, '#0e2a18'); g.addColorStop(1, '#040a06');
-    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    for (let yy = 0; yy < h - 16; yy += 6) for (let xx = (yy / 6) % 2 ? 0 : 5; xx < w; xx += 10) px(ctx, x + xx, y + yy, 'rgba(120,255,160,0.12)');
-    rect(ctx, x, y + h - 16, w, 16, '#0c1e12'); for (let i = 0; i < w; i += 6) rect(ctx, x + i, y + h - 16, 1, 16, '#08160c');
-    const chest = (cx, cy, body, lid, lidL, band) => {
-      rect(ctx, cx - 1, cy - 9, 18, 18, '#050a06'); rect(ctx, cx, cy - 8, 16, 6, lid); rect(ctx, cx + 1, cy - 8, 14, 1, lidL);
-      rect(ctx, cx, cy - 2, 16, 10, body); rect(ctx, cx + 3, cy - 8, 1, 16, band); rect(ctx, cx + 12, cy - 8, 1, 16, band);
-      rect(ctx, cx + 6, cy - 4, 4, 5, '#f4c840'); px(ctx, cx + 7, cy - 2, '#2a1606');
-    };
-    chest(x + w / 2 - 8, y + h - 30, '#5a2a7c', '#7a3aa4', '#b070e0', '#d8a838');
-    chest(x + 3, y + h - 14, '#8c2a1c', '#b03a26', '#e06a48', '#3a2418');
-    chest(x + w - 19, y + h - 14, '#22428c', '#2e58b0', '#6a98e8', '#a8b4c8');
-    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + t * 0.4; px(ctx, x + w / 2 + Math.cos(a) * 20, y + h * 0.45 + Math.sin(a) * 9, i % 2 ? '#c8ffd8' : '#6ae08a'); }
-  } else if (kind === 'boss') {
-    ctx.fillStyle = '#0a0a0e'; ctx.fillRect(x, y, w, h);
-    const g = ctx.createRadialGradient(x + w / 2, y + 12, 1, x + w / 2, y + 12, 40);
-    g.addColorStop(0, 'rgba(200,200,190,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    for (let i = 0; i < 40; i++) { const k = i / 40; const ww = 3 + k * 12; rect(ctx, x + w / 2 - ww, y + 12 + i, ww * 2, 1, i % 6 ? '#bfb8a8' : '#908878'); }
-    rect(ctx, x + w / 2 - 2, y + 14, 4, 3, '#908878');
-    for (const fx of [x + 3, x + w - 13]) { rect(ctx, fx, y + 20, 10, 12, P.brassD); rect(ctx, fx + 1, y + 21, 8, 10, '#14141a'); }
-  } else {
-    ctx.fillStyle = '#0a0806'; ctx.fillRect(x, y, w, h);
-    const cx = x + w / 2, cy = y + h / 2;
-    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + t * 0.05; const l = i % 2 ? 10 : 22; ctx.strokeStyle = i % 4 ? 'rgba(216,178,90,0.4)' : P.brass2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); ctx.stroke(); }
-    ellipse(ctx, cx, cy, 4, 4, P.brass2); ellipse(ctx, cx, cy, 2, 2, P.turq);
-    const na = Math.sin(t * 0.8) * 0.3 - Math.PI / 2; ctx.strokeStyle = P.red3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(na) * 16, cy + Math.sin(na) * 16); ctx.stroke();
-  }
-}
-
 // ── Title: the house at night, too tall for its own foundations
 function drawTitle(ctx, t) {
   const W = 320, H = 180;
