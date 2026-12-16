@@ -134,7 +134,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
 
 ## Playable artifact (claude.ai)
 - Slug `dcd542da-e68d-47c9-92b6-9e33e5f1436e`, URL https://claude.ai/artifact/UGdHUEQUEZuyX13B3xZJSq. Private to the owner.
-  Last published version: `1797426831-0764`. Use `get_artifact` for the live version before republishing.
+  Last published version: `1797428921-bee0`. Use `get_artifact` for the live version before republishing.
 - To republish:
   1. Copy `index.html` to a scratch dir and remove its `@font-face` lines.
   2. Insert a Google Fonts `<link>` after `<title>`, because local fonts aren't shipped.
