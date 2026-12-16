@@ -33,52 +33,6 @@ const Camp = (() => {
     for (let i = 0; i <= n; i++) { const f = i / n; ellFill(c, x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, r1 + (r2 - r1) * f, r1 + (r2 - r1) * f, col); }
   }
 
-  // ── a tiny sprite composer: shapes become parts, parts are outlined and shaded
-  //    as cylinders lit from the fire's side (+x), then hand-placed details go on top.
-  function Sprite(w, h) {
-    const id = new Int16Array(w * h).fill(-1), pals = [], det = [];
-    const set = (x, y, k) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) id[y * w + x] = k; };
-    const api = {
-      part(pal) { pals.push(pal); return pals.length - 1; },
-      ell(k, ex, ey, rx, ry) { for (let y = Math.floor(ey - ry); y <= Math.ceil(ey + ry); y++) for (let x = Math.floor(ex - rx); x <= Math.ceil(ex + rx); x++) { const dx = (x - ex) / rx, dy = (y - ey) / ry; if (dx * dx + dy * dy <= 1.02) set(x, y, k); } },
-      poly(k, pts) {
-        let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-        for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) {
-          const xs = [];
-          for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= y + 0.5) !== (b[1] <= y + 0.5)) xs.push(a[0] + (y + 0.5 - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
-          xs.sort((p, q) => p - q);
-          for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.round(xs[i]); x < Math.round(xs[i + 1]); x++) set(x, y, k);
-        }
-      },
-      cap(k, x1, y1, x2, y2, r1, r2) { const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2) + 1; for (let i = 0; i <= n; i++) { const f = i / n; api.ell(k, x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, r1 + (r2 - r1) * f, r1 + (r2 - r1) * f); } },
-      px(x, y, c) { det.push([Math.round(x), Math.round(y), c]); },
-      draw(c, ox, oy) {
-        // row extents per part, for cylinder shading
-        const ext = new Map();
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = id[y * w + x]; if (k < 0) continue; const key = k * 4096 + y; const e = ext.get(key); if (!e) ext.set(key, [x, x]); else { e[1] = x; } }
-        const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? -1 : id[y * w + x];
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-          const k = id[y * w + x]; if (k < 0) continue;
-          const p = pals[k], e = ext.get(k * 4096 + y), span = Math.max(1, e[1] - e[0]), u = (x - e[0]) / span;
-          let col = u > 0.72 ? p[3] : u < 0.28 ? p[1] : p[2];
-          if (span < 3) col = p[2];
-          const up = at(x, y - 1), dn = at(x, y + 1), lf = at(x - 1, y), rt = at(x + 1, y);
-          if (up !== k && up >= 0 && up < k) col = p[1];           // tucked under a part in front
-          if (dn !== k && dn > k) col = p[1];                       // a part in front, below
-          if (lf !== k && lf > k) col = p[1];
-          if (rt !== k && rt > k) col = p[1];
-          if (up === -1 && u > 0.45) col = p[4];                    // top edge catches light
-          if (rt === -1 && u > 0.5) col = p[4];                     // firelit rim
-          if (lf === -1 || dn === -1) col = p[0];                   // outline on the dark sides
-          if (up === -1 && u <= 0.45) col = p[1];
-          c.fillStyle = col; c.fillRect(ox + x, oy + y, 1, 1);
-        }
-        for (const [x, y, col] of det) { c.fillStyle = col; c.fillRect(ox + x, oy + y, 1, 1); }
-      }
-    };
-    return api;
-  }
-
   // palettes: deep, shade, base, light, highlight
   const PL = {
     coat: ['#081c1f', '#123a3e', '#1b4f52', '#2a6e6a', '#46958a'], coatF: ['#06161a', '#0c2c30', '#143e42', '#1d5654', '#2a6e6a'],
@@ -91,142 +45,66 @@ const Camp = (() => {
     stone: ['#16161a', '#3a3a42', '#55555f', '#71717c', '#8c8c96']
   };
 
-  // ── Elias, seated on the log, facing the fire. Joint positions per activity.
-  const ACTS = [
-    { id: 'sharpen', dur: 11 }, { id: 'eat', dur: 9 }, { id: 'warm', dur: 7 }, { id: 'gaze', dur: 5 }
-  ];
-  const CYCLE = ACTS.reduce((s, a) => s + a.dur, 0);
-  const bladeY = x => 50.5 - (x - 26) * 0.09; // the sabre lies across his thighs
-  function poseOf(act, lt, t) {
-    if (act === 'sharpen') {
-      const ph = lt * 1.15, s = 0.5 - 0.5 * Math.cos(ph * TAU); // stroke 0..1 along the edge
-      const hx = 35 + s * 24;
-      return { far: [[20, 33], [16, 43], [23, 50]], near: [[28, 33], [30 + s * 8, 44], [hx, bladeY(hx) - 2.5]], head: 'down', stone: true, sabre: 'lap', stroke: s, strokeV: Math.sin(ph * TAU) };
-    }
-    if (act === 'eat') {
-      const ph = (lt * 0.55) % 1, up = ph < 0.35 ? ease(ph / 0.35) : ph < 0.55 ? 1 : ph < 0.85 ? 1 - ease((ph - 0.55) / 0.3) : 0;
-      return { far: [[20, 33], [27, 44], [33, 42]], near: [[28, 33], [36, 41 - up * 3], [34 + up * 1, 40 - up * 15]], head: 'level', tin: [33, 42], spoon: up, chew: up > 0.9 || (ph > 0.55 && ph < 0.75 && Math.floor(t * 8) % 2 === 0) };
-    }
-    if (act === 'warm') {
-      const br = Math.sin(t * 1.3) * 0.6;
-      return { far: [[20, 33], [30, 41], [44, 39 + br]], near: [[28, 33], [37, 43], [46, 41 + br]], head: 'level', mug: [46, 41 + br] };
-    }
-    return { far: [[20, 33], [30, 45], [40, 49]], near: [[28, 33], [35, 46], [44, 50]], head: 'up' };
+  // ── Elias, seated on the log, facing the fire: the in-game sprite itself, sitting, drawn at a chunky
+  // pixel scale. He only blinks, and now and then lifts a tin cup of coffee from his knee and drinks.
+  const K = 3;                                           // scene pixels per sprite pixel
+  const ELIAS = () => ({ x: CX - 56, y: BY - 22 });       // where he sits: the back of his seat on the log
+  function coffee(t) {
+    // every 13s: reach for the cup (0..0.7), raise it (..1.5), drink (..3.9), lower it (..4.7), set it down (..5.2)
+    const T = 13, lt = (t + 4) % T;
+    if (lt > 5.2) return null;
+    const up = lt < 0.7 ? 0 : lt < 1.5 ? ease((lt - 0.7) / 0.8) : lt < 3.9 ? 1 : lt < 4.7 ? 1 - ease((lt - 3.9) / 0.8) : 0;
+    return { up, drinking: lt > 1.5 && lt < 3.9, lt };
   }
-  function mixPose(a, b, k) {
-    const L = (p, q) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
-    const m = Object.assign({}, k < 0.5 ? a : b);
-    m.far = a.far.map((p, i) => L(p, b.far[i])); m.near = a.near.map((p, i) => L(p, b.near[i]));
-    return m;
-  }
-  function eliasPose(t) {
-    let tt = t % CYCLE, i = 0;
-    while (tt >= ACTS[i].dur) { tt -= ACTS[i].dur; i++; }
-    const cur = ACTS[i], nxt = ACTS[(i + 1) % ACTS.length];
-    const p = poseOf(cur.id, tt, t);
-    const TR = 0.9; // blend into the next activity
-    if (tt > cur.dur - TR) return Object.assign(mixPose(p, poseOf(nxt.id, 0, t), ease((tt - (cur.dur - TR)) / TR)), { act: cur.id, tr: true });
-    return Object.assign(p, { act: cur.id });
-  }
-  const Z = 1.3, ST = 1 / Z;
   function drawElias(c, ox, oy, t) {
-    const P0 = eliasPose(t), S0 = Sprite(Math.ceil(80 * Z), Math.ceil(72 * Z));
-    const S = {
-      part: S0.part,
-      ell: (k, x, y, rx, ry) => S0.ell(k, x * Z, y * Z, rx * Z, ry * Z),
-      poly: (k, pts) => S0.poly(k, pts.map(p => [p[0] * Z, p[1] * Z])),
-      cap: (k, x1, y1, x2, y2, r1, r2) => S0.cap(k, x1 * Z, y1 * Z, x2 * Z, y2 * Z, r1 * Z, r2 * Z),
-      px: (x, y, col) => S0.px(x * Z, y * Z, col)
-    };
-    const F = (ax, ay, dx, dy, col) => S0.px(Math.round(ax * Z) + dx, Math.round(ay * Z) + dy, col); // exact pixels at an anchor
-    // coat skirt over the log, far leg
-    const kSk = S.part(PL.coatF); S.poly(kSk, [[13, 44], [27, 46], [26, 56], [10, 57]]);
-    const kFT = S.part(PL.trouF); S.cap(kFT, 24, 50, 40, 46, 4, 3.6);
-    const kFS = S.part(PL.trouF); S.cap(kFS, 40, 46, 40, 59, 3.3, 2.8);
-    const kFB = S.part(PL.bootF); S.poly(kFB, [[36, 58], [43, 58], [47, 62], [47, 64], [36, 64]]);
-    const kT = S.part(PL.coat); S.poly(kT, [[16, 28], [29, 26], [33, 36], [33, 50], [18, 53], [14, 40]]);
-    const kNT = S.part(PL.trou); S.cap(kNT, 24, 52, 43, 48, 4.4, 4);
-    const kNS = S.part(PL.trou); S.cap(kNS, 43, 48, 44, 61, 3.6, 3);
-    const kNB = S.part(PL.boot); S.poly(kNB, [[40, 60], [48, 60], [52, 64], [52, 66], [40, 66]]);
-    if (P0.sabre === 'lap') { const k = S.part(PL.steel); S.poly(k, [[26, 49.6], [66, bladeY(66) - 1.2], [69.5, bladeY(69) - 0.4], [66, bladeY(66) + 0.5], [26, 51.2]]); }
-    else { const k = S.part(PL.steel); S.poly(k, [[6, 66], [8, 66], [11, 40], [10, 40]]); } // sabre leaning on the log beside him
-    const kFA = S.part(PL.coatF); S.cap(kFA, P0.far[0][0], P0.far[0][1], P0.far[1][0], P0.far[1][1], 2.9, 2.5); S.cap(kFA, P0.far[1][0], P0.far[1][1], P0.far[2][0], P0.far[2][1], 2.5, 2.1);
-    const kFH = S.part(PL.skin); S.ell(kFH, P0.far[2][0], P0.far[2][1], 2, 1.8);
-    if (P0.tin) { const k = S.part(PL.tin); S.poly(k, [[P0.tin[0] - 3, P0.tin[1] - 4], [P0.tin[0] + 3, P0.tin[1] - 4], [P0.tin[0] + 3, P0.tin[1] + 1], [P0.tin[0] - 3, P0.tin[1] + 1]]); }
-    if (P0.mug) { const k = S.part(PL.tin); S.poly(k, [[P0.mug[0] - 2, P0.mug[1] - 5], [P0.mug[0] + 2.5, P0.mug[1] - 5], [P0.mug[0] + 2.5, P0.mug[1]], [P0.mug[0] - 2, P0.mug[1]]]); S.cap(k, P0.mug[0] + 3.4, P0.mug[1] - 4, P0.mug[0] + 3.4, P0.mug[1] - 1.5, 0.9, 0.9); }
-    const breath = Math.sin(t * 1.4) > 0.3 ? 0.3 : 0;
-    const kSc = S.part(PL.scarf); S.ell(kSc, 25, 27 - breath, 7.5, 3.2); S.ell(kSc, 32, 29, 2.4, 2); S.poly(kSc, [[31, 30], [34, 30], [35.5, 39], [32, 40]]);
-    const up = P0.head === 'up' ? -1 : 0, dn = P0.head === 'down' ? 1 : 0;
-    const hy = 19 + up + dn * 0.5;
-    const kHr = S.part(PL.hair); S.poly(kHr, [[20, hy - 6], [26, hy - 7], [25, hy + 5], [21, hy + 4], [19, hy - 1]]);
-    const kHd = S.part(PL.skin); S.ell(kHd, 27.5, hy, 6.4, 6.9);
-        const kNo = S.part(PL.skin); S.poly(kNo, [[32.6, hy - 2 + dn], [35.6, hy + 1.2 + dn], [32.6, hy + 2 + dn]]);
-    const tilt = up ? -1 : dn;
-    // the hat sits low: crown snug over the head, the back pulled down over ear and nape
-    const HL = 3.2; // how far down it sits
-    const kFl = S.part(PL.hat); S.poly(kFl, [[18.6, hy - 6], [25.4, hy - 5.4], [25.6, hy + 2.6], [22, hy + 3.6], [19.2, hy + 2], [18.4, hy - 2]]);
-    const kBr = S.part(PL.hat); S.ell(kBr, 27.5, hy - 7.5 + HL + tilt * 0.5, 12.5, 2.3);
-    const kCr = S.part(PL.hat); S.poly(kCr, [[19.6, hy - 8 + HL], [33.4, hy - 8 + HL + tilt], [32.4, hy - 14 + HL + tilt], [28.5, hy - 13 + HL + tilt], [26.5, hy - 14.5 + HL + tilt], [20.6, hy - 13.5 + HL]]);
-    const kBd = S.part(PL.band); S.poly(kBd, [[19.8, hy - 10.6 + HL], [33.2, hy - 10.6 + HL + tilt], [33.2, hy - 8.6 + HL + tilt], [19.8, hy - 8.6 + HL]]);
-    const kNA = S.part(PL.coat); S.cap(kNA, P0.near[0][0], P0.near[0][1], P0.near[1][0], P0.near[1][1], 3, 2.6); S.cap(kNA, P0.near[1][0], P0.near[1][1], P0.near[2][0], P0.near[2][1], 2.6, 2.2);
-    const kNH = S.part(PL.skin); S.ell(kNH, P0.near[2][0], P0.near[2][1], 2.1, 1.9);
-    // ── details, placed as exact pixels
-    const nh = P0.near[2];
-    const lx = 31.2, ly = hy - 1 + dn + up * 0.5;
-    // round spectacles: brass rim, turquoise lens with a glint, temple arm to the ear
-    for (const [dx, dy] of [[-1, -1], [0, -2], [1, -2], [2, -1], [2, 0], [1, 1], [0, 1], [-1, 0]]) F(lx, ly, dx, dy, '#c09a48');
-    F(lx, ly, 0, -1, '#5fe0c8'); F(lx, ly, 1, -1, '#3fb8a4'); F(lx, ly, 0, 0, '#3fb8a4'); F(lx, ly, 1, 0, '#2a8a7c'); F(lx, ly, 0, -1, '#c8fff6');
-    if ((t % 4.3) < 0.13) { F(lx, ly, 0, -1, '#1d5654'); F(lx, ly, 1, -1, '#1d5654'); F(lx, ly, 0, 0, '#1d5654'); F(lx, ly, 1, 0, '#1d5654'); }
-    for (let i = 2; i < 7; i++) F(lx, ly, -i, -1 + (i > 4 ? 0 : 0), i % 2 ? '#8a6a30' : '#b08a3e');
-    // eyebrow under the brim, cheek, stubble, mouth
-    F(lx, ly, -3, 2, '#c88e6e'); F(lx, ly, -2, 3, '#c88e6e');
-    for (const [dx, dy] of [[-5, 6], [-3, 7], [-1, 7], [1, 6], [-4, 5], [0, 7], [2, 6], [-2, 6]]) F(lx, ly, dx, dy + dn, '#9a6a52');
-    F(lx, ly, 1, 5 + dn, P0.chew ? '#5a2c22' : '#8a4a3a'); F(lx, ly, 2, 5 + dn, P0.chew ? '#e0a985' : '#7a3a2e'); F(lx, ly, 3, 4 + dn, '#b97b5e');
-    F(lx, ly, 4, 2 + dn, '#ffe2ca'); // nose tip catches the fire
-    // jaw and chin: a soft shadow line under the cheek, the chin catching the fire
-    for (const [dx, dy] of [[-6, 4], [-6, 5], [-5, 6], [-4, 7], [-3, 8], [-2, 8], [-1, 8], [0, 8]]) F(lx, ly, dx, dy + dn, '#a8705a');
-    F(lx, ly, 1, 7 + dn, '#f0b898'); F(lx, ly, 2, 7 + dn, '#d89a7c');
-    for (const [dx, dy] of [[-5, 3], [-5, 4]]) F(lx, ly, dx, dy, '#6a3a26'); // sideburn under the hat
-    // hat: dent, buckle, stitching round the brim, shadow on the brow
-    F(27, hy - 14 + HL + tilt * 0.5, 0, 0, '#44291a'); F(27, hy - 14 + HL + tilt * 0.5, 1, 1, '#44291a');
-    F(30.5, hy - 10 + HL + tilt * 0.5, 0, 0, '#d8b25a'); F(30.5, hy - 10 + HL + tilt * 0.5, 1, 0, '#f3dc8e'); F(30.5, hy - 10 + HL + tilt * 0.5, 0, 1, '#8a6a30'); F(30.5, hy - 10 + HL + tilt * 0.5, 1, 1, '#b08a3e');
-    for (let x = 16; x < 40; x += 2.3) S.px(x, hy - 7.2 + HL + tilt * 0.5, '#7a5032');
-    for (let y = hy - 4; y < hy + 3; y += 1.6) S.px(24.6, y, '#7a5032'); // stitching down the back flap
-    for (let x = 26; x < 34; x += ST) S.px(x, hy - 5.4 + HL + tilt * 0.5, x < 28 ? '#8a5440' : '#b07454'); // brim shadow on the brow
-    // scarf folds
-    for (const [x, y, col] of [[31, 28, '#b8582a'], [33, 30, '#ffd2a2'], [32, 33, '#b8582a'], [34, 36, '#b8582a'], [33, 39, '#e07d34'], [22, 28, '#b8582a'], [27, 26, '#f4a060']]) S.px(x, y, col);
-    // coat: lapel edge, buttons, belt and buckle, pocket flap
-    for (let y = 31; y < 47; y += ST) S.px(30 + (y - 31) * 0.12, y, y < 34 ? '#46958a' : '#0c2c30');
-    S.px(31.2, 37, '#d8b25a'); S.px(31.4, 42, '#d8b25a');
-    for (let x = 16; x < 33.4; x += ST) S.px(x, 47 + (x < 20 ? 0.8 : 0), '#3a2214');
-    F(29, 47, 0, -1, '#f3dc8e'); F(29, 47, 1, -1, '#d8b25a'); F(29, 47, 0, 0, '#b08a3e'); F(29, 47, 1, 0, '#6e5222'); F(29, 47, 2, -1, '#b08a3e'); F(29, 47, 2, 0, '#6e5222');
-    for (let x = 22; x < 27; x += ST) S.px(x, 44, '#0c2c30');
-    // knee crease, laces, soles
-    S.px(41, 47, '#4c443a'); S.px(42, 48, '#3a332c');
-    for (const y of [61, 63]) { F(45, y, 0, 0, '#2a1a0e'); F(45, y, 1, 0, '#c8b090'); F(45, y, 2, 0, '#2a1a0e'); }
-    for (let x = 40; x < 52.5; x += ST) S.px(x, 66, '#100a06');
-    for (let x = 36; x < 47.5; x += ST) S.px(x, 64, '#0c0805');
-    // cuffs
-    S.px(P0.near[1][0] + (nh[0] - P0.near[1][0]) * 0.75, P0.near[1][1] + (nh[1] - P0.near[1][1]) * 0.75, '#46958a');
-    // sabre: grip, knuckle-bow, a bright edge where the stone has been, the whetstone
-    if (P0.sabre === 'lap') {
-      for (let x = 20; x < 26; x += ST) S.px(x, 50.8 - (x - 20) * 0.06, Math.floor(x * 1.5) % 2 ? '#4a2a18' : '#7a4a2a');
-      S.px(19.3, 50.8, '#d8b25a'); for (let y = 48.6; y < 52.5; y += ST) S.px(26, y, '#d8b25a'); F(26, 49, 0, 0, '#f3dc8e');
-      for (let x = 22; x < 26; x += ST) S.px(x, 53 + Math.sin((x - 22) / 4 * Math.PI) * 0.6, '#b08a3e');
-      const sx0 = 35 + P0.stroke * 24;
-      for (let x = 28; x < 66.5; x += ST) S.px(x, bladeY(x) - 0.7, x > sx0 - 6 && x < sx0 + 1 ? '#ffffff' : '#eef2fa');
-      for (let x = 28; x < 66; x += ST) S.px(x, bladeY(x) + 0.35, '#7c8698');
-      const sx = nh[0], sy = nh[1] + 1.6;
-      for (let x = -2.4; x <= 2.4; x += ST) { S.px(sx + x, sy, '#6a6a74'); S.px(sx + x, sy + 0.8, '#3a3a42'); }
-      S.px(sx - 1.5, sy, '#9c9ca6');
-    } else {
-      S.px(10.6, 40, '#d8b25a'); S.px(10.3, 39, '#d8b25a'); S.px(11.2, 38.4, '#4a2a18'); S.px(11.6, 37.6, '#6a4126');
+    const q = { r(x, y, w, h, col) { c.fillStyle = col; c.fillRect(ox + x * K, oy + y * K, w * K, h * K); }, p(x, y, col) { this.r(x, y, 1, 1, col); } };
+    const y0 = -10;                                       // shoulder line, as in game, the seat at 0
+    const cup = coffee(t), tip = cup && cup.drinking ? -1 : 0; // he tips his head back a touch to drink
+    // the far leg, in shadow: thigh forward along the log, shin down to the ground
+    q.r(1, -2, 5, 2, EL.trouD); q.r(5, 0, 2, 5, EL.trouD); q.r(5, 5, 4, 1, EL.bootD); q.r(5, 4, 3, 1, EL.bootD);
+    // backpack, map tubes, bedroll, as he wears them in the house
+    q.r(-7, y0, 4, 9, EL.pack); q.r(-7, y0, 4, 3, EL.packL); q.r(-6, y0, 2, 1, EL.packH); q.r(-7, y0 + 3, 4, 1, EL.packD);
+    q.p(-5, y0 + 5, EL.brassH); q.r(-7, y0 + 8, 4, 1, EL.packD); q.r(-8, y0 + 4, 1, 4, EL.packD);
+    q.r(-7, y0 - 2, 4, 2, P.red); q.r(-7, y0 - 2, 4, 1, P.red2); q.p(-8, y0 - 1, '#4a1010');
+    q.r(-8, y0 - 5, 2, 4, EL.tube); q.p(-7, y0 - 4, EL.tubeD); q.r(-9, y0 - 7, 2, 2, EL.tube); q.r(-10, y0 - 8, 2, 1, EL.cap);
+    // coat: torso, and the skirt spread over the log
+    q.r(-3, y0 + 1, 7, 8, EL.coat); q.r(-4, y0 + 7, 7, 3, EL.coat); q.r(-4, y0 + 9, 3, 1, EL.coatD);
+    q.r(3, y0 + 1, 1, 7, EL.coatL); q.p(3, y0 + 1, EL.coatH); q.r(-3, y0 + 1, 1, 6, EL.coatD);
+    q.r(-3, y0 + 6, 7, 1, EL.packD); q.p(2, y0 + 6, EL.brassH); q.p(3, y0 + 3, EL.brass);
+    q.r(-2, y0 + 1, 1, 5, EL.packD);                      // pack strap
+    // the near leg: thigh, knee, shin, boot planted by the fire
+    q.r(1, -3, 6, 3, EL.trou); q.r(1, -3, 6, 1, '#3a332c'); q.p(6, -3, '#4c443a');
+    q.r(5, 0, 3, 5, EL.trou); q.r(7, 0, 1, 5, EL.trouD);
+    q.r(5, 4, 4, 2, EL.boot); q.r(5, 4, 4, 1, EL.bootL); q.r(8, 5, 2, 1, EL.boot); q.r(5, 6, 5, 1, '#1c120a'); q.p(6, 4, '#c8b090');
+    // scarf, the tail hanging still
+    q.r(-2, y0 - 1, 5, 2, EL.scarf); q.p(2, y0 - 1, EL.scarfH); q.r(-4, y0 + 1, 3, 1, EL.scarf); q.r(-5, y0 + 2, 2, 1, EL.scarfD);
+    // head: profile, nose, spectacles, mouth; the hat low over the ears
+    const hy = y0 + tip;
+    q.r(-1, hy - 6, 5, 5, EL.skin); q.p(4, hy - 4, EL.skin); q.p(4, hy - 3, EL.skinD); q.r(0, hy - 2, 4, 1, EL.skinD); q.p(3, hy - 6, EL.skinH);
+    q.r(-1, hy - 6, 2, 4, EL.hair); q.p(-1, hy - 2, EL.hair);
+    const blink = (t % 4.1) < 0.14 || (t % 9.7) < 0.12;
+    if (blink) { q.r(2, hy - 4, 2, 1, EL.skinD); q.p(1, hy - 4, EL.rim); }
+    else { q.r(2, hy - 4, 2, 1, EL.lens); q.p(3, hy - 4, EL.lensH); q.p(1, hy - 4, EL.rim); }
+    q.p(2, hy - 2, '#9a5a48');
+    drawHat(q, 's', hy - 4);
+    // arms: the far one rests on his knee; the near one holds the cup when he drinks
+    q.r(2, y0 + 3, 2, 4, EL.coatD); q.r(3, y0 + 6, 3, 2, EL.coatD); q.r(6, y0 + 7, 2, 1, EL.skinD);
+    const hand = cup ? [lerp(6, 4, cup.up), lerp(y0 + 7, hy - 3, cup.up)] : [6, y0 + 7];
+    if (cup && cup.up > 0.15) {
+      const fx = Math.round(hand[0]) - 1, top = Math.round(hand[1]) + 1;
+      q.r(1, y0 + 1, 2, 4, EL.coat); q.p(1, y0 + 1, EL.coatL); q.r(2, y0 + 4, 2, 2, EL.coat);          // upper arm to the elbow
+      q.r(fx, top, 2, Math.max(1, y0 + 5 - top), EL.coat); q.p(fx + 1, top, EL.coatL);               // forearm raised
     }
-    if (P0.tin) { const [tx, ty] = P0.tin; for (let x = -3; x < 3; x += ST) { S.px(tx + x, ty - 4, '#e2e8ee'); S.px(tx + x, ty - 2.2, '#c84a30'); S.px(tx + x, ty - 1.4, '#e8c060'); } F(tx, ty - 4, -1, -1, '#8a5a2a'); F(tx, ty - 4, 1, -1, '#a8642e'); F(tx, ty - 4, 2, -1, '#8a5a2a'); }
-    if (P0.spoon != null) { F(nh[0], nh[1], 2, -2, '#b4bcc6'); F(nh[0], nh[1], 3, -3, '#e2e8ee'); F(nh[0], nh[1], 4, -4, '#e2e8ee'); if (P0.spoon > 0.4) F(nh[0], nh[1], 4, -5, '#a8642e'); }
-    if (P0.mug) { const [mx, my] = P0.mug; for (let x = -1.6; x < 2.4; x += ST) S.px(mx + x, my - 4.6, '#4a2a14'); F(mx, my - 3, -2, 0, '#e2e8ee'); }
-    S0.draw(c, ox, oy);
-    return P0;
+    else { q.r(1, y0 + 1, 2, 5, EL.coat); q.p(1, y0 + 1, EL.coatL); q.r(2, y0 + 5, 4, 2, EL.coat); q.r(4, y0 + 6, 2, 1, EL.coatD); }
+    const hx = Math.round(hand[0]), hyy = Math.round(hand[1]);
+    if (cup) {
+      // a white enamel camp cup with a blue rim
+      const cx = hx + 1, cy = hyy - 2;
+      q.r(cx, cy, 2, 3, '#dfe4ea'); q.r(cx, cy, 2, 1, '#5a7ab8'); q.p(cx + 1, cy + 2, '#a8b0bc'); q.p(cx + 2, cy + 1, '#a8b0bc');
+      if (!cup.drinking) q.p(cx, cy, '#3a2414');            // coffee, nearly to the brim
+    }
+    q.r(hx, hyy, 2, 2, EL.skin); q.p(hx + 1, hyy + 1, EL.skinD);
+    return { cup: cup && !cup.drinking ? { x: ox + (hx + 1.5) * K, y: oy + (hyy - 2) * K } : null };
   }
 
   // ── the tree: roots, gnarled trunk, limbs, leaf clumps lit by moon from above
@@ -364,7 +242,6 @@ const Camp = (() => {
     R(c, lx - 3, ly - 6, 7, 2, '#2a2a30'); R(c, lx - 2, ly - 8, 5, 2, '#3a3a40'); Px(c, lx, ly - 9, '#4a4a52');
     R(c, lx - 3, ly - 4, 1, 7, '#2a2a30'); R(c, lx + 3, ly - 4, 1, 7, '#2a2a30'); R(c, lx - 3, ly + 3, 7, 2, '#2a2a30');
     drawMap(c);
-    drawBackpack(c);
     drawLog(c);
     drawJournal(c);
     drawFirePit(c);
@@ -486,7 +363,7 @@ const Camp = (() => {
     for (const [ox, h, col] of [[17, 26, '#d8c8a8'], [20, 22, '#bfae8c']]) { R(c, x + ox, y - h, 3, h, col); R(c, x + ox, y - h - 1, 3, 2, '#b8382a'); R(c, x + ox + 2, y - h, 1, h, '#8a7a5e'); }
   }
   function drawJournal(c) {
-    const x = CX - 98, y = BY - 26;
+    const x = CX - 101, y = BY - 26;
     // an open notebook on the log, a pencil across it
     polyFill(c, [[x, y], [x + 8, y - 1], [x + 16, y], [x + 16, y + 3], [x + 8, y + 2], [x, y + 3]], '#d8c8a8');
     R(c, x + 8, y - 1, 1, 4, '#8a7a5e');
@@ -625,12 +502,7 @@ const Camp = (() => {
     if (sparkT <= 0) { sparkT = 0.08 + rnd() * 0.25; parts.push({ k: 'spark', x: fx + (rnd() - 0.5) * 10, y: fy - 10, vx: (rnd() - 0.5) * 8, vy: -18 - rnd() * 22, life: 1.2 + rnd() * 1.4 }); }
     if (rnd() < dt * 4) parts.push({ k: 'smoke', x: fx + (rnd() - 0.5) * 6, y: fy - 30, vx: 2 + rnd() * 3, vy: -9 - rnd() * 4, life: 4 + rnd() * 3, s: 1 + rnd() });
     if (rnd() < dt * 2.5) parts.push({ k: 'steam', x: CX + 30 + 9, y: BY - 34, vx: 3 + rnd() * 2, vy: -6, life: 2.2 });
-    // the sharpening stone bites: a few bright flecks on the fast part of the stroke
-    if (pose && pose.act === 'sharpen' && !pose.tr && Math.abs(pose.strokeV) > 0.8 && rnd() < dt * 22) {
-      const ex = CX - 80 + pose.near[2][0] * Z, ey = BY - 90 + pose.near[2][1] * Z + 2;
-      parts.push({ k: 'fleck', x: ex + 2, y: ey, vx: 10 + rnd() * 20, vy: -10 - rnd() * 12, life: 0.25 + rnd() * 0.2 });
-    }
-    if (pose && (pose.tin || pose.mug) && rnd() < dt * 3) { const h = pose.mug || pose.tin; parts.push({ k: 'steam', x: CX - 80 + h[0] * Z, y: BY - 90 + (h[1] - 6) * Z, vx: 1 + rnd(), vy: -5, life: 1.6 }); }
+    if (pose && pose.cup && rnd() < dt * 4) parts.push({ k: 'steam', x: pose.cup.x, y: pose.cup.y - 2, vx: 1 + rnd(), vy: -5, life: 1.6 });
     for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'spark') { p.vx += Math.sin(t * 2 + p.y * 0.1) * dt * 10; p.vy *= 0.995; } if (p.k === 'fleck') p.vy += 60 * dt; if (p.k === 'smoke') p.vx += dt * 1.5; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
     if (parts.length > 260) parts.splice(0, parts.length - 260);
@@ -691,7 +563,7 @@ const Camp = (() => {
     return {
       prepare: { x: CX + 60, y: BY - 40, w: 76, h: 44, label: 'Expedition Chest' },
       supply:  { x: CX + 128, y: BY - 62, w: 48, h: 62, label: 'Society Supplies' },
-      journal: { x: CX - 102, y: BY - 32, w: 22, h: 12, label: 'Journal' },
+      journal: { x: CX - 104, y: BY - 32, w: 22, h: 12, label: 'Journal' },
       map:     { x: CX - 168, y: BY, w: 42, h: 14, label: 'Survey Map' },
       descend: { x: CX + 70, y: BY - 120, w: 76, h: 64, label: 'The Hollow House' }
     };
@@ -730,7 +602,7 @@ const Camp = (() => {
     // solid scene + Elias, lit
     frameX.clearRect(0, 0, W, H);
     frameX.drawImage(staticCv, 0, 0);
-    const pose = drawElias(frameX, CX - 80, BY - 90, t);
+    const pose = drawElias(frameX, ELIAS().x, ELIAS().y, t);
     const img = light(t);
     frameX.putImageData(img, 0, 0);
     cx2.drawImage(frameCv, 0, 0);
