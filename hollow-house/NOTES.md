@@ -4,7 +4,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
 
 ## Ground rules
 - Everything lives in `hollow-house/`. The rest of the repo is the unrelated Morning Voice app: don't touch it.
-- Branch: `claude/admiring-galileo-ancwml`. Push with `git push -u origin claude/admiring-galileo-ancwml`.
+- Branch: `claude/blissful-fermat-7lr8q7` (continues `claude/admiring-galileo-ancwml`). Push with `git push -u origin claude/blissful-fermat-7lr8q7`.
   Never open a PR unless asked.
 - Commit messages end with the session's attribution trailer (Co-Authored-By / Claude-Session lines).
   Never put model names in code or commits.
@@ -40,6 +40,12 @@ These notes help a fresh session pick up the work. Read this file first, then th
   It leads to 3 "Hidden Room" (vault) cards. Vault rooms hold 3 chests.
 - **Rug keys.** NO lump on the rug. The key is invisible until the rug burns (charred, or fuel < 45%).
   Rugs ignite ONLY from a thrown torch landing on them, never from swings or the fire wave.
+- **Passages** (the fourth room type, `passage`). Forms: `hall` (20-26 × 7-8 tiles, exits at the W and E ends, sometimes N),
+  `nook` (9-11 × 8-9, always 2 exits), `turn` (an L: one upper quadrant walled in, entrance in the bottom leg, exits off the far leg).
+  `makeChoices` swaps one of the three cards for a passage 35% of the time (`makePassage`, `PASSAGE_FORMS` in game.js).
+  Sparse furniture (`buildPassage`) and rare finds (`stockPassage`): about half are empty. Keys ~10% (`spec.key`: crate or rug),
+  chests ~5% (red/blue), pages ~6%, one creature at depth ≥ 3 (25%). A Bell-Cage in ~5%, and it is NOT announced on the card
+  (no omen) and never forced by `bellDue`. No locks or green doors in passages. Test: `tools/passages.js`.
 - **Chests** (`lootchest`). Reddish with a yellow lock. Tiers: red (torches/supplies), blue (curio, maybe a key), gold (relic).
   OPEN prompt; loot comes from `chestLoot` in room.js and `dropLoot` in game.js.
 - **Crates.** Pale wood, so they stand out from the floor. The sword breaks them (the knife takes 2 hits, others 1); a flaming stone also breaks them.
@@ -64,6 +70,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
   - `soak-40-rooms.js`: a regression run through 40 rooms, checking for console errors
   - `door-stats.js`: generates 400 rooms and prints door, lock and chest statistics
   - `doors-keys-crates.js`: hidden shelf door, vault, locks, keys, crates, the rug key
+  - `passages.js`: passage stats (exits, reachability, finds, bells, how often the cards deal one), a shot of each form and the cards
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
   - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`
 - `tools/crop.py in out x y w h [scale]` zooms into a screenshot for pixel-level checks.

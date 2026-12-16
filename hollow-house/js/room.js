@@ -7,6 +7,7 @@ const ROOM_TYPES = {
   resource:{ label: 'Resource' },
   risk:    { label: 'High Risk' },
   puzzle:  { label: 'Puzzle' },
+  passage: { label: 'Passage' },
   boss:    { label: 'Guardian' },
   final:   { label: 'Unmapped' },
   vault:   { label: 'Hidden Room' }
@@ -34,6 +35,13 @@ function Room(spec) {
   else if (spec.type === 'final') { W = 20; H = 17; }
   else if (spec.type === 'start') { W = 16; H = 14; }
   else if (spec.type === 'vault') { W = r.int(14, 17); H = r.int(11, 13); }
+  else if (spec.type === 'passage') {
+    // a hallway (long and low), a nook (small and close) or a turn (an L, its inner corner walled in)
+    const form = spec.form || 'hall';
+    if (form === 'hall') { W = r.int(20, 26); H = r.int(7, 8); }
+    else if (form === 'nook') { W = r.int(9, 11); H = r.int(8, 9); }
+    else { W = r.int(14, 17); H = r.int(12, 14); }
+  }
   else { W = r.int(16, 22); H = r.int(13, 17); }
   R.w = W; R.h = H;
   const g = new Uint8Array(W * H);
@@ -66,9 +74,19 @@ function Room(spec) {
   if (spec.type === 'boss') { for (const [px, py] of [[5, 6], [16, 6], [5, 11], [16, 11]]) { set(px, py, 1); set(px, py + 1, 1); } }
   if (spec.type === 'final') { for (const [px, py] of [[4, 5], [15, 5], [4, 12], [15, 12]]) { set(px, py, 1); set(px, py + 1, 1); } }
   if (spec.type === 'puzzle' && spec.puzzle === 'plates') { set(6, 5, 1); set(6, 6, 1); }
+  // the turn: wall in one upper quadrant so the floor runs in from the south and bends up and away
+  let turn = null;
+  if (spec.type === 'passage' && spec.form === 'turn') {
+    const leg = r.int(4, 5), right = r.chance(0.5); // right: enter bottom-left, leave by the upper right
+    const bw = W - 2 - leg, bh = H - 3 - leg;
+    const x0 = right ? 1 : W - 1 - bw;
+    for (let y = 2; y < 2 + bh; y++) for (let x = x0; x < x0 + bw; x++) set(x, y, 1);
+    turn = { right, leg, x0, bw, bh };
+  }
 
   // ── entrance (south)
-  const ex = spec.type === 'puzzle' || spec.type === 'boss' || spec.type === 'final' || spec.type === 'start' ? (W >> 1) : r.int(3, W - 4);
+  let ex = spec.type === 'puzzle' || spec.type === 'boss' || spec.type === 'final' || spec.type === 'start' ? (W >> 1) : r.int(3, W - 4);
+  if (turn) ex = turn.right ? r.int(2, Math.max(2, turn.bw - 1)) : r.int(Math.min(W - 3, turn.x0 + 1), W - 3);
   R.entrance = { tx: ex, ty: H - 1 };
   R.doors.push({ kind: 'entrance', side: 'S', tx: ex, ty: H - 1, open: false });
   set(ex, H - 2, 0); set(ex, H - 3, 0);
@@ -77,18 +95,21 @@ function Room(spec) {
 
   // ── exits
   const isFloor = (x, y) => at(x, y) === 0;
-  const exitCount = Math.max(2, spec.exits != null ? spec.exits : (spec.type === 'puzzle' || spec.type === 'boss' ? 2 : r.int(2, 3)));
+  const passage = spec.type === 'passage';
+  const exitCount = Math.max(2, spec.exits != null ? spec.exits : passage ? (spec.form !== 'nook' && r.chance(0.25) ? 3 : 2) : (spec.type === 'puzzle' || spec.type === 'boss' ? 2 : r.int(2, 3)));
   const cands = [];
   for (let x = 2; x < W - 2; x++) if (at(x, 1) === 1 && at(x, 0) === 1 && isFloor(x, 2) && isFloor(x, 3) && Math.abs(x - ex) > 0) cands.push({ side: 'N', tx: x, ty: 1 });
   for (let y = 3; y < H - 3; y++) {
     if (isFloor(1, y) && isFloor(2, y) && at(0, y - 1) && at(0, y + 1)) cands.push({ side: 'W', tx: 0, ty: y });
     if (isFloor(W - 2, y) && isFloor(W - 3, y) && at(W - 1, y - 1) && at(W - 1, y + 1)) cands.push({ side: 'E', tx: W - 1, ty: y });
   }
-  const sides = r.shuffle(['N', 'W', 'E']);
+  // a hall runs east-west, so its ends come first; a turn leads on from the far leg
+  const sides = passage && spec.form === 'hall' ? r.shuffle(['W', 'E']).concat('N')
+    : turn ? (turn.right ? ['E', 'N', 'W'] : ['W', 'N', 'E']) : r.shuffle(['N', 'W', 'E']);
   const chosen = [];
   for (let i = 0; i < exitCount && cands.length; i++) {
     const side = spec.type === 'puzzle' || spec.type === 'boss' || spec.type === 'final' ? 'N' : sides[i % 3];
-    let pool = cands.filter(c => c.side === side && !chosen.some(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty) < 4));
+    let pool = cands.filter(c => c.side === side && (!turn || Math.abs(c.tx - ex) + Math.abs(c.ty - (H - 1)) > 7) && !chosen.some(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty) < 4));
     if (!pool.length) pool = cands.filter(c => !chosen.some(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty) < 4));
     if (!pool.length && i < 2) pool = cands.filter(c => !chosen.some(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty) < 3));
     if (!pool.length) break;
@@ -198,6 +219,7 @@ function Room(spec) {
   if (spec.type === 'puzzle') buildPuzzle(R, spec, r, add, placeDecor, set);
   else if (spec.type === 'boss') buildBossRoom(R, r, add, placeDecor, placeFree);
   else if (spec.type === 'final') buildFinalRoom(R, r, add, placeDecor, placeFree);
+  else if (passage) buildPassage(R, spec, r, placeDecor, placeFree);
   else {
     // decor on the north wall
     if (spec.arch === 'gallery') placeDecor('portrait', r.int(3, 5));
@@ -236,12 +258,14 @@ function Room(spec) {
   };
   for (const d of R.lockPlan) { const k = r(); if (k < 0.42) hideKey('rug'); else if (k < 0.78) hideKey('crate'); }
   if (ordinary && r.chance(0.2)) hideKey(r.chance(0.5) ? 'crate' : 'rug'); // a spare, for a door further on
+  if (passage && spec.key) hideKey(spec.key); // now and then a passage hides a key of its own
   // ── treasure chests, coloured by what they hold
   if (ordinary) {
     const n = spec.type === 'vault' ? 3 : r.chance(spec.type === 'risk' ? 0.55 : 0.4) ? 1 : 0;
     const tiers = spec.type === 'vault' ? r.shuffle(['red', 'blue', r.chance(0.5) ? 'gold' : 'blue']) : [spec.type === 'risk' ? r.pick(['red', 'blue', 'blue', 'gold']) : r.pick(['red', 'red', 'blue'])];
     for (let i = 0; i < n; i++) { const tier = tiers[i]; placeFree('lootchest', 50, { margin: 8, extra: { keep: true, tier, loot: chestLoot(tier, spec.depth, r) } }); }
   }
+  if (passage && spec.chest) placeFree('lootchest', 50, { margin: 6, extra: { keep: true, tier: spec.chest, loot: chestLoot(spec.chest, spec.depth, r) } });
 
   // ── keep every door reachable from the entrance
   ensureConnectivity(R, occ);
@@ -255,6 +279,7 @@ function Room(spec) {
     if (spec.firstRun) R.spawns.push({ kind: 'hollowling', x: (W - 4) * TILE, y: 4 * TILE, dormant: true });
   }
   if (ordinary) stockRoom(R, spec, r);
+  if (passage) stockPassage(R, spec, r);
   // floor detail decals (dust, scraps, cracks)
   for (let i = 0; i < W * H / 10; i++) R.decals.push({ k: r.int(0, 5), x: r.int(TILE + 2, (W - 1) * TILE - 4), y: r.int(2 * TILE + 2, (H - 1) * TILE - 4) });
 
@@ -375,6 +400,15 @@ function stockRoom(R, spec, r) {
     R.spawns.push({ kind: e, x: p.x, y: p.y });
   }
 }
+// Passages are mostly empty: somewhere to pass through. Mostly.
+function stockPassage(R, spec, r) {
+  if (r.chance(0.2)) { const p = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(2, 3), p.x, p.y, r.chance(0.4), { z: p.z }); }
+  if (r.chance(0.1)) { const p = randomFloorPoint(R, r); addPickup(R, 'stone', r.int(2, 4), p.x, p.y, false); }
+  if (r.chance(0.08)) { const p = onFurnitureOrFloor(R, r); addPickup(R, r.chance(0.5) ? 'oil' : 'camphor', 1, p.x, p.y, true, { z: p.z }); }
+  if (r.chance(0.05)) { const p = onFurnitureOrFloor(R, r); addPickup(R, r.chance(0.75) ? 'locket' : 'eye', 1, p.x, p.y, true, { z: p.z }); }
+  if (spec.page != null) { const p = onFurnitureOrFloor(R, r); addPickup(R, 'page', 1, p.x, p.y, true, { page: spec.page, z: p.z }); }
+  for (const e of spec.enemies || []) { const p = farPoint(R, r); if (p) R.spawns.push({ kind: e, x: p.x, y: p.y }); }
+}
 function farPoint(R, r) {
   let best = null, bd = -1;
   for (let i = 0; i < 12; i++) { const p = randomFloorPoint(R, r, 12); const dd = dist(p.x, p.y, R.spawn.x, R.spawn.y); if (dd > bd && dd < 260) { bd = dd; best = p; } }
@@ -439,6 +473,27 @@ function buildPuzzle(R, spec, r, add, placeDecor, set) {
   // reward chest, locked until solved
   R.chest = { x: cx - 8, y: (kind === 'plates' ? 6 : 8.6) * TILE - (kind === 'plates' ? 4 : 0), w: 16, d: 11, open: false, locked: true, loot: spec.loot || [] };
   if (kind === 'plates') { R.chest.x = 10 * TILE - 4; R.chest.y = 8 * TILE; }
+}
+
+// ── Passages: a hallway, a nook or a turn. A few pieces against the walls, never a crowd.
+function buildPassage(R, spec, r, placeDecor, placeFree) {
+  const form = spec.form || 'hall';
+  placeDecor('portrait', form === 'hall' ? r.int(1, 3) : r.int(0, 1));
+  if (r.chance(0.4)) placeDecor(r.chance(0.5) ? 'curtain' : 'window', 1);
+  if (form === 'hall') {
+    if (r.chance(0.55)) placeFree('rug', 30, { margin: -100 }); // a runner down the hall
+    const n = r.int(1, 3);
+    for (let i = 0; i < n; i++) placeFree(r.pick(['sidetable', 'clock', 'cabinet', 'candelabra', 'planter', 'statue', 'chair']), 30, { margin: 10 });
+  } else if (form === 'nook') {
+    // a reading corner someone left in a hurry
+    if (r.chance(0.6)) placeFree('rug', 30, { margin: -100 });
+    placeFree(r.pick(['armchair', 'wickerchair', 'chair']), 30, { margin: 8 });
+    placeFree(r.pick(['sidetable', 'bookshelf', 'cabinet']), 30, { margin: 8 });
+    if (r.chance(0.5)) placeFree(r.pick(['books', 'candelabra', 'globe']), 30, { margin: 8 });
+  } else {
+    const n = r.int(1, 2);
+    for (let i = 0; i < n; i++) placeFree(r.pick(['planter', 'statue', 'candelabra', 'sidetable', 'clock', 'chair']), 30, { margin: 10 });
+  }
 }
 
 function buildBossRoom(R, r, add, placeDecor, placeFree) {

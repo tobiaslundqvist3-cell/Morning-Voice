@@ -40,6 +40,8 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
   A poker held in fire stays heated for a while. Oil barrels explode.
 - **Doors.** At every exit you pick one of three illustrated cards: a resource room, a
   high-risk room, or a puzzle room. Each card shows its danger, reward and a description.
+  Now and then one of the three is only a passage: a hallway, a nook or a turn. Passages are
+  quick and mostly empty, but some hide a few supplies or a key, and very rarely a Bell-Cage.
 - **Puzzles.** Small rooms where light is the solution: braziers lit in an order, sun and
   moon plates, an ash altar. Whatever you work out goes into the journal and stays there for later runs.
 - **Extraction.** Some rooms hold a Bell-Cage. Pull the cord, wait while it descends, then

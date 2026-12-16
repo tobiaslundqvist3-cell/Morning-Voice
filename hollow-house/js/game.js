@@ -105,6 +105,7 @@ function choiceProps(c) {
   if (c.type === 'puzzle') return [['Creatures', 'None', 0], ['Test', PUZZLE_RULES[c.puzzle].short || 'Light', 1], ['Chest', 'Sealed', 1]];
   if (c.type === 'boss') return [['Creatures', 'Guardian', 2], ['Light', 'Shrouded', 2], ['Exit', 'Bell-Cage', 0]];
   if (c.type === 'final') return [['Creatures', 'Unknown', 2], ['Light', 'His', 2], ['Exit', 'None', 2]];
+  if (c.type === 'passage') return [['Length', PASSAGE_FORMS[c.form].len, 0], ['Creatures', c.danger > 1 ? 'Maybe one' : 'Rarely', c.danger > 1 ? 1 : 0], ['Finds', 'Seldom', 1]];
   if (c.type === 'vault') return [['Chests', 'Three', 0], ['Creatures', c.danger > 1 ? 'A few' : 'Hardly any', c.danger > 1 ? 1 : 0], ['Light', ARCH_TRAITS[c.arch].light[0], ARCH_TRAITS[c.arch].light[1]]];
   const T = ARCH_TRAITS[c.arch];
   const crowd = c.type === 'resource' ? ['Few', 0] : c.depth >= 6 ? ['A nest', 2] : ['Several', 2];
@@ -113,6 +114,22 @@ function choiceProps(c) {
 }
 const VAULT_NAMES = ['The Hidden Treasury', 'The Strongroom', 'The Collector\'s Closet', 'The Forgotten Vault', 'The Sealed Reliquary', 'The Smugglers\' Cupboard', 'The Quiet Hoard', 'The Steward\'s Safe'];
 const VAULT_DESC = ['A room left off every plan. Chests under dust sheets, and the smell of old brass.', 'Somebody hid their best things here and never came back for them.', 'Shelves of strongboxes, each with a different lock. Green light seeps from the keyholes.', 'Narrow, close and quiet. The house keeps its savings here.'];
+// Passages: the house's connective tissue. Quick to cross, mostly empty, now and then not.
+const PASSAGE_FORMS = {
+  hall: { len: 'Long', names: ['The Long Hall', 'The Servants\' Passage', 'The Portrait Corridor', 'The Draughty Hall', 'The Back Corridor'],
+          desc: ['A narrow hall that runs on further than the house is wide.', 'A corridor for servants, built so the family never had to see them pass.', 'Wallpaper, a runner, and a draught that comes from both ends at once.'] },
+  nook: { len: 'Short', names: ['The Reading Nook', 'The Window Seat', 'The Little Landing', 'The Alcove'],
+          desc: ['A small corner with one chair, as if someone sat here to wait.', 'A cramped landing between two doors. Barely a room at all.', 'An alcove someone made comfortable, and then abandoned.'] },
+  turn: { len: 'A bend', names: ['The Crooked Turn', 'The Elbow', 'The Blind Corner', 'The Dog-Leg'],
+          desc: ['The floor runs in and turns sharply, so you cannot see where it goes.', 'A corner you have to walk around before you see what is past it.', 'A bend in the hall. The light does not go round corners.'] }
+};
+function makePassage(d, r) {
+  const form = r.pick(['hall', 'hall', 'nook', 'turn', 'turn']), F = PASSAGE_FORMS[form];
+  const c = { type: 'passage', form, arch: r.pick(['parlor', 'library', 'dining', 'study', 'gallery', 'bedroom', 'nursery']), seed: r.int(1, 1e9), depth: d,
+    name: r.pick(F.names), desc: r.pick(F.desc), danger: d >= 3 ? 2 : 1, reward: 'Little, most likely' };
+  c.bell = d >= 2 && r.chance(0.06); // very rarely, a Bell-Cage hangs in a passage
+  return c;
+}
 function makeChoices(green) {
   const d = G.run.depth + 1, seed0 = (rnd() * 1e9) | 0, r = RNG(seed0);
   const ch = [];
@@ -156,8 +173,12 @@ function makeChoices(green) {
   };
   ch.push(mk('resource', 0), mk(d >= 2 ? 'risk' : 'risk', 1), mk('puzzle', 2));
   if (d < 2) ch[1].danger = 2;
-  if (bellDue && !ch.some(c => c.bell)) r.pick(ch).bell = true;
-  for (const c of ch) c.omen = c.bell ? 'A bell rings, faintly, somewhere beyond this door.' : '';
+  // now and then one of the three is only a passage: a hall, a nook or a turn
+  if (r.chance(0.35)) ch[r.pick([0, 1, 1, 2])] = makePassage(d, r);
+  const rooms = ch.filter(c => c.type !== 'passage');
+  if (bellDue && !ch.some(c => c.bell)) r.pick(rooms).bell = true;
+  // a passage's bell is not foretold: it is simply there, if you happen to walk through
+  for (const c of ch) c.omen = c.bell && c.type !== 'passage' ? 'A bell rings, faintly, somewhere beyond this door.' : '';
   if (G.run.hasKey && d >= 6 && !S.vaneDown) {
     ch.push({ type: 'final', arch: 'study', name: 'The Unmapped Door', danger: 5, seed: r.int(1, 1e9), reward: 'The end of the map', desc: 'The compass needle swings and holds. There is a door here that was never on any plan.', omen: 'True North points here.' });
   }
@@ -182,7 +203,14 @@ function roomDesc(arch, type, r) {
 
 function specFromChoice(c) {
   const d = G.run.depth + 1, r = RNG(c.seed ^ 0xabc);
-  const spec = { type: c.type, arch: c.arch, name: c.name, depth: d, seed: c.seed, bell: c.bell, puzzle: c.puzzle };
+  const spec = { type: c.type, arch: c.arch, name: c.name, depth: d, seed: c.seed, bell: c.bell, puzzle: c.puzzle, form: c.form };
+  if (c.type === 'passage') {
+    // mostly empty; rarely a key, more rarely a chest or a page, and at depth perhaps one creature
+    if (r.chance(0.1)) spec.key = r.chance(0.5) ? 'crate' : 'rug';
+    if (r.chance(0.05)) spec.chest = r.pick(['red', 'red', 'blue']);
+    if (r.chance(0.06)) { const pg = nextPage(); if (pg != null) { spec.page = pg; (G.run.pagesQueued = G.run.pagesQueued || []).push(pg); } }
+    spec.enemies = d >= 3 && r.chance(0.25) ? [r.pick(POOLS.filter(p => d >= p[1]).slice(0, 2))[0]] : [];
+  }
   if (c.type === 'resource' || c.type === 'risk') {
     spec.enemies = enemiesFor(c.type, d, r);
     if (c.type === 'risk') {
