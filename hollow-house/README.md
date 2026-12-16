@@ -76,7 +76,7 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
 an old tree. Tap, and he takes a brand from the fire and walks to the red door. More windows light up
 as you beat its guardians.
 
-**Boss Trials.** The title screen and camp have a Boss Trials button: pick any boss and fight it
+**Boss Trials.** The title screen (Menu) and camp have a Boss Trials button: pick any boss and fight it
 straight away with a full kit. Nothing from a trial is saved.
 
 ## Code layout
