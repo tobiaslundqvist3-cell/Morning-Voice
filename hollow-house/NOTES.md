@@ -176,6 +176,18 @@ These notes help a fresh session pick up the work. Read this file first, then th
 - **Core features.** About 60 torches per run, light blocked by walls, extraction via the Bell-Cage, the journal, and an impossible map.
   The True North compass is needed to reach Vane.
 
+## On hold: a mobile app (the user wants this later; don't start it until they ask)
+The plan agreed in conversation, to pick up when the user says so:
+- Wrap the game unchanged with Capacitor (iOS and Android). Android first is the cheaper, faster route (no Mac needed).
+- Phone-readiness fixes: pause and suspend audio on `visibilitychange` / app background (today only `blur`), lock
+  landscape, Android back button opens the pause menu, move saves from localStorage to Capacitor Preferences,
+  optional haptics, splash screen and app icon.
+- Sounds: the user will make new ones with an AI tool. Add a loader in js/audio.js that plays a file per named sound
+  (`Audio.step`, `Audio.bell`, ... the 32 `S.*` sounds) when one exists and falls back to the synthesised one, plus
+  loops for the ambient drone and the fire-crackle bed. Give the user a list of all 32 with descriptions to use as prompts.
+- The user does accounts (Apple $99/yr, Google $25 once), signing and store submission. Real-device performance on an
+  older phone must be checked; the game can't be tested on a phone from here.
+
 ## Testing
 - Start a static server: `cd hollow-house && python3 -m http.server 8765` (run it in the background).
 - The Playwright scripts in `tools/` (Chromium is preinstalled; `require('playwright')` works) load `http://localhost:8765/index.html`
