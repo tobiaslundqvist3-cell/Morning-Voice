@@ -61,6 +61,8 @@ function drawHat(q, view, y) {
     q.r(-3, y - 2, 11, 1, EL.hatL); q.r(-3, y - 1, 11, 1, EL.hat); q.p(-3, y - 1, EL.hatD); q.p(7, y - 1, EL.hatD); q.p(8, y - 1, EL.hatD);
     q.r(-1, y - 4, 6, 2, EL.hat); q.r(0, y - 5, 4, 1, EL.hatL); q.p(1, y - 5, EL.hatD); q.r(-1, y - 4, 2, 1, EL.hatH);
     q.r(-1, y - 3, 6, 1, EL.band); q.p(3, y - 3, EL.brass);
+    // pulled low: the crown covers the ear and the back of the head
+    q.r(-2, y, 3, 1, EL.hatD); q.p(-2, y + 1, EL.hatD);
     return;
   }
   // brim: lit top edge, shadowed tips
@@ -71,6 +73,9 @@ function drawHat(q, view, y) {
   q.r(-2, y - 5, 4, 1, EL.hatL); q.p(0, y - 5, EL.hatD); q.p(-1, y - 5, EL.hatH);
   q.r(-3, y - 3, 6, 1, EL.band);
   if (view === 'f') { q.p(1, y - 3, EL.brass); q.p(1, y - 3, EL.brassH); }
+  // pulled low over the ears; from behind it hides the back of the head
+  q.p(-4, y, EL.hatD); q.p(3, y, EL.hatD);
+  if (view === 'b') { q.r(-3, y, 6, 1, EL.hat); q.r(-2, y, 4, 1, EL.hatL); q.p(-3, y, EL.hatD); q.p(2, y, EL.hatD); }
 }
 
 function drawPlayer(ctx, sx, sy, st, t) {
@@ -109,7 +114,7 @@ function drawPlayer(ctx, sx, sy, st, t) {
     q.r(-3, y0 - 6, 6, 1, EL.hair); q.p(-3, y0 - 5, EL.hair); q.p(2, y0 - 5, EL.hair);
     q.r(-3, y0 - 4, 2, 1, EL.lens); q.r(0, y0 - 4, 2, 1, EL.lens); q.p(-1, y0 - 4, EL.rim); q.p(-3, y0 - 4, EL.lensH); q.p(0, y0 - 4, EL.lensH);
     q.p(-1, y0 - 3, EL.skinD);
-    drawHat(q, 'f', y0 - 6);
+    drawHat(q, 'f', y0 - 4);
     // map tubes over the shoulder, the silhouette's signature
     q.r(-8, y0 - 3, 2, 5, EL.tube); q.r(-8, y0 - 4, 2, 1, EL.cap); q.p(-7, y0 - 1, EL.tubeD); q.r(-9, y0 - 1, 1, 3, EL.tubeD);
   } else if (dir === 'u') {
@@ -132,7 +137,7 @@ function drawPlayer(ctx, sx, sy, st, t) {
     q.r(-3, y0 - 3, 6, 1, EL.scarf); q.r(2, y0 - 2, 2, 2 + (scarfWave > 0 ? 1 : 0), EL.scarfD);
     // back of the head
     q.r(-3, y0 - 6, 6, 4, EL.hair); q.r(-2, y0 - 5, 2, 2, EL.hairL); q.p(-4, y0 - 4, EL.skinD); q.p(3, y0 - 4, EL.skinD);
-    drawHat(q, 'b', y0 - 6);
+    drawHat(q, 'b', y0 - 4);
   } else {
     // side profile (facing right; mirrored for left)
     const stride = moving ? [2, 0, -2, 0][step] : 0;
@@ -159,7 +164,7 @@ function drawPlayer(ctx, sx, sy, st, t) {
     q.r(-1 + L, y0 - 6, 2, 4, EL.hair); q.p(-1 + L, y0 - 2, EL.hair); q.p(1 + L, y0 - 4, EL.skinD);
     q.r(2 + L, y0 - 4, 2, 1, EL.lens); q.p(3 + L, y0 - 4, EL.lensH); q.p(1 + L, y0 - 4, EL.rim);
     q.p(2 + L, y0 - 2, '#9a5a48');
-    drawHat({ r: (x, y, w, h, c) => q.r(x + L, y, w, h, c), p: (x, y, c) => q.p(x + L, y, c) }, 's', y0 - 6);
+    drawHat({ r: (x, y, w, h, c) => q.r(x + L, y, w, h, c), p: (x, y, c) => q.p(x + L, y, c) }, 's', y0 - 4);
   }
   // throwing arm: raised, holding the torch back over the head
   if (pose === 'throw1') {

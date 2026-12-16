@@ -777,7 +777,8 @@ function render() {
   const W = VIEW.w, H = VIEW.h;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  if (G.mode === 'title' || G.mode === 'camp') { renderScene(G.mode); return; }
+  if (G.mode === 'camp') { ctx.clearRect(0, 0, W, H); Camp.render(G.t, campState()); if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, W, H); } return; }
+  if (G.mode === 'title') { renderScene(G.mode); return; }
   if (!G.room) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
   const t = G.t, R = G.room;
   const sh = G.shake > 0.05 ? G.shake : 0;
@@ -1120,6 +1121,7 @@ function drawHUD(t) {
   if (IN.aim && IN.aim.src === 'touch') { ctx.strokeStyle = 'rgba(240,168,74,0.5)'; ctx.beginPath(); ctx.moveTo(IN.aim.ox, IN.aim.oy); ctx.lineTo(IN.aim.x, IN.aim.y); ctx.stroke(); }
 }
 
+function campState() { return { crates: S.upgrades.crates || 0, medic: !!S.upgrades.surgeon }; }
 // ── title and camp scenes on canvas ─────────────────────────────────────────────
 const sceneCv = makeCanvas(320, 180);
 function sceneXform() {
@@ -1130,19 +1132,11 @@ function sceneXform() {
 function renderScene(mode) {
   const [c, x] = sceneCv;
   if (mode === 'title') drawTitle(x, G.t);
-  else drawCamp(x, G.t, { crates: S.upgrades.crates || 0, medic: !!S.upgrades.surgeon, stored: S.relics.length + S.shards.length + S.weapons.length, weapons: S.weapons.length, writing: false });
+
   const f = sceneXform();
   ctx.fillStyle = '#05060c'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(c, Math.round(f.ox), Math.round(f.oy), Math.round(320 * f.s), Math.round(180 * f.s));
-  if (mode === 'camp') {
-    // gentle pulsing markers on each station
-    for (const [k, sp] of Object.entries(CAMP_SPOTS)) {
-      const cx = f.ox + (sp.x + sp.w / 2) * f.s, cy = f.oy + (sp.y - 4) * f.s;
-      const a = 0.5 + Math.sin(G.t * 2 + sp.x) * 0.3;
-      ctx.globalAlpha = a; rect(ctx, cx - 1, cy - 1, 3, 3, k === 'descend' ? P.amber2 : P.turq); ctx.globalAlpha = 1;
-    }
-  }
   if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, VIEW.w, VIEW.h); }
 }
 
@@ -1154,6 +1148,7 @@ function frame(ts) {
   if (G.hitstop > 0) { G.hitstop -= dt; sdt = dt * 0.05; }
   if (UI.open() && (G.mode === 'run')) sdt = 0;
   if (G.mode === 'title' || G.mode === 'camp') G.t += dt;
+  if (G.mode === 'camp') Audio.update(dt, 0.9);
   if (G.mode === 'title' || G.mode === 'camp') { if (G.fadeDir) { G.fade = clamp(G.fade + G.fadeDir * dt * 2.2, 0, 1); if (G.fade >= 1 && G.fadeDir > 0) { G.fadeDir = 0; const cb = fadeCb; fadeCb = null; cb && cb(); } if (G.fade <= 0 && G.fadeDir < 0) G.fadeDir = 0; } }
   else update(sdt);
   render();

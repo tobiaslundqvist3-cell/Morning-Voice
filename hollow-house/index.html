@@ -20,6 +20,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #05060c; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body { font-family: var(--serif); color: var(--paper); }
+#scene { position: fixed; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; display: none; }
 #game { position: fixed; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
@@ -90,7 +91,11 @@ img.mini { image-rendering: pixelated; width: 16px; height: 16px; vertical-align
 .stats { color: #b8a888; font-size: 14px; gap: 14px; margin-right: auto; }
 .spots { position: absolute; inset: 0; pointer-events: none; }
 .spot { position: absolute; pointer-events: auto; background: transparent; border: 1px dashed rgba(216,178,90,0); border-radius: 4px; transition: border-color .2s, background .2s; display: flex; align-items: flex-start; justify-content: center; }
-.spot span { transform: translateY(-115%); white-space: nowrap; font-size: 15px; font-style: italic; color: var(--paper); background: rgba(10,6,4,.78); padding: 2px 9px; border-radius: 2px; border: 1px solid rgba(216,178,90,.35); box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+.spot span { transform: translateY(-110%); white-space: nowrap; font-size: 12.5px; font-style: italic; color: rgba(236,222,190,.82); background: rgba(10,6,4,.5); padding: 1px 7px 1px 16px; border-radius: 10px; position: relative; text-shadow: 0 1px 2px #000; transition: color .2s, background .2s; }
+.spot span::before { content: ''; position: absolute; left: 6px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #f0c060; box-shadow: 0 0 6px #f0a84a; animation: pip 2.6s ease-in-out infinite; }
+@keyframes pip { 50% { opacity: .35; } }
+.spot:hover span, .spot:focus-visible span { color: var(--paper); background: rgba(10,6,4,.85); }
+@media (max-height: 430px) { .camp-bottom .brass.big { font-size: 16px; padding: 7px 18px 8px; } }
 .spot:hover, .spot:active { border-color: rgba(216,178,90,.5); background: rgba(240,168,74,.06); }
 .camp-bottom { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); }
 
@@ -278,6 +283,7 @@ body.touch #hint { bottom: auto; top: max(54px, env(safe-area-inset-top)); }
 </style>
 </head>
 <body>
+<canvas id="scene"></canvas>
 <canvas id="game"></canvas>
 <div id="ui"></div>
 <div id="layer"></div>
@@ -292,6 +298,7 @@ body.touch #hint { bottom: auto; top: max(54px, env(safe-area-inset-top)); }
 <script src="js/light.js"></script>
 <script src="js/art.js"></script>
 <script src="js/art2.js"></script>
+<script src="js/camp.js"></script>
 <script src="js/world.js"></script>
 <script src="js/enemies.js"></script>
 <script src="js/ui.js"></script>

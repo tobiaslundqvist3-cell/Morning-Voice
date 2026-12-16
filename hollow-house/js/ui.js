@@ -98,34 +98,36 @@ const UI = (() => {
       <div class="camp-bottom"><button class="brass big" id="c-go">Enter the House</button></div>`);
     root.appendChild(campEl);
     const spots = $('.spots', campEl);
-    for (const [k, sp] of Object.entries(CAMP_SPOTS)) {
-      if (k === 'descend') continue;
-      const b = h('button', 'spot', `<span>${sp.label}</span>`);
+    Camp.show(true);
+    for (const [k, sp] of Object.entries(Camp.spots())) {
+      const b = h('button', 'spot' + (k === 'descend' ? ' far' : ''), `<span>${sp.label}</span>`);
       b.dataset.k = k; b.onclick = () => openStation(k);
       spots.appendChild(b);
     }
     $('#c-go').onclick = () => prepare(true);
-    $('#c-menu').onclick = () => { campEl.remove(); campEl = null; title(); };
-    placeSpots();
-    if (!S.hints.camp) { S.hints.camp = 1; save(); setTimeout(() => hint('This is camp. Prepare in the tent, read your journal, study the map. Then enter the house.'), 700); }
+    $('#c-menu').onclick = () => { hideCamp(); title(); };
+    placeSpots(); requestAnimationFrame(placeSpots); document.fonts && document.fonts.ready.then(placeSpots);
+    if (!S.hints.camp) { S.hints.camp = 1; save(); setTimeout(() => hint('This is camp. Pack from the expedition chest, read your journal, study the map. Then enter the house.'), 700); }
     if (S.shards.length >= 3 && !S.truenorth) setTimeout(() => hint('All three needle shards are at camp. Open Storage to reassemble the compass.'), 1600);
   }
   function placeSpots() {
     if (!campEl) return;
-    const f = sceneXform(), k = VIEW.scale / VIEW.dpr;
+    Camp.ensure();
+    const all = Camp.spots();
     for (const b of campEl.querySelectorAll('.spot')) {
-      const sp = CAMP_SPOTS[b.dataset.k];
-      Object.assign(b.style, { left: (f.ox + sp.x * f.s) * k + 'px', top: (f.oy + sp.y * f.s) * k + 'px', width: sp.w * f.s * k + 'px', height: sp.h * f.s * k + 'px' });
+      const r = Camp.cssRect(all[b.dataset.k]);
+      Object.assign(b.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+      const sp = b.firstChild; sp.style.marginLeft = '0px';
+      const lr = sp.getBoundingClientRect();
+      const shift = lr.right > innerWidth - 8 ? innerWidth - 8 - lr.right : lr.left < 8 ? 8 - lr.left : 0;
+      sp.style.marginLeft = shift + 'px';
     }
   }
   window.addEventListener('resize', () => setTimeout(placeSpots, 50));
-  function hideCamp() { if (campEl) { campEl.remove(); campEl = null; } }
+  function hideCamp() { Camp.show(false); if (campEl) { campEl.remove(); campEl = null; } }
   function canvasClick(x, y) {
     if (G.mode !== 'camp' || open()) return;
-    const f = sceneXform();
-    const sx = (x - f.ox) / f.s, sy = (y - f.oy) / f.s;
-    const d = CAMP_SPOTS.descend;
-    if (sx > d.x && sx < d.x + d.w && sy > d.y && sy < d.y + d.h) prepare(true);
+
   }
   function refreshCamp() { if (campEl) { const fu = $('.funds span', campEl); fu.textContent = S.funding; } }
   function openStation(k) {
@@ -135,12 +137,13 @@ const UI = (() => {
     else if (k === 'storage') storage();
     else if (k === 'supply') supplies();
     else if (k === 'prepare') prepare(false);
+    else if (k === 'descend') prepare(true);
   }
 
   function prepare(andGo) {
     const p = h('div', 'panel wood', `
-      <h2>Preparation</h2>
-      <div class="sub">The tent smells of oilskin and lamp smoke. Choose what to carry.</div>
+      <h2>The Expedition Chest</h2>
+      <div class="sub">Oilskin, lamp smoke and old rope. Choose what to carry; everything else stays locked here.</div>
       <div class="cols">
         <div><h3>Weapon</h3><div class="picks" id="pw"></div></div>
         <div><h3>Relic</h3><div class="picks" id="pr"></div></div>
@@ -153,8 +156,9 @@ const UI = (() => {
         ${S.upgrades.apothecary ? `<span>${img('camphor', 2)} 1 camphor</span>` : ''}
         ${S.truenorth ? `<span>${img('compass', 2)} True North</span>` : ''}
       </div>
-      <div class="row end"><button class="brass ghost" id="p-close">Close</button><button class="brass big" id="p-go">Enter the House</button></div>`);
+      <div class="row end"><button class="brass ghost" id="p-inv">Inventory</button><span class="sp"></span><button class="brass ghost" id="p-close">Close</button><button class="brass big" id="p-go">Enter the House</button></div>`);
     push(p);
+    $('#p-inv', p).onclick = () => storage();
     const pw = $('#pw', p), pr = $('#pr', p);
     for (const w of ['knife', 'sabre', 'poker']) {
       const have = S.weapons.includes(w);
