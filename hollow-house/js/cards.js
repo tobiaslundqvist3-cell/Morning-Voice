@@ -279,6 +279,8 @@ function drawCardScene(ctx, c, x, y, w, h, r, t) {
     chest(x + 6, y + h - 16, '#8c2a1c', '#b03a26', '#e06a48', '#3a2418');
     chest(x + w - 26, y + h - 16, '#22428c', '#2e58b0', '#6a98e8', '#a8b4c8');
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + t * 0.4; px(ctx, x + w / 2 + Math.cos(a) * 26, y + h * 0.5 + Math.sin(a) * 11, i % 2 ? '#c8ffd8' : '#6ae08a'); }
+  } else if (kind === 'boss' && c.boss === 'moth') {
+    drawMothCard(ctx, c, x, y, w, h, r, t);
   } else if (kind === 'boss') {
     // a long gallery of sheeted frames; the tall one at the end is not a frame
     cardRoom(ctx, Object.assign({}, c, { arch: 'gallery' }), x, y, w, h, r, t);

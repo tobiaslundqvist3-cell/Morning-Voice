@@ -26,6 +26,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
 | `js/landmarks.js` | landmark rooms: `LANDMARKS` data, their furniture (`FURN` additions, `LM_DRAW`), floors (`LM_FLOORS`), walls (`LM_WALLS`), wall overlays (`LM_OVERLAY`), stocking, card pictures, dealing (`maybeLandmark`) |
 | `js/camp.js` | camp close-up on its own `#scene` canvas: Elias on a log, fire, tent, chest, tree, house, night sky. Per-pixel Bayer-dithered lighting (`lev=14`) |
 | `js/world.js` | player, melee (`swingState` timeline, shared by hits and render), torch strike, torches, fire, projectiles, crate breaking, charring |
+| `js/mothlord.js` | the Moth Lord boss: his wing art (cached per flap frame), AI, mothlings, the Drowned Chapel (fire pillars, pews, font, `wetstone` floor, damp walls, puddles, drips, gusts), its card picture |
 | `js/enemies.js` | creature and boss AI (the Curator early, Theodric Vane final) |
 | `js/game.js` | save (`hollowhouse.save.v1`), run flow, input, `useDoor`, `findInteract`, pickups and chests, lights (`collectLights`), y-sorted render, HUD |
 | `js/ui.js` | HTML overlay: menus, door choices, journal, satchel, camp stations and spot labels |
@@ -87,6 +88,19 @@ These notes help a fresh session pick up the work. Read this file first, then th
     the `lmk` class (gold edge), a `✦ name ✦` line and a picture from `drawLandmarkCard`.
   - To add one: an entry in `LANDMARKS`, any new furniture in the `FURN` block and `LM_DRAW`, a floor/wall style if
     needed, an overlay, a card branch in `drawLandmarkCard`; then run `tools/landmarks.js`.
+- **The Moth Lord** (js/mothlord.js). The user asked for a scary, detailed boss who sends moth swarms, uses his
+  wings as weapons and blows gusts; a dark, damp room with big pillars of fire to light.
+  - Dealt as the only card at room 9 (`d === 9` in `makeChoices`, where `d` is depth+1) once the Curator has been
+    beaten (`S.bossDown > 0`) and until he is (`S.mothDown`). Room: 22×17 'The Drowned Chapel', `spec.boss === 'moth'`.
+  - Room: 8 `firepillar`s (lightable, light r 124), 2 braziers, a font, rotten pews, puddles (`R.puddles`), drips and
+    ripples, `R.ambient = '#010204'` (almost black). Room hooks used: `R.bgOverlay`, `R.fx = {update, drawFloor,
+    drawAir, drawLit}` (drawLit runs after the darkness), `R.ambient`.
+  - Fight: he flies high (z 30) and melee can't reach him ("OUT OF REACH"). A lit pillar lures him: he circles it low
+    and entranced (double damage) and then beats it out with his wings, pushing you away. Fire makes him burn and flee.
+    Wing attacks: gusts (push 330, blow out floor torches), a scything sweep up close (also snuffs held torches), and
+    in phase 2 a dive. Swarms of mothlings go for the brightest light; a mothling that reaches a lit pillar burns.
+  - Phase 2 at half health: every flame in the room is snuffed, a swarm of 6, his eyespots glow in the dark.
+  - Drops: shard 3 (or an astrolabe if owned), a wren and the first missing relic; then the bell comes down.
 - **Puzzle rooms** (`makePuzzle` and `buildPuzzle` in room.js; `tryPuzzle` in game.js; `UI.puzzle` and `UI.note`).
   11×9 tiles, `PUZZLE_ARCH`: green silk walls with gold damask, gilt frieze and mahogany panels (`drawPuzzleWall`), and
   a veined marble floor with a brass-and-bone star inlaid under the mechanism (`drawInlayTile`). Two candelabras (unlit) at
@@ -171,6 +185,8 @@ These notes help a fresh session pick up the work. Read this file first, then th
   - `landmarks.js`: every landmark over 60 seeds (identical layout, every door, the bell, the chest, pickups and
     creatures reachable, nothing buried in furniture), how often they are dealt, in-game shots, whole-room renders
     (`lm-*-whole.png`) and card rows. `ONLY=chandlery` limits the shots.
+  - `mothlord.js`: chapel layout over 60 seeds, when he is dealt, every mechanic live (height, lure, swarm, gust,
+    burn, phase 2, death and drops), shots `ml-*.png`
   - `candelabras.js`: every candelabra in every room kind (incl. landmarks) starts unlit, offers LIGHT, and lights
   - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`

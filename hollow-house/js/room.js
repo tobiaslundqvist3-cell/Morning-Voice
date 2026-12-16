@@ -45,6 +45,7 @@ function Room(spec) {
   let W, H;
   const lmk = spec.landmark && typeof LANDMARKS !== 'undefined' ? LANDMARKS[spec.landmark] : null;
   if (lmk) { W = lmk.w; H = lmk.h; }
+  else if (spec.boss === 'moth') { W = 22; H = 17; }
   else if (spec.type === 'puzzle') { W = 11; H = 9; }
   else if (spec.type === 'boss') { W = 22; H = 16; }
   else if (spec.type === 'final') { W = 20; H = 17; }
@@ -108,7 +109,7 @@ function Room(spec) {
     while (q.length) { const y = q.pop(), x = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (at(nx, ny) || seen[ny * W + nx]) continue; seen[ny * W + nx] = 1; q.push(nx, ny); } }
     for (let y = 2; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!at(x, y) && !seen[y * W + x]) set(x, y, 1);
   }
-  if (spec.type === 'boss') { for (const [px, py] of [[5, 6], [16, 6], [5, 11], [16, 11]]) { set(px, py, 1); set(px, py + 1, 1); } }
+  if (spec.type === 'boss' && spec.boss !== 'moth') { for (const [px, py] of [[5, 6], [16, 6], [5, 11], [16, 11]]) { set(px, py, 1); set(px, py + 1, 1); } }
   if (spec.type === 'final') { for (const [px, py] of [[4, 5], [15, 5], [4, 12], [15, 12]]) { set(px, py, 1); set(px, py + 1, 1); } }
   // the turn: wall in one upper quadrant so the floor runs in from the south and bends up and away
   let turn = null;
@@ -273,11 +274,12 @@ function Room(spec) {
   for (const d of R.doors) if (d.hidden) { const f = add('bookshelf', d.tx * TILE - 6, 2 * TILE + 1, { keep: true, hidesDoor: d }); f.seed = 7; }
 
   // ── contents by type
-  const A = lmk ? lmk : spec.type === 'under' ? UNDER_ARCH : spec.type === 'puzzle' ? PUZZLE_ARCH : ARCH[spec.arch] || ARCH.parlor;
+  const A = lmk ? lmk : spec.boss === 'moth' ? MOTH_ARCH : spec.type === 'under' ? UNDER_ARCH : spec.type === 'puzzle' ? PUZZLE_ARCH : ARCH[spec.arch] || ARCH.parlor;
   R.wall = A.wall; R.trim = A.trim; R.floor = A.floor;
 
   if (lmk) buildLandmark(R, spec, r, add);
   else if (spec.type === 'puzzle') buildPuzzle(R, spec, r, add, placeDecor, set);
+  else if (spec.type === 'boss' && spec.boss === 'moth') buildMothRoom(R, r, add, placeDecor);
   else if (spec.type === 'boss') buildBossRoom(R, r, add, placeDecor, placeFree);
   else if (spec.type === 'final') buildFinalRoom(R, r, add, placeDecor, placeFree);
   else if (passage) buildPassage(R, spec, r, placeDecor, placeFree);
@@ -732,6 +734,7 @@ function renderRoomBG(R) {
     else drawWallTop(x, R, X, Y, tx, ty);
   }
   if (R.landmark && LM_OVERLAY[R.landmark]) LM_OVERLAY[R.landmark](x, R);
+  if (R.bgOverlay) R.bgOverlay(x, R);
   return c;
 }
 
@@ -919,6 +922,7 @@ function drawWallFace(x, R, X, Y, tx, ty, seed) {
   if (R.type === 'under') return drawRockFace(x, R, X, Y, tx, ty, seed);
   if (R.type === 'puzzle') return drawPuzzleWall(x, R, X, Y, tx, ty, seed);
   if (R.landmark) return drawLandmarkWall(x, R, X, Y, tx, ty, seed);
+  if (R.spec && R.spec.boss === 'moth') return drawDampWall(x, R, X, Y, tx, ty, seed);
   // wallpaper above, wainscot panel below, crown moulding and skirting
   const [w1, w2] = R.wall;
   x.fillStyle = w1; x.fillRect(X, Y, 16, 16);

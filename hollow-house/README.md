@@ -66,6 +66,9 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
   pile up as you walk it again. The journal is never lost.
 - **Bosses.**
   - The Curator: a shrouded thing that can only be hurt in the light.
+  - The Moth Lord, in the flooded dark of the Drowned Chapel. He flies out of reach, sends swarms
+    of moths, beats gusts of wind at you with his wings and puts out your flames. Light the great fire
+    pillars to lure him down, then strike while he is entranced.
   - Theodric Vane, the lost explorer who came before you, fought in three phases. He turns
     your own torches and fire against you. Reaching him needs True North, a key forged from three shards.
 
@@ -83,6 +86,7 @@ js/cards.js    door card pictures
 js/landmarks.js the fixed, hand-made landmark rooms
 js/world.js    player, torches, fire, projectiles
 js/enemies.js  creature and boss AI
+js/mothlord.js the Moth Lord and his chapel
 js/ui.js       menus, journal, camp stations (HTML overlay)
 js/game.js     save, run flow, input, rendering
 ```

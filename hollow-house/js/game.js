@@ -22,7 +22,11 @@ const OBS = {
   snuffer: 'The Snuffer walks to the nearest flame. It will not cross a real blaze.',
   lintel_front: 'The Doorwarden\'s face is stone. Blows from the front glance off. Its back is timber.',
   curator_light: 'Blows pass through the Curator\'s shroud unless it stands in strong light.',
-  curator_shroud: 'Fire on the Curator\'s shroud burns it away, and then it can be harmed anywhere.'
+  curator_shroud: 'Fire on the Curator\'s shroud burns it away, and then it can be harmed anywhere.',
+  moth_reach: 'The Moth Lord keeps above the reach of any blade. A stone from the sling still finds him.',
+  moth_lure: 'The Moth Lord cannot keep away from a lit pillar. He comes down to it and hangs there, low enough to strike, until he beats it out.',
+  moth_fire: 'Fire on the Moth Lord\'s wings drives him off, shrieking, until it goes out.',
+  moth_gust: 'His wings throw a gust that knocks you back and blows out a torch lying on the floor. The fire pillars stand against it.'
 };
 
 function journalToast(text) { UI.toast(text); }
@@ -111,6 +115,7 @@ function cardBlurb(c) {
   if (c.type === 'passage') return ['Usually empty', ['torch', 'key']];
   if (c.type === 'merchant') return ['Rare wares, steep prices', ['phoenix', 'hearthstone', 'skeleton']];
   if (c.type === 'vault') return ['Three chests', ['chest', 'astrolabe', 'wickguard']];
+  if (c.type === 'boss' && c.boss === 'moth') return ['The Drowned Chapel', ['shard', 'wren', 'ember']];
   if (c.type === 'boss') return ['The way home', ['shard']];
   if (c.type === 'final') return ['The end of the map', []];
   if (c.type === 'under') return { tunnel: ['Supplies', ['torch', 'stone']], traps: ['Bear traps, and a chest', ['chest', 'wren']], warren: ['Rare items', ['locket', 'eye', 'astrolabe']] }[c.form];
@@ -118,6 +123,7 @@ function cardBlurb(c) {
 }
 function choiceProps(c) {
   if (c.type === 'puzzle') return [['Creatures', 'None', 0], ['Test', PUZZLE_RULES[c.puzzle].short || 'Light', 1], ['Chest', 'Sealed', 1]];
+  if (c.type === 'boss' && c.boss === 'moth') return [['Creatures', 'The Moth Lord', 2], ['Light', 'Pillars, unlit', 2], ['Exit', 'Bell-Cage', 0]];
   if (c.type === 'boss') return [['Creatures', 'Guardian', 2], ['Light', 'Shrouded', 2], ['Exit', 'Bell-Cage', 0]];
   if (c.type === 'final') return [['Creatures', 'Unknown', 2], ['Light', 'His', 2], ['Exit', 'None', 2]];
   if (c.type === 'under') return UNDER_FORMS[c.form].props(c);
@@ -200,6 +206,13 @@ function makeChoices(green) {
     for (const c of ch) c.props = choiceProps(c);
     return ch;
   }
+  // deeper in, once the Curator has fallen at least once: the Moth Lord's drowned chapel, until he falls too
+  if (d === 9 && S.bossDown > 0 && !S.mothDown) {
+    ch.push({ type: 'boss', boss: 'moth', arch: 'gallery', name: 'The Drowned Chapel', danger: 5, seed: r.int(1, 1e9), bell: true,
+      reward: 'Needle Shard III · a way home', desc: 'Water drips somewhere beyond, and the air under the door is full of dust. Something very large is breathing slowly.', omen: 'Moths gather at the keyhole.' });
+    for (const c of ch) c.props = choiceProps(c);
+    return ch;
+  }
   const archs = r.shuffle(Object.keys(ARCH));
   const bellDue = G.run.sinceBell >= 3;
   const mk = (type, i) => {
@@ -262,7 +275,7 @@ function roomDesc(arch, type, r) {
 
 function specFromChoice(c) {
   const d = G.run.depth + 1, r = RNG(c.seed ^ 0xabc);
-  const spec = { type: c.type, arch: c.arch, name: c.name, depth: d, seed: c.seed, bell: c.bell, puzzle: c.puzzle, form: c.form, landmark: c.landmark };
+  const spec = { type: c.type, arch: c.arch, name: c.name, depth: d, seed: c.seed, bell: c.bell, puzzle: c.puzzle, form: c.form, landmark: c.landmark, boss: c.boss };
   if (c.type === 'merchant') spec.wares = merchantWares(r);
   if (c.type === 'under') {
     spec.enemies = c.form === 'warren' ? enemiesFor('risk', d + 1, r).filter(e => e !== 'mimic')
@@ -617,7 +630,7 @@ function updatePuzzle(dt) {
   for (const f of R.furn) {
     if (!f.lightable || f.lit) continue;
     const cx = f.x + f.w / 2, cy = f.y + f.d / 2;
-    if (G.torches.some(t => t.state === 'lit' && dist(t.x, t.y, cx, cy) < 11) || G.projs.some(p => (p.kind === 'wave' || (p.kind === 'stone' && p.fire)) && dist(p.x, p.y + 8, cx, cy) < 10)) { f.lit = true; Audio.ignite(); onLightableLit(f); }
+    if (G.torches.some(t => t.state === 'lit' && dist(t.x, t.y, cx, cy) < (f.type === 'firepillar' ? 17 : 11)) || G.projs.some(p => (p.kind === 'wave' || (p.kind === 'stone' && p.fire)) && dist(p.x, p.y + 8, cx, cy) < 10)) { f.lit = true; Audio.ignite(); onLightableLit(f); }
   }
   if (R.puzzle) R.puzzle.t += dt;
 }
@@ -897,6 +910,7 @@ function update(dt) {
   if (b) { b.t += dt; if (b.state === 'descending' && b.t > 1.6) { b.state = 'down'; b.t = 0; Audio.stoneHit(); shake(1); } }
   G.flowT -= dt; if (G.flowT <= 0 || !G.flow) { G.flowT = 0.35; computeFlow(); }
   updateTorches(dt); updateProjs(dt); updateFire(dt); updateEnemies(dt); updateTrapsForEnemies(dt); updatePuzzle(dt); updateParts(dt);
+  if (G.room.fx) G.room.fx.update(dt);
   if (G.mode === 'run') updateAmbient(dt);
   collectLights();
   exploreT -= dt; if (exploreT <= 0) { exploreT = 0.2; Light.explore(G.lights); }
@@ -953,6 +967,20 @@ function onBossDown(e) {
     if (G.room.bell) { G.room.bell.state = 'up'; }
     setTimeout(() => { if (G.room.bell) pullBell(); }, 1800);
   }
+  if (e.kind === 'mothlord') {
+    S.mothDown = (S.mothDown || 0) + 1; save();
+    const R = G.room;
+    if (!S.shards.includes('shard3') && !bagHas('shard3')) addPickup(R, 'shard3', 1, e.x, e.y + 6, false);
+    else addPickup(R, 'astrolabe', 1, e.x, e.y + 6, false);
+    addPickup(R, 'wren', 1, e.x + 14, e.y + 4, false);
+    const relics = ['wickguard', 'monocle', 'ember'].filter(x => !S.relics.includes(x) && !bagHas(x));
+    if (relics.length) addPickup(R, relics[0], 1, e.x - 14, e.y + 4, false);
+    for (const m of G.enemies) if (m.kind === 'mothling' && !m.dead) { m.dead = true; m.deathT = 0.4; }
+    burst(e.x, e.y, 70, { kind: 'dust', c: '#8a7a64', speed: 70, up: 30, life: 2, z: 20 });
+    showBanner('The Moth Lord falls', 'His wings come apart into dust');
+    if (R.bell) R.bell.state = 'up';
+    setTimeout(() => { if (G.room === R && R.bell) pullBell(); }, 1800);
+  }
   if (e.kind === 'vane') {
     S.vaneDown = true; save();
     G.mode = 'ending';
@@ -986,7 +1014,7 @@ function collectLights() {
     if (f.burning) {
       const ramp = Math.min(1, (f.fuelMax - f.fuel) / 2), fade = Math.min(1, f.fuel / 4);
       get(f, { x: f.x + f.w / 2, y: f.decor ? 2 * TILE + 4 : f.y + f.d / 2, r: (62 + Math.min(46, f.w * 1.1)) * (0.5 + 0.5 * ramp) * (0.4 + 0.6 * fade), i: 1.1, seed: f.seed, flame: true, big: true });
-    } else if (f.lightable && f.lit) get(f, { x: f.x + f.w / 2, y: f.y + f.d, r: f.type === 'brazier' ? 70 : 62, i: 0.85, seed: f.seed, flame: true });
+    } else if (f.lightable && f.lit) get(f, { x: f.x + f.w / 2, y: f.y + f.d, r: f.type === 'brazier' ? 70 : f.type === 'firepillar' ? 124 : 62, i: f.type === 'firepillar' ? 1.05 : 0.85, seed: f.seed, flame: true });
     else if (f.glow) get(f, { x: f.x + f.w / 2, y: f.y + (f.glow.dy || 0), r: f.glow.r, i: f.glow.i, color: f.glow.color, seed: f.seed, flame: !!f.glow.flame });
     else if (f.type === 'window') get(f, { x: f.x + 7, y: 2 * TILE + 6, r: 58, i: 0.32, color: [120, 175, 210], steady: true, seed: 0 });
   }
@@ -1036,6 +1064,7 @@ function render() {
     else if (tr.sprung) { rect(ctx, x - 6, y - 3, 12, 6, '#050404'); rect(ctx, x - 6, y - 3, 12, 1, P.woodD); }
     else if (tr.revealed) { ctx.fillStyle = 'rgba(10,6,4,0.55)'; ctx.fillRect(x - 6, y - 3, 12, 6); for (let i = -5; i < 6; i += 3) rect(ctx, x + i, y - 3 + (i & 1), 1, 5, '#1a0e08'); }
   }
+  if (R.fx) R.fx.drawFloor(ctx, S2, t);
   // oil slicks and ground fires
   for (const g of G.fires) { const [x, y] = S2(g.x, g.y); ctx.fillStyle = g.burning ? 'rgba(30,14,6,0.7)' : 'rgba(40,30,12,0.55)'; ctx.beginPath(); ctx.ellipse(x, y, g.r, g.r * 0.6, 0, 0, TAU); ctx.fill(); }
   // y-sorted world
@@ -1071,6 +1100,7 @@ function render() {
     else if (pr.kind === 'wave') { for (let i = -2; i <= 2; i++) drawFlame(ctx, x + Math.cos(pr.ang + Math.PI / 2) * i * 3, y + Math.sin(pr.ang + Math.PI / 2) * i * 2, 1 - Math.abs(i) * 0.15, t, i * 2); flames.push([x, y - 3, 1.2]); }
   }
   for (const g of G.fires) if (g.burning) { const [x, y] = S2(g.x, g.y); for (let i = 0; i < 4; i++) drawFlame(ctx, x - g.r * 0.6 + i * g.r * 0.4, y + ((i * 3) % 4) - 2, 0.9, t, g.x + i); flames.push([x, y - 4, 1.4]); }
+  if (R.fx) R.fx.drawAir(ctx, S2, t);
   // non-additive particles
   for (const p of G.parts) {
     if (p.add || p.kind === 'shadow') continue;
@@ -1080,7 +1110,7 @@ function render() {
     else { ctx.globalAlpha = Math.min(1, a * 1.5); px(ctx, x, y, p.c); ctx.globalAlpha = 1; }
   }
   // ── lighting
-  const ambient = R.type === 'final' ? '#06040a' : R.type === 'puzzle' ? '#191b25' : R.type === 'under' ? (R.dark ? '#000000' : '#030506') : '#05050b';
+  const ambient = R.ambient || (R.type === 'final' ? '#06040a' : R.type === 'puzzle' ? '#191b25' : R.type === 'under' ? (R.dark ? '#000000' : '#030506') : '#05050b');
   Light.render(cam, G.lights, t, ambient);
   ctx.globalCompositeOperation = 'multiply';
   ctx.drawImage(Light.canvas(), 0, 0);
@@ -1091,6 +1121,7 @@ function render() {
   for (const p of G.parts) if (p.add) { const [x, y] = S2(p.x, p.y - p.z); const a = clamp(p.life / p.max, 0, 1); ctx.globalAlpha = a; px(ctx, x, y, p.c); ctx.globalAlpha = 1; }
   ctx.globalCompositeOperation = 'source-over';
   for (const e of G.enemies) drawEnemyEyes(e, S2, t);
+  if (R.fx && R.fx.drawLit) R.fx.drawLit(ctx, S2, t);
   if (G.run.relic === 'monocle') for (const pk of R.pickups) if (!pk.taken && pk.hidden && !pk.under && !pk.revealed && dist(pk.x, pk.y, G.player.x, G.player.y) < 90 && Math.sin(t * 2 + pk.x) > 0.7) { const [x, y] = S2(pk.x, pk.y); px(ctx, x, y - 3, P.turq2); }
   for (const p of G.parts) if (p.kind === 'shadow') { const [x, y] = S2(p.x, p.y); ctx.fillStyle = `rgba(0,0,0,${0.7 * p.life / p.max})`; ctx.beginPath(); ctx.ellipse(x, y - 10, 5, 12, 0, 0, TAU); ctx.fill(); }
   // throw preview
@@ -1195,13 +1226,13 @@ function drawEnemy(e, S2, t) {
     if (k > 1.2) return;
     ctx.globalAlpha = Math.max(0, 1 - k / 1.2);
   }
-  const fns = { hollowling: drawHollowling, moth: drawMoth, snuffer: drawSnuffer, mimic: drawMimicAwake, lintel: drawLintel, curator: drawCurator, vane: drawVane };
+  const fns = { hollowling: drawHollowling, moth: drawMoth, snuffer: drawSnuffer, mimic: drawMimicAwake, lintel: drawLintel, curator: drawCurator, vane: drawVane, mothlord: drawMothLord, mothling: drawMothling };
   if (e.kind === 'shade') drawShadeBody(ctx, e, x, y, t);
   else if (e.dead && e.kind === 'hollowling') { rect(ctx, x - 2, y - 3, 5, 4, P.bone); px(ctx, x - 1, y - 2, '#111'); px(ctx, x + 1, y - 2, '#111'); rect(ctx, x + 2, y - 2, 2, 1, P.paperD); }
   else fns[e.kind](ctx, e, x, y - (e.dead ? 0 : 0), t);
-  if (e.burning && !e.dead && e.kind !== 'lintel' && e.kind !== 'curator') { drawFlame(ctx, x - 2, y - (e.hgt || 8) * 0.6, 0.6, t, e.seed); drawFlame(ctx, x + 2, y - (e.hgt || 8) * 0.4, 0.5, t, e.seed + 2); }
+  if (e.burning && !e.dead && e.kind !== 'lintel' && e.kind !== 'curator' && e.kind !== 'mothlord') { drawFlame(ctx, x - 2, y - (e.hgt || 8) * 0.6, 0.6, t, e.seed); drawFlame(ctx, x + 2, y - (e.hgt || 8) * 0.4, 0.5, t, e.seed + 2); }
   // wind-up telegraph: a small warm warning mark above the head
-  if (!e.dead && e.state === 'wind' && e.kind !== 'shade') { const yy = y - (e.hgt || 8) * 2 - 8; rect(ctx, x, yy, 1, 3, P.red3); px(ctx, x, yy + 4, P.red3); }
+  if (!e.dead && (e.state === 'wind' || (e.kind === 'mothlord' && /wind$/.test(e.state))) && e.kind !== 'shade') { const yy = y - (e.hgt || 8) * 2 - 8; rect(ctx, x, yy, 1, 3, P.red3); px(ctx, x, yy + 4, P.red3); }
   ctx.globalAlpha = 1;
 }
 function drawEnemyEyes(e, S2, t) {
@@ -1210,6 +1241,8 @@ function drawEnemyEyes(e, S2, t) {
   const p = G.player, d = dist(e.x, e.y, p.x, p.y);
   const L = Light.at(e.x, e.y - 6, G.lights);
   const range = G.run.relic === 'monocle' ? 150 : 110;
+  if (e.kind === 'mothlord') return drawMothLordGlow(ctx, e, x, y, t);
+  if (e.kind === 'mothling') { if (L < 0.25 && d < range && Math.sin(t * 3 + e.seed * 5) > 0.3) { ctx.globalAlpha = 0.5; px(ctx, x, y - Math.round(e.z || 10) - 2, '#c8b898'); ctx.globalAlpha = 1; } return; }
   if (e.kind === 'curator' && !e.unshrouded && L < 0.45 && d < 170) {
     // a pale shape in the dark: you can see it is there, not what it is doing
     ctx.globalAlpha = 0.16 + Math.sin(t * 0.8) * 0.04; ctx.fillStyle = '#cfc8b8';
@@ -1302,8 +1335,8 @@ function drawHUD(t) {
   if (boss && !boss.dead) {
     const bw = Math.min(180, W - 80), bx = Math.round(W / 2 - bw / 2), by = 15;
     drawPlate(bx - 3, by - 2, bw + 6, 9);
-    rect(ctx, bx, by + 1, bw, 3, '#0a0604'); rect(ctx, bx, by + 1, Math.round(bw * boss.hp / boss.maxHp), 3, boss.kind === 'vane' ? P.teal4 : P.bone);
-    const nm = boss.kind === 'vane' ? 'THEODRIC VANE' : 'THE SHROUDED CURATOR';
+    rect(ctx, bx, by + 1, bw, 3, '#0a0604'); rect(ctx, bx, by + 1, Math.round(bw * boss.hp / boss.maxHp), 3, boss.kind === 'vane' ? P.teal4 : boss.kind === 'mothlord' ? '#c8902e' : P.bone);
+    const nm = boss.kind === 'vane' ? 'THEODRIC VANE' : boss.kind === 'mothlord' ? 'THE MOTH LORD' : 'THE SHROUDED CURATOR';
     drawText(ctx, nm, W / 2 - textWidth(nm) / 2, by + 9, P.paper, 1, '#000');
   }
   // satchel button (always)
