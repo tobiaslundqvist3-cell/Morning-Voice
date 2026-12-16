@@ -328,12 +328,14 @@ function useDoor(door) {
   door.target = 0.45; // the door eases ajar; violet light spills out before the rooms are dealt
   setTimeout(() => UI.showChoices(choices, (c) => {
     door.target = 1;
-    G.mode = 'run';
-    startInteract(G.player, 0.5, () => {
-      fadeOut(() => { enterRoom(specFromChoice(c), door); fadeIn(); });
-    });
+    G.mode = 'run'; enterNow();
+    fadeOut(() => { enterRoom(specFromChoice(c), door); fadeIn(); });
   }, () => { G.mode = 'run'; door.target = 0; }), 520);
 }
+
+// a card was picked: go straight through. Whatever Elias was doing (the unlock, say) is dropped, and he
+// stands still while the room fades, so nothing can swallow the choice.
+function enterNow() { const p = G.player; if (p) p.action = { kind: 'interact', t: 0, dur: 3, at: 99, fn: null }; }
 
 // the way down: a trapdoor or a crawl-hole, dealing three underground rooms
 function useHatch(h) {
@@ -341,8 +343,8 @@ function useHatch(h) {
   G.mode = 'choose'; Audio.door(); Audio.creak && Audio.creak();
   h.openT = 0.4;
   setTimeout(() => UI.showChoices(choices, (c) => {
-    G.mode = 'run';
-    startInteract(G.player, 0.6, () => fadeOut(() => { enterRoom(specFromChoice(c), { side: h.kind === 'tunnel' ? 'T' : 'D' }); fadeIn(); }));
+    G.mode = 'run'; enterNow();
+    fadeOut(() => { enterRoom(specFromChoice(c), { side: h.kind === 'tunnel' ? 'T' : 'D' }); fadeIn(); });
   }, () => { G.mode = 'run'; h.openT = 0; }), 420);
 }
 
@@ -408,7 +410,12 @@ function findInteract() {
   const p = G.player, R = G.room;
   if (!p || p.dead || p.hidden) return null;
   let best = null, bd = 99;
-  const consider = (x, y, range, label, fn) => { const d = dist(p.x, p.y, x, y); if (d < range && d < bd) { bd = d; best = { x, y, label, fn }; } };
+  // nearest wins, except that lighting something only wins when nothing else is in reach: TAKE first, then LIGHT
+  let bp = -1;
+  const consider = (x, y, range, label, fn) => {
+    const d = dist(p.x, p.y, x, y), pr = label === 'LIGHT' ? 0 : 1;
+    if (d < range && (pr > bp || (pr === bp && d < bd))) { bd = d; bp = pr; best = { x, y, label, fn }; }
+  };
   for (const door of R.doors) {
     const x = door.tx * TILE + 8, y = door.side === 'N' ? 2 * TILE + 2 : door.side === 'S' ? door.ty * TILE : door.ty * TILE + 8;
     const dx = door.side === 'W' ? x + 12 : door.side === 'E' ? x - 12 : x;
@@ -504,7 +511,7 @@ function breakCrate(f, how) {
   for (const pk of G.room.pickups) if (pk.z && pk.x > f.x - 2 && pk.x < f.x + f.w + 2 && pk.y > f.y - 2 && pk.y < f.y + f.d + 2) pk.z = 0;
   for (const tt of G.torches) if (tt.on === f) { tt.on = null; tt.z = 0; }
   let loot = f.loot;
-  if (!loot) { const k = rnd(); loot = k < 0.3 ? ['torch2'] : k < 0.5 ? ['stone3'] : []; }
+  if (!loot) { const k = rnd(); loot = k < 0.3 * ITEM_RATE ? ['torch2'] : k < 0.5 * ITEM_RATE ? ['stone3'] : []; }
   f.loot = null;
   if (loot.length) dropLoot(G.room, loot, cx, f.y + f.d + 3);
   if (loot.includes('key')) hint('cratekey', 'Something brass glints among the splinters.');

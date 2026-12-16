@@ -17,6 +17,12 @@ const ROOM_TYPES = {
 // Underground rooms: below the house, in cold slate-teal rock and black earth
 const UNDER_ARCH = { floor: 'earth', wall: ['#0f1c1f', '#16292d'], trim: '#24363a' };
 
+// How often the house leaves things lying about. Every random find (floor pickups, chests in ordinary
+// rooms, spare keys, crate drops) is scaled by this. Promised finds are not: keys for a room's own locks,
+// a vault's three chests, puzzle rewards, the trap room's chest, relics, weapons, shards and pages.
+const ITEM_RATE = 0.7;
+const finds = (r, p) => r.chance(p * ITEM_RATE);
+
 let FURN_ID = 1;
 function makeFurn(type, x, y, extra = {}) {
   const d = FURN[type];
@@ -311,11 +317,11 @@ function Room(spec) {
     return false;
   };
   for (const d of R.lockPlan) { const k = r(); if (k < 0.42) hideKey('rug'); else if (k < 0.78) hideKey('crate'); }
-  if (ordinary && r.chance(0.2)) hideKey(r.chance(0.5) ? 'crate' : 'rug'); // a spare, for a door further on
+  if (ordinary && finds(r, 0.2)) hideKey(r.chance(0.5) ? 'crate' : 'rug'); // a spare, for a door further on
   if (passage && spec.key) hideKey(spec.key); // now and then a passage hides a key of its own
   // ── treasure chests, coloured by what they hold
   if (ordinary) {
-    const n = spec.type === 'vault' ? 3 : r.chance(spec.type === 'risk' ? 0.55 : 0.4) ? 1 : 0;
+    const n = spec.type === 'vault' ? 3 : finds(r, spec.type === 'risk' ? 0.55 : 0.4) ? 1 : 0;
     const tiers = spec.type === 'vault' ? r.shuffle(['red', 'blue', r.chance(0.5) ? 'gold' : 'blue']) : [spec.type === 'risk' ? r.pick(['red', 'blue', 'blue', 'gold']) : r.pick(['red', 'red', 'blue'])];
     for (let i = 0; i < n; i++) { const tier = tiers[i]; placeFree('lootchest', 50, { margin: 8, extra: { keep: true, tier, loot: chestLoot(tier, spec.depth, r) } }); }
   }
@@ -421,12 +427,13 @@ function stockRoom(R, spec, r) {
   const risk = spec.type === 'risk';
   // supplies
   const torchBundles = risk ? r.int(0, 1) : r.int(1, 2);
-  for (let i = 0; i < torchBundles; i++) { const p = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(3, 5), p.x, p.y, r.chance(0.3), { z: p.z }); }
-  if (r.chance(risk ? 0.5 : 0.75)) { const p = randomFloorPoint(R, r); addPickup(R, 'stone', r.int(3, 6), p.x, p.y, false); }
-  if (r.chance(risk ? 0.35 : 0.3)) { const p = onFurnitureOrFloor(R, r); addPickup(R, r.chance(0.5) ? 'oil' : 'camphor', 1, p.x, p.y, true, { z: p.z }); }
+  for (let i = 0; i < torchBundles; i++) { if (!finds(r, 1)) continue; const p = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(3, 5), p.x, p.y, r.chance(0.3), { z: p.z }); }
+  if (finds(r, risk ? 0.5 : 0.75)) { const p = randomFloorPoint(R, r); addPickup(R, 'stone', r.int(3, 6), p.x, p.y, false); }
+  if (finds(r, risk ? 0.35 : 0.3)) { const p = onFurnitureOrFloor(R, r); addPickup(R, r.chance(0.5) ? 'oil' : 'camphor', 1, p.x, p.y, true, { z: p.z }); }
   // valuables
   const curioN = risk ? r.int(1, 2) : (r.chance(0.35) ? 1 : 0);
   for (let i = 0; i < curioN; i++) {
+    if (!finds(r, 1)) continue;
     const roll = r() + d * 0.035 + (risk ? 0.2 : 0);
     const id = roll > 1.05 ? 'astrolabe' : roll > 0.8 ? 'wren' : roll > 0.5 ? 'eye' : 'locket';
     const p = onFurnitureOrFloor(R, r); addPickup(R, id, 1, p.x, p.y, r.chance(0.5), { z: p.z });
@@ -457,10 +464,10 @@ function stockRoom(R, spec, r) {
 }
 // Passages are mostly empty: somewhere to pass through. Mostly.
 function stockPassage(R, spec, r) {
-  if (r.chance(0.2)) { const p = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(2, 3), p.x, p.y, r.chance(0.4), { z: p.z }); }
-  if (r.chance(0.1)) { const p = randomFloorPoint(R, r); addPickup(R, 'stone', r.int(2, 4), p.x, p.y, false); }
-  if (r.chance(0.08)) { const p = onFurnitureOrFloor(R, r); addPickup(R, r.chance(0.5) ? 'oil' : 'camphor', 1, p.x, p.y, true, { z: p.z }); }
-  if (r.chance(0.05)) { const p = onFurnitureOrFloor(R, r); addPickup(R, r.chance(0.75) ? 'locket' : 'eye', 1, p.x, p.y, true, { z: p.z }); }
+  if (finds(r, 0.2)) { const p = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(2, 3), p.x, p.y, r.chance(0.4), { z: p.z }); }
+  if (finds(r, 0.1)) { const p = randomFloorPoint(R, r); addPickup(R, 'stone', r.int(2, 4), p.x, p.y, false); }
+  if (finds(r, 0.08)) { const p = onFurnitureOrFloor(R, r); addPickup(R, r.chance(0.5) ? 'oil' : 'camphor', 1, p.x, p.y, true, { z: p.z }); }
+  if (finds(r, 0.05)) { const p = onFurnitureOrFloor(R, r); addPickup(R, r.chance(0.75) ? 'locket' : 'eye', 1, p.x, p.y, true, { z: p.z }); }
   if (spec.page != null) { const p = onFurnitureOrFloor(R, r); addPickup(R, 'page', 1, p.x, p.y, true, { page: spec.page, z: p.z }); }
   for (const e of spec.enemies || []) { const p = farPoint(R, r); if (p) R.spawns.push({ kind: e, x: p.x, y: p.y }); }
 }
@@ -573,9 +580,9 @@ function stockUnder(R, spec, r) {
   const traps = (n) => { for (let i = 0, t = 0; i < n && t < n * 30; t++) { const p = randomFloorPoint(R, r, 10); if (trapOK(p.x, p.y)) { addBearTrap(R, p.x, p.y); i++; } } };
   if (form === 'tunnel') {
     // easy: a few supplies, the odd trap
-    for (let i = 0; i < r.int(1, 2); i++) { const p = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(2, 4), p.x, p.y, r.chance(0.3), { z: p.z }); }
-    if (r.chance(0.6)) { const p = randomFloorPoint(R, r); addPickup(R, 'stone', r.int(3, 5), p.x, p.y, false); }
-    if (r.chance(0.3)) { const p = randomFloorPoint(R, r); addPickup(R, r.chance(0.5) ? 'oil' : 'camphor', 1, p.x, p.y, true); }
+    for (let i = 0; i < r.int(1, 2); i++) { if (!finds(r, 1)) continue; const p = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(2, 4), p.x, p.y, r.chance(0.3), { z: p.z }); }
+    if (finds(r, 0.6)) { const p = randomFloorPoint(R, r); addPickup(R, 'stone', r.int(3, 5), p.x, p.y, false); }
+    if (finds(r, 0.3)) { const p = randomFloorPoint(R, r); addPickup(R, r.chance(0.5) ? 'oil' : 'camphor', 1, p.x, p.y, true); }
     traps(r.int(0, 2));
   } else if (form === 'traps') {
     // the prize waits at the far end, past a floor seeded with jaws
@@ -597,10 +604,11 @@ function stockUnder(R, spec, r) {
   } else {
     // the warren: creatures, curios, and a few traps of their own making
     for (let i = 0; i < r.int(1, 2); i++) {
+      if (!finds(r, 1)) continue;
       const roll = r() + d * 0.035 + 0.25, id = roll > 1.05 ? 'astrolabe' : roll > 0.8 ? 'wren' : roll > 0.5 ? 'eye' : 'locket';
       const q = randomFloorPoint(R, r); addPickup(R, id, 1, q.x, q.y, r.chance(0.5));
     }
-    if (r.chance(0.5)) { const q = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(2, 3), q.x, q.y, false, { z: q.z }); }
+    if (finds(r, 0.5)) { const q = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(2, 3), q.x, q.y, false, { z: q.z }); }
     traps(r.int(1, 3));
   }
   if (spec.page != null) { const q = randomFloorPoint(R, r); addPickup(R, 'page', 1, q.x, q.y, true, { page: spec.page }); }

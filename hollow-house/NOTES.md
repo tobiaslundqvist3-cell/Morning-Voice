@@ -63,6 +63,14 @@ These notes help a fresh session pick up the work. Read this file first, then th
   half a heart, holds Elias for 1.5 s and knocks the held torch out (a new one is lit from the pack). A thrown torch that lands
   within 8 px springs the trap and goes out (`torchOnTrap`). A creature that walks in takes 2 damage and is held 1.6 s
   (`updateTrapsForEnemies`). Bosses and flying creatures are immune. Sprung traps stay shut and are harmless.
+- **Interaction priority.** `findInteract` picks the nearest target, but LIGHT only wins when nothing else is in reach.
+  An item on burnable furniture reads TAKE first, then LIGHT once it has been taken.
+- **Picking a door card enters at once** (`enterNow` in game.js, for doors and hatches). Earlier, the unlock's interact action
+  was still pending while the cards were up (the game pauses in 'choose' mode), so the pick's `startInteract` was refused
+  and nothing happened.
+- **Item rate.** `ITEM_RATE = 0.7` (room.js) scales every random find via `finds(r, p)`: floor pickups in all room types,
+  chests in ordinary rooms, spare keys and crate drops. It does not scale lock keys, vault chests, puzzle rewards, the trap
+  room's chest, relics, weapons, shards or pages.
 - **Chests** (`lootchest`). Reddish with a yellow lock. Tiers: red (torches/supplies), blue (curio, maybe a key), gold (relic).
   OPEN prompt; loot comes from `chestLoot` in room.js and `dropLoot` in game.js.
 - **Crates.** Pale wood, so they stand out from the floor. The sword breaks them (the knife takes 2 hits, others 1); a flaming stone also breaks them.
@@ -92,6 +100,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
   - `doors-keys-crates.js`: hidden shelf door, vault, locks, keys, crates, the rug key
   - `passages.js`: passage stats (exits, reachability, finds, bells, how often the cards deal one), a shot of each form and the cards
   - `underground.js`: hatch/tunnel stats, underground forms (exits, traps, safe path), trap mechanics, the hatch flow, reveals, shots
+  - `fixes.js`: TAKE before LIGHT, unlock → cards → straight through, finds per room (`BASE=` url compares with an older build)
   - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
   - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`
