@@ -38,109 +38,191 @@ function glowDot(ctx, x, y, r, col, a) {
 
 // ── The explorer: Elias Penwick ────────────────────────────────────────────────
 const EL = {
-  hat: '#1d2033', hatL: '#2c3150', band: P.orange, coat: '#1b4f52', coatL: '#2a6e6a', coatD: '#123a3e',
-  scarf: P.orange2, scarfD: P.orange, skin: P.skin, skinD: P.skinD, hair: '#4a2c1e', boot: '#5a1e1e', bootL: '#7a2e28',
-  pack: '#6a4126', packL: '#87573a', packD: '#4a2c18', tube: P.paper, tubeD: P.paperD, cap: P.red2, trou: '#2b2622', brass: P.brass2
+  hat: '#6a4428', hatL: '#8c5f38', hatH: '#a8784a', hatD: '#44291a', band: '#2a1810',
+  coat: '#1b4f52', coatL: '#2a6e6a', coatH: '#3a8a80', coatD: '#123a3e', coatDD: '#0b282c',
+  scarf: P.orange2, scarfD: P.orange, scarfH: '#f4a060', skin: P.skin, skinD: P.skinD, skinH: '#f0c4a0', hair: '#4a2c1e', hairL: '#6a4230',
+  boot: '#5a1e1e', bootL: '#7a2e28', bootD: '#341010', pack: '#6a4126', packL: '#87573a', packH: '#a06c48', packD: '#4a2c18',
+  tube: P.paper, tubeD: P.paperD, cap: P.red2, trou: '#2b2622', trouD: '#1c1916', brass: P.brass2, brassH: P.brass3, lens: P.turq, lensH: P.turq2, rim: '#2a1a12'
 };
 
 // player pose helper: where the held torch's flame sits relative to the feet
 function torchHand(dir, pose) {
-  if (pose === 'throw1') return dir === 'u' ? { x: -2, y: -26 } : dir === 'd' ? { x: 4, y: -26 } : { x: -5, y: -25 };
-  if (dir === 'd') return { x: 6, y: -15 };
-  if (dir === 'u') return { x: -6, y: -15 };
-  return { x: 5, y: -15 }; // side (mirrored for left)
+  if (pose === 'throw1') return dir === 'u' ? { x: -5, y: -23 } : dir === 'd' ? { x: 4, y: -23 } : { x: -4, y: -22 };
+  if (dir === 'd') return { x: 6, y: -13 };
+  if (dir === 'u') return { x: -6, y: -13 };
+  return { x: 7, y: -12 }; // side (mirrored for left)
+}
+// where the sword arm's shoulder sits, relative to the feet (screen space, before mirroring for 'l')
+function swordShoulder(dir) { return dir === 'd' ? { x: -5, y: -11 } : dir === 'u' ? { x: 5, y: -11 } : { x: dir === 'l' ? 1 : -1, y: -11 }; }
+
+// The hat: a brown bush hat with a low, pinched crown. View 'f' front, 'b' back, 's' side.
+function drawHat(q, view, y) {
+  if (view === 's') {
+    q.r(-3, y - 2, 11, 1, EL.hatL); q.r(-3, y - 1, 11, 1, EL.hat); q.p(-3, y - 1, EL.hatD); q.p(7, y - 1, EL.hatD); q.p(8, y - 1, EL.hatD);
+    q.r(-1, y - 4, 6, 2, EL.hat); q.r(0, y - 5, 4, 1, EL.hatL); q.p(1, y - 5, EL.hatD); q.r(-1, y - 4, 2, 1, EL.hatH);
+    q.r(-1, y - 3, 6, 1, EL.band); q.p(3, y - 3, EL.brass);
+    return;
+  }
+  // brim: lit top edge, shadowed tips
+  q.r(-6, y - 2, 12, 1, EL.hatL); q.r(-6, y - 1, 12, 1, EL.hat); q.p(-6, y - 1, EL.hatD); q.p(5, y - 1, EL.hatD);
+  q.r(-4, y - 2, 3, 1, EL.hatH);
+  // crown, two rows, pinched front-to-back with a dent on top
+  q.r(-3, y - 4, 6, 2, EL.hat); q.r(-3, y - 4, 1, 2, EL.hatL); q.r(2, y - 4, 1, 2, EL.hatD);
+  q.r(-2, y - 5, 4, 1, EL.hatL); q.p(0, y - 5, EL.hatD); q.p(-1, y - 5, EL.hatH);
+  q.r(-3, y - 3, 6, 1, EL.band);
+  if (view === 'f') { q.p(1, y - 3, EL.brass); q.p(1, y - 3, EL.brassH); }
 }
 
 function drawPlayer(ctx, sx, sy, st, t) {
-  const { dir, phase, moving, run, pose, crouch, flash, aimAng, draw: slDraw } = st;
+  const { dir, phase, moving, run, pose, crouch, flash } = st;
   const mirror = dir === 'l';
-  const side = dir === 'l' || dir === 'r';
   const q = pen(ctx, sx, sy + (crouch ? 2 : 0), mirror, flash);
   const step = moving ? Math.floor(phase) % 4 : -1;
   const bob = moving ? (step % 2 === 1 ? -1 : 0) : (Math.sin(t * 1.6) > 0.6 ? -1 : 0);
-  const scarfWave = Math.round(Math.sin(t * (moving ? 7 : 2) ) * 1);
+  const scarfWave = Math.round(Math.sin(t * (moving ? 7 : 2)) * 1);
   const lift = s => (step === s ? -1 : 0);
+  const swing = pose === 'swing', throwing = pose === 'throw1' || pose === 'throw2';
+  const y0 = -13 + bob; // shoulder line
   if (dir === 'd') {
-    // boots
-    q.r(-4, -4 + lift(0), 3, 4, EL.boot); q.r(1, -4 + lift(2), 3, 4, EL.boot);
-    q.r(-4, -4 + lift(0), 3, 1, EL.bootL); q.r(1, -4 + lift(2), 3, 1, EL.bootL);
-    q.r(-3, -6, 6, 2, EL.trou);
-    // coat body and tails
-    const y0 = -16 + bob;
-    q.r(-5, y0 + 2, 10, 9, EL.coat); q.r(-6, y0 + 9, 12, 3, EL.coat); q.r(-6, y0 + 11, 4, 1, EL.coatD); q.r(2, y0 + 11, 4, 1, EL.coatD);
-    q.r(-5, y0 + 2, 1, 9, EL.coatL); q.r(-1, y0 + 4, 2, 8, EL.coatD);
-    q.p(0, y0 + 5, EL.brass); q.p(0, y0 + 8, EL.brass);
-    q.r(-5, y0 + 8, 10, 1, EL.packD); q.p(-1, y0 + 8, EL.brass); // belt, buckle
-    // map case on the hip
-    q.r(-6, y0 + 7, 2, 4, EL.pack); q.p(-6, y0 + 7, EL.brass);
-    // arms
-    q.r(-7, y0 + 3, 2, 6, EL.coat); q.r(-7, y0 + 9, 2, 2, EL.skin);
-    if (pose !== 'throw1' && pose !== 'throw2') { q.r(5, y0 + 3, 2, 5, EL.coat); q.r(5, y0 + 8, 2, 2, EL.skin); q.r(6, y0 + 1, 1, 7, EL.packL); q.r(5, y0, 3, 2, '#2a1a12'); }
-    // pack straps over shoulders
-    q.r(-4, y0 + 2, 1, 4, EL.packD); q.r(3, y0 + 2, 1, 4, EL.packD);
-    // scarf
-    q.r(-4, y0, 8, 3, EL.scarf); q.r(-4, y0 + 2, 8, 1, EL.scarfD); q.r(-3 + scarfWave * 0, y0 + 3, 2, 4 + (scarfWave > 0 ? 1 : 0), EL.scarf); q.p(-3, y0 + 7, EL.scarfD);
-    // head and face
-    q.r(-3, y0 - 5, 6, 5, EL.skin); q.r(-3, y0 - 1, 6, 1, EL.skinD);
-    q.r(-3, y0 - 5, 1, 3, EL.hair); q.r(2, y0 - 5, 1, 3, EL.hair);
-    q.r(-2, y0 - 3, 2, 1, P.turq); q.r(1, y0 - 3, 2, 1, P.turq); q.p(0, y0 - 3, EL.brass); // round spectacles
-    q.p(-1, y0 - 3, P.turq2);
-    // hat: wide brim, felt crown, orange band, brass compass pin
-    q.r(-7, y0 - 6, 14, 2, EL.hat); q.r(-6, y0 - 6, 12, 1, EL.hatL);
-    q.r(-4, y0 - 10, 8, 4, EL.hat); q.r(-4, y0 - 10, 8, 1, EL.hatL); q.r(-4, y0 - 7, 8, 1, EL.band); q.p(2, y0 - 7, P.brass3);
-    // map tubes over the right shoulder (screen left), the silhouette's signature
-    q.r(-8, y0 - 3, 2, 5, EL.tube); q.p(-8, y0 - 4, EL.cap); q.p(-7, y0 - 4, EL.cap); q.r(-9, y0 - 1, 1, 3, EL.tubeD);
+    // boots: toe cap, lit top, dark sole
+    for (const [bx, s] of [[-4, 0], [1, 2]]) { const by = -3 + lift(s); q.r(bx, by, 3, 3, EL.boot); q.r(bx, by, 3, 1, EL.bootL); q.r(bx, by + 2, 3, 1, EL.bootD); }
+    q.r(-3, -5, 6, 2, EL.trou); q.p(0, -5, EL.trouD); q.p(-1, -4, EL.trouD);
+    // coat: lit left side, shaded right, open front over a waistcoat line
+    q.r(-5, y0 + 1, 10, 8, EL.coat); q.r(-6, y0 + 6, 12, 3, EL.coat);
+    q.r(-6, y0 + 9, 5, 1, EL.coatD); q.r(1, y0 + 9, 5, 1, EL.coatD);
+    q.r(-5, y0 + 1, 1, 7, EL.coatL); q.p(-5, y0 + 1, EL.coatH); q.r(4, y0 + 1, 1, 8, EL.coatD); q.r(5, y0 + 6, 1, 3, EL.coatDD);
+    q.r(0, y0 + 3, 1, 7, EL.coatDD); q.r(-1, y0 + 2, 1, 2, EL.coatL); q.r(1, y0 + 2, 1, 2, EL.coatL); // lapels and front opening
+    q.p(-1, y0 + 4, EL.brass); q.p(-1, y0 + 8, EL.brass);
+    q.r(-5, y0 + 6, 10, 1, EL.packD); q.p(-1, y0 + 6, EL.brassH); q.p(0, y0 + 6, EL.brass); // belt and buckle
+    q.p(-4, y0 + 8, EL.coatD); q.p(3, y0 + 8, EL.coatDD); // pocket flaps
+    q.r(-7, y0 + 5, 2, 4, EL.pack); q.p(-7, y0 + 5, EL.brass); q.p(-6, y0 + 8, EL.packD); // map case on the hip
+    // arms: the left one hangs, the right holds the torch
+    if (!swing) { q.r(-7, y0 + 1, 2, 5, EL.coat); q.p(-7, y0 + 1, EL.coatL); q.r(-7, y0 + 5, 2, 1, EL.coatD); q.r(-7, y0 + 6, 2, 2, EL.skin); q.p(-7, y0 + 7, EL.skinD); }
+    if (!throwing) { q.r(5, y0 + 1, 2, 5, EL.coat); q.r(6, y0 + 1, 1, 5, EL.coatD); q.r(5, y0 + 5, 2, 1, EL.coatDD); q.r(5, y0 + 6, 2, 2, EL.skin); q.p(6, y0 + 7, EL.skinD); }
+    q.r(-4, y0 + 1, 1, 5, EL.packD); q.r(3, y0 + 1, 1, 5, EL.packD); // pack straps
+    // scarf: knotted at the throat, one tail hanging
+    q.r(-3, y0 - 1, 6, 2, EL.scarf); q.r(-3, y0, 6, 1, EL.scarfD); q.p(-2, y0 - 1, EL.scarfH);
+    q.r(-3, y0 + 1, 2, 3 + (scarfWave > 0 ? 1 : 0), EL.scarf); q.p(-2, y0 + 1, EL.scarfD); q.p(-3, y0 + 4, EL.scarfD);
+    // head: face, cheek shade, ears, spectacles, nose
+    q.r(-3, y0 - 6, 6, 5, EL.skin); q.r(2, y0 - 5, 1, 4, EL.skinD); q.r(-2, y0 - 2, 4, 1, EL.skinD); q.p(-3, y0 - 5, EL.skinH);
+    q.p(-4, y0 - 4, EL.skinD); q.p(3, y0 - 4, EL.skinD);
+    q.r(-3, y0 - 6, 6, 1, EL.hair); q.p(-3, y0 - 5, EL.hair); q.p(2, y0 - 5, EL.hair);
+    q.r(-3, y0 - 4, 2, 1, EL.lens); q.r(0, y0 - 4, 2, 1, EL.lens); q.p(-1, y0 - 4, EL.rim); q.p(-3, y0 - 4, EL.lensH); q.p(0, y0 - 4, EL.lensH);
+    q.p(-1, y0 - 3, EL.skinD);
+    drawHat(q, 'f', y0 - 6);
+    // map tubes over the shoulder, the silhouette's signature
+    q.r(-8, y0 - 3, 2, 5, EL.tube); q.r(-8, y0 - 4, 2, 1, EL.cap); q.p(-7, y0 - 1, EL.tubeD); q.r(-9, y0 - 1, 1, 3, EL.tubeD);
   } else if (dir === 'u') {
-    q.r(-4, -4 + lift(0), 3, 4, EL.boot); q.r(1, -4 + lift(2), 3, 4, EL.boot);
-    q.r(-3, -6, 6, 2, EL.trou);
-    const y0 = -16 + bob;
-    q.r(-5, y0 + 2, 10, 9, EL.coat); q.r(-6, y0 + 9, 12, 3, EL.coat); q.r(-1, y0 + 9, 2, 3, EL.coatD); q.r(5, y0 + 2, 1, 9, EL.coatL);
-    q.r(-7, y0 + 3, 2, 6, EL.coat); q.r(5, y0 + 3, 2, 6, EL.coat); q.r(5, y0 + 9, 2, 2, EL.skin);
-    if (pose !== 'throw1' && pose !== 'throw2') { q.r(-7, y0 + 8, 2, 2, EL.skin); q.r(-7, y0 + 1, 1, 7, EL.packL); q.r(-8, y0, 3, 2, '#2a1a12'); }
-    // backpack: leather body, flap, buckles, red bedroll on top
-    q.r(-5, y0 + 1, 10, 9, EL.pack); q.r(-5, y0 + 1, 10, 3, EL.packL); q.r(-5, y0 + 9, 10, 1, EL.packD);
-    q.p(-3, y0 + 4, EL.brass); q.p(2, y0 + 4, EL.brass); q.r(-1, y0 + 5, 2, 3, EL.packD);
-    q.r(-5, y0 - 1, 10, 2, P.red); q.r(-5, y0 - 1, 10, 1, P.red2); q.p(-2, y0 - 1, EL.packD); q.p(2, y0 - 1, EL.packD);
+    for (const [bx, s] of [[-4, 0], [1, 2]]) { const by = -3 + lift(s); q.r(bx, by, 3, 3, EL.boot); q.r(bx, by + 2, 3, 1, EL.bootD); q.r(bx, by, 3, 1, EL.bootD); }
+    q.r(-3, -5, 6, 2, EL.trou); q.p(0, -5, EL.trouD);
+    q.r(-5, y0 + 1, 10, 8, EL.coat); q.r(-6, y0 + 6, 12, 3, EL.coat); q.r(-1, y0 + 7, 2, 3, EL.coatDD);
+    q.r(-6, y0 + 9, 5, 1, EL.coatD); q.r(1, y0 + 9, 5, 1, EL.coatD); q.r(4, y0 + 1, 1, 8, EL.coatL); q.r(-5, y0 + 1, 1, 8, EL.coatD);
+    if (!throwing) { q.r(-7, y0 + 1, 2, 5, EL.coat); q.r(-7, y0 + 5, 2, 1, EL.coatD); q.r(-7, y0 + 6, 2, 2, EL.skin); }
+    if (!swing) { q.r(5, y0 + 1, 2, 5, EL.coat); q.p(6, y0 + 1, EL.coatL); q.r(5, y0 + 5, 2, 1, EL.coatD); q.r(5, y0 + 6, 2, 2, EL.skin); }
+    // backpack: leather body, stitched flap, buckled straps, side pockets
+    q.r(-5, y0, 10, 9, EL.pack); q.r(-5, y0, 10, 3, EL.packL); q.r(-4, y0, 8, 1, EL.packH); q.r(-5, y0 + 3, 10, 1, EL.packD);
+    for (let i = -4; i < 5; i += 2) q.p(i, y0 + 2, EL.packD);
+    q.r(-3, y0 + 3, 1, 4, EL.packD); q.r(2, y0 + 3, 1, 4, EL.packD); q.p(-3, y0 + 5, EL.brassH); q.p(2, y0 + 5, EL.brassH);
+    q.r(-6, y0 + 4, 1, 4, EL.packD); q.r(5, y0 + 4, 1, 4, EL.packD); q.r(-5, y0 + 8, 10, 1, EL.packD);
+    // bedroll on top, strapped twice
+    q.r(-5, y0 - 2, 10, 2, P.red); q.r(-5, y0 - 2, 10, 1, P.red2); q.p(-5, y0 - 1, '#4a1010'); q.p(4, y0 - 1, '#4a1010'); q.r(-2, y0 - 2, 1, 2, EL.packD); q.r(2, y0 - 2, 1, 2, EL.packD);
     // map tubes, angled up and out
-    q.r(-6, y0 - 6, 2, 6, EL.tube); q.r(-8, y0 - 4, 2, 5, EL.tubeD); q.r(-6, y0 - 7, 2, 1, EL.cap); q.r(-8, y0 - 5, 2, 1, EL.cap);
-    // scarf peeking at the neck, tail fluttering
-    q.r(-3, y0 - 2, 6, 2, EL.scarf); q.r(2, y0, 2, 2 + (scarfWave > 0 ? 1 : 0), EL.scarfD);
-    q.r(-3, y0 - 5, 6, 3, EL.hair);
-    q.r(-7, y0 - 6, 14, 2, EL.hat); q.r(-4, y0 - 10, 8, 4, EL.hat); q.r(-4, y0 - 7, 8, 1, EL.band); q.r(-4, y0 - 10, 8, 1, EL.hatL);
+    q.r(-7, y0 - 6, 2, 6, EL.tube); q.p(-6, y0 - 5, EL.tubeD); q.r(-9, y0 - 4, 2, 5, EL.tubeD); q.r(-7, y0 - 7, 2, 1, EL.cap); q.r(-9, y0 - 5, 2, 1, EL.cap);
+    // scarf at the neck, tail fluttering
+    q.r(-3, y0 - 3, 6, 1, EL.scarf); q.r(2, y0 - 2, 2, 2 + (scarfWave > 0 ? 1 : 0), EL.scarfD);
+    // back of the head
+    q.r(-3, y0 - 6, 6, 4, EL.hair); q.r(-2, y0 - 5, 2, 2, EL.hairL); q.p(-4, y0 - 4, EL.skinD); q.p(3, y0 - 4, EL.skinD);
+    drawHat(q, 'b', y0 - 6);
   } else {
     // side profile (facing right; mirrored for left)
     const stride = moving ? [2, 0, -2, 0][step] : 0;
-    q.r(-2 + stride, -4 + (step === 0 ? -1 : 0), 3, 4, EL.boot); q.r(-1 - stride, -4 + (step === 2 ? -1 : 0), 3, 4, shade(EL.boot, -0.2));
-    q.r(stride + 1, -1, 2, 1, EL.bootL);
-    q.r(-2, -6, 4, 2, EL.trou);
-    const lean = run && moving ? 1 : 0;
-    const y0 = -16 + bob;
-    q.r(-3 + lean, y0 + 2, 7, 9, EL.coat); q.r(-5 + lean, y0 + 8, 8, 4, EL.coat); q.r(-5 + lean, y0 + 11, 3, 1, EL.coatD);
-    q.r(3 + lean, y0 + 2, 1, 9, EL.coatL); q.r(-3 + lean, y0 + 8, 7, 1, EL.packD);
+    q.r(-1 - stride, -3 + (step === 2 ? -1 : 0), 3, 3, EL.bootD); q.r(-1 - stride, -1 + 0, 4, 1, '#200808');
+    q.r(-2 + stride, -3 + (step === 0 ? -1 : 0), 4, 3, EL.boot); q.r(-2 + stride, -3 + (step === 0 ? -1 : 0), 4, 1, EL.bootL); q.r(-2 + stride, -1 + (step === 0 ? -1 : 0), 4, 1, EL.bootD);
+    q.r(-2, -5, 4, 2, EL.trou); q.p(-2, -4, EL.trouD);
+    const lean = run && moving ? 1 : 0, L = lean;
     // backpack behind
-    q.r(-7 + lean, y0 + 1, 4, 9, EL.pack); q.r(-7 + lean, y0 + 1, 4, 2, EL.packL); q.p(-6 + lean, y0 + 5, EL.brass);
-    q.r(-7 + lean, y0 - 1, 4, 2, P.red);
-    // tubes angled backward
-    q.r(-8 + lean, y0 - 4, 2, 4, EL.tube); q.r(-9 + lean, y0 - 6, 2, 2, EL.tube); q.r(-10 + lean, y0 - 7, 2, 1, EL.cap);
-    // arm and torch hand
-    if (pose !== 'throw1' && pose !== 'throw2') { q.r(1 + lean, y0 + 3, 2, 5, EL.coatD); q.r(2 + lean, y0 + 7, 2, 2, EL.skin); q.r(4 + lean, y0 + 1, 1, 7, EL.packL); q.r(3 + lean, y0, 3, 2, '#2a1a12'); }
+    q.r(-7 + L, y0, 4, 9, EL.pack); q.r(-7 + L, y0, 4, 3, EL.packL); q.r(-6 + L, y0, 2, 1, EL.packH); q.r(-7 + L, y0 + 3, 4, 1, EL.packD);
+    q.p(-5 + L, y0 + 5, EL.brassH); q.r(-7 + L, y0 + 8, 4, 1, EL.packD); q.r(-8 + L, y0 + 4, 1, 4, EL.packD);
+    q.r(-7 + L, y0 - 2, 4, 2, P.red); q.r(-7 + L, y0 - 2, 4, 1, P.red2); q.p(-8 + L, y0 - 1, '#4a1010');
+    q.r(-8 + L, y0 - 5, 2, 4, EL.tube); q.p(-7 + L, y0 - 4, EL.tubeD); q.r(-9 + L, y0 - 7, 2, 2, EL.tube); q.r(-10 + L, y0 - 8, 2, 1, EL.cap);
+    // coat
+    q.r(-3 + L, y0 + 1, 7, 8, EL.coat); q.r(-5 + L, y0 + 6, 8, 3, EL.coat); q.r(-5 + L, y0 + 9, 3, 1, EL.coatD); q.r(1 + L, y0 + 9, 3, 1, EL.coatD);
+    q.r(3 + L, y0 + 1, 1, 8, EL.coatL); q.p(3 + L, y0 + 1, EL.coatH); q.r(-3 + L, y0 + 1, 1, 6, EL.coatD);
+    q.r(-3 + L, y0 + 6, 7, 1, EL.packD); q.p(2 + L, y0 + 6, EL.brassH); q.p(3 + L, y0 + 3, EL.brass);
+    q.r(-2 + L, y0 + 1, 1, 5, EL.packD); // pack strap
+    // torch arm, forward
+    if (!throwing) { q.r(1 + L, y0 + 1, 2, 4, EL.coat); q.p(1 + L, y0 + 1, EL.coatL); q.r(2 + L, y0 + 4, 3, 2, EL.coat); q.r(4 + L, y0 + 5, 2, 1, EL.coatD); q.r(5 + L, y0 + 5, 2, 2, EL.skin); q.p(6 + L, y0 + 6, EL.skinD); }
     // scarf: wraps the neck, tail streams behind
-    q.r(-2 + lean, y0, 5, 2, EL.scarf); q.r(-4 + lean, y0 + 1 + (scarfWave > 0 ? 1 : 0), 3, 1, EL.scarf); q.r(-5 + lean - (moving ? 1 : 0), y0 + 2 + scarfWave, 2, 1, EL.scarfD);
-    // head
-    q.r(-1 + lean, y0 - 5, 5, 5, EL.skin); q.p(4 + lean, y0 - 3, EL.skin); q.r(-1 + lean, y0 - 5, 2, 3, EL.hair);
-    q.p(3 + lean, y0 - 3, P.turq); q.p(2 + lean, y0 - 3, EL.brass);
-    q.r(-3 + lean, y0 - 6, 10, 2, EL.hat); q.r(-1 + lean, y0 - 10, 6, 4, EL.hat); q.r(-1 + lean, y0 - 7, 6, 1, EL.band); q.r(-1 + lean, y0 - 10, 6, 1, EL.hatL);
+    q.r(-2 + L, y0 - 1, 5, 2, EL.scarf); q.p(2 + L, y0 - 1, EL.scarfH); q.r(-4 + L, y0 + (scarfWave > 0 ? 1 : 0), 3, 1, EL.scarf); q.r(-5 + L - (moving ? 1 : 0), y0 + 1 + scarfWave, 2, 1, EL.scarfD);
+    // head: profile, nose, ear, spectacle
+    q.r(-1 + L, y0 - 6, 5, 5, EL.skin); q.p(4 + L, y0 - 4, EL.skin); q.p(4 + L, y0 - 3, EL.skinD); q.r(0 + L, y0 - 2, 4, 1, EL.skinD); q.p(3 + L, y0 - 6, EL.skinH);
+    q.r(-1 + L, y0 - 6, 2, 4, EL.hair); q.p(-1 + L, y0 - 2, EL.hair); q.p(1 + L, y0 - 4, EL.skinD);
+    q.r(2 + L, y0 - 4, 2, 1, EL.lens); q.p(3 + L, y0 - 4, EL.lensH); q.p(1 + L, y0 - 4, EL.rim);
+    q.p(2 + L, y0 - 2, '#9a5a48');
+    drawHat({ r: (x, y, w, h, c) => q.r(x + L, y, w, h, c), p: (x, y, c) => q.p(x + L, y, c) }, 's', y0 - 6);
   }
   // throwing arm: raised, holding the torch back over the head
   if (pose === 'throw1') {
-    if (dir === 'd') { q.r(4, -24 + bob, 2, 8, EL.coat); q.r(4, -26 + bob, 2, 2, EL.skin); }
-    else if (dir === 'u') { q.r(-6, -24 + bob, 2, 8, EL.coat); q.r(-6, -26 + bob, 2, 2, EL.skin); }
-    else { q.r(-4, -24 + bob, 2, 8, EL.coat); q.r(-5, -26 + bob, 2, 2, EL.skin); }
+    if (dir === 'd') { q.r(4, y0 - 7, 2, 8, EL.coat); q.r(5, y0 - 7, 1, 8, EL.coatD); q.r(4, y0 - 9, 2, 2, EL.skin); }
+    else if (dir === 'u') { q.r(-6, y0 - 7, 2, 8, EL.coat); q.r(-6, y0 - 9, 2, 2, EL.skin); }
+    else { q.r(-3, y0 - 7, 2, 8, EL.coat); q.r(-4, y0 - 9, 2, 2, EL.skin); }
   } else if (pose === 'throw2') {
-    if (dir === 'd') { q.r(5, -14, 2, 6, EL.coat); q.r(5, -8, 2, 2, EL.skin); }
-    else if (dir === 'u') { q.r(-7, -18, 2, 5, EL.coat); }
-    else { q.r(3, -14, 5, 2, EL.coat); q.r(8, -14, 2, 2, EL.skin); }
+    if (dir === 'd') { q.r(5, y0 + 1, 2, 6, EL.coat); q.r(5, y0 + 7, 2, 2, EL.skin); }
+    else if (dir === 'u') { q.r(-7, y0 - 3, 2, 5, EL.coat); }
+    else { q.r(3, y0 + 1, 5, 2, EL.coat); q.r(8, y0 + 1, 2, 2, EL.skin); }
   }
+}
+
+// ── Melee weapons in hand. ang: where the blade points; the blade sweeps toward +ang (the bearer's right).
+function drawWeapon(ctx, hx, hy, ang, weapon, heat, flash) {
+  const c = Math.cos(ang), s = Math.sin(ang) * 0.75; // top-down 3/4: depth is foreshortened
+  const nx = -Math.sin(ang), ny = Math.cos(ang) * 0.75;   // leading side of the blade
+  const P2 = (x, y, col) => { ctx.fillStyle = flash ? '#fff' : col; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
+  const len = weapon === 'knife' ? 11 : weapon === 'sabre' ? 23 : 18;
+  // grip behind the hand, pommel
+  for (let r = -3; r < 0; r += 0.5) P2(hx + c * r, hy + s * r, weapon === 'poker' ? '#3a3a42' : '#4a2a18');
+  P2(hx - c * 3.5, hy - s * 3.5, weapon === 'poker' ? '#5a5a64' : P.brass2);
+  if (weapon === 'poker') {
+    for (let r = 0; r < len; r += 0.5) {
+      const hot = heat > 0 && r > len * 0.55, k = (r - len * 0.55) / (len * 0.45);
+      P2(hx + c * r, hy + s * r, hot ? (k > 0.6 ? P.amber2 : P.orange2) : r % 3 < 1 ? '#6a6a76' : '#4e4e58');
+    }
+    // the hook at the tip
+    for (let i = 1; i < 4; i++) P2(hx + c * (len - 1) - nx * i, hy + s * (len - 1) - ny * i, heat > 0 ? P.amber2 : '#6a6a76');
+    return { x: hx + c * len, y: hy + s * len };
+  }
+  // guard: a short brass crossbar (the sabre's is a knuckle bow)
+  for (let i = -2; i <= 2; i++) P2(hx + c * 0.5 + nx * i, hy + s * 0.5 + ny * i, i === 0 ? P.brass3 : P.brass2);
+  if (weapon === 'sabre') { P2(hx - c * 1.5 + nx * 2.5, hy - s * 1.5 + ny * 2.5, P.brass2); P2(hx - c * 2.8 + nx * 2, hy - s * 2.8 + ny * 2, P.brass2); }
+  // the blade: steel body, a bright leading edge, a gentle curve back toward the trailing side on the sabre
+  const curve = weapon === 'sabre' ? 3 : 0;
+  for (let r = 1.5; r < len; r += 0.5) {
+    const f = r / len, off = -curve * f * f;
+    const bx = hx + c * r + nx * off, by = hy + s * r + ny * off;
+    P2(bx - nx, by - ny, '#7c8698');
+    P2(bx, by, f > 0.9 ? '#ffffff' : '#c6cedc');
+    if (weapon !== 'knife' || f > 0.3) P2(bx + nx * 0.8, by + ny * 0.8, '#f2f6ff');
+  }
+  const f = 1, off = -curve;
+  return { x: hx + c * len + nx * off, y: hy + s * len + ny * off };
+}
+// the slash: a crescent smear over the swept arc, brightest at the blade
+function drawSlash(ctx, ox, oy, a0, a1, r1, r2, alpha, rgb) {
+  const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.08));
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n, t1 = (i + 1) / n, aa = a0 + (a1 - a0) * t0, ab = a0 + (a1 - a0) * t1;
+    const k = Math.pow(t1, 1.8), w = r1 + (r2 - r1) * (1 - 0.55 * (1 - t1));
+    ctx.fillStyle = `rgba(${rgb},${(alpha * k).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(ox + Math.cos(aa) * w, oy + Math.sin(aa) * w * 0.75);
+    ctx.lineTo(ox + Math.cos(ab) * r2, oy + Math.sin(ab) * r2 * 0.75);
+    ctx.lineTo(ox + Math.cos(ab) * (r2 - 2.2 - (r2 - r1) * 0.5 * t1), oy + Math.sin(ab) * (r2 - 2.2 - (r2 - r1) * 0.5 * t1) * 0.75);
+    ctx.lineTo(ox + Math.cos(aa) * (w - 2), oy + Math.sin(aa) * (w - 2) * 0.75);
+    ctx.closePath(); ctx.fill();
+  }
+  // a hard white edge riding the outermost line
+  ctx.fillStyle = `rgba(255,255,255,${(alpha * 0.9).toFixed(3)})`;
+  for (let i = Math.floor(n * 0.45); i <= n; i++) { const aa = a0 + (a1 - a0) * i / n; ctx.fillRect(Math.round(ox + Math.cos(aa) * r2), Math.round(oy + Math.sin(aa) * r2 * 0.75), 1, 1); }
 }
 
 // held torch: stave + flame (flame drawn in the scene, glow added later)

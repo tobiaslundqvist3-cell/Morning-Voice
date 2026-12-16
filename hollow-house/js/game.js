@@ -897,32 +897,43 @@ function drawPlayerFull(p, S2, t) {
     return null;
   }
   const a = p.action;
-  const pose = a && a.kind === 'throw' ? (a.t < 0.2 ? 'throw1' : 'throw2') : null;
+  const pose = a && a.kind === 'throw' ? (a.t < 0.2 ? 'throw1' : 'throw2') : a && a.kind === 'melee' ? 'swing' : null;
   const flash = p.inv > 0 && Math.floor(p.inv * 12) % 2 === 0 && p.inv > 0.6;
-  drawPlayer(ctx, x, y, { dir: p.dir, phase: p.phase, moving: p.moving, run: p.running, pose, crouch: a && (a.kind === 'pickup' || a.kind === 'interact'), flash }, t);
+  const crouch = a && (a.kind === 'pickup' || a.kind === 'interact');
+  // weapon swing: arm and blade sweep from his left to his right, then follow through
+  let arm = null, slash = null;
+  if (a && a.kind === 'melee') {
+    const ss = swingState(a), sh = swordShoulder(p.dir);
+    const bob = p.moving ? 0 : 0;
+    const ox = x + sh.x, oy = y + sh.y + bob;
+    const reachHand = ss.ph === 'wind' ? 4 : 5.5;
+    const hx = ox + Math.cos(ss.b) * reachHand, hy = oy + Math.sin(ss.b) * reachHand * 0.75;
+    const len = a.weapon === 'knife' ? 11 : a.weapon === 'sabre' ? 23 : 18;
+    const fade = ss.ph === 'recover' && ss.k > 0.7 ? 1 - (ss.k - 0.7) / 0.3 : 1;
+    arm = () => {
+      ctx.globalAlpha = fade;
+      // sleeve from shoulder to hand, two pixels thick, then the hand
+      for (let i = 0; i <= 5; i++) { const f = i / 5, ax = ox + (hx - ox) * f, ay = oy + (hy - oy) * f; rect(ctx, Math.round(ax) - 1, Math.round(ay) - 1, 2, 2, flash ? '#fff' : i > 3 ? EL.coatD : EL.coat); }
+      drawWeapon(ctx, hx, hy, ss.b, a.weapon, p.heat, flash);
+      rect(ctx, Math.round(hx) - 1, Math.round(hy) - 1, 2, 2, flash ? '#fff' : EL.skin); px(ctx, Math.round(hx), Math.round(hy), EL.skinD);
+      ctx.globalAlpha = 1;
+    };
+    const r1 = 5 + len * 0.3, r2 = 5.5 + len;
+    const rgb = a.weapon === 'poker' && p.heat > 0 ? '255,176,96' : '224,236,255';
+    if (ss.ph === 'active') slash = () => drawSlash(ctx, ox, oy, ss.start - 0.6 + (ss.b - ss.start + 0.6) * 0.15, ss.b, r1, r2, 0.75, rgb);
+    else if (ss.ph === 'recover' && ss.k < 0.4) slash = () => drawSlash(ctx, ox, oy, ss.start + (ss.end - ss.start) * (ss.k / 0.4) * 0.9, ss.b, r1, r2, 0.75 * (1 - ss.k / 0.4), rgb);
+    var behind = Math.sin(ss.b) < -0.35;
+  }
+  if (arm && behind) arm();
+  drawPlayer(ctx, x, y, { dir: p.dir, phase: p.phase, moving: p.moving, run: p.running, pose, crouch, flash }, t);
   let fl = null;
   if (p.held > 0) {
-    const pos = drawHeldTorch(ctx, x, y + (a && (a.kind === 'pickup' || a.kind === 'interact') ? 2 : 0), p.dir, pose, t, Math.min(1, p.held * 2), flash);
+    const pos = drawHeldTorch(ctx, x, y + (crouch ? 2 : 0), p.dir, pose === 'swing' ? null : pose, t, Math.min(1, p.held * 2), flash);
     if (pos) fl = { x: pos.x, y: pos.y };
   }
   if (pose === 'throw1') { const h = torchHand(p.dir, 'throw1'); const hx = x + (p.dir === 'l' ? -h.x : h.x), hy = y + h.y; rect(ctx, hx, hy - 3, 1, 5, P.wood2); drawFlame(ctx, hx, hy - 3, 0.7, t, 7); }
-  // weapon swing: the blade sweeps across an arc with a faint trail
-  if (a && a.kind === 'melee') {
-    const w = a.w, k = clamp((a.t - w.wind) / w.active, 0, 1);
-    const wind = a.t < w.wind;
-    const sweep = wind ? -w.arc / 2 - 0.4 * (a.t / w.wind) : -w.arc / 2 + w.arc * ease(k);
-    const ang = a.ang + sweep * (Math.cos(a.ang) < 0 ? -1 : 1);
-    const ox = x, oy = y - 9;
-    const len = a.weapon === 'knife' ? 9 : a.weapon === 'sabre' ? 15 : 13;
-    const col = a.weapon === 'poker' ? (p.heat > 0 ? P.orange2 : P.iron3) : '#d8dee8';
-    for (let i = 3; i < len; i++) px(ctx, ox + Math.cos(ang) * i, oy + Math.sin(ang) * i * 0.8, col);
-    px(ctx, ox + Math.cos(ang) * 3, oy + Math.sin(ang) * 2.4, P.brass2);
-    if (!wind && k < 1) {
-      // slash trail
-      for (let j = 1; j < 6; j++) { const aa = ang - j * 0.14 * (Math.cos(a.ang) < 0 ? -1 : 1); ctx.globalAlpha = 0.5 - j * 0.08; for (let i = len - 3; i < len + 2; i++) px(ctx, ox + Math.cos(aa) * i, oy + Math.sin(aa) * i * 0.8, '#fff'); }
-      ctx.globalAlpha = 1;
-    }
-  }
+  if (arm && !behind) arm();
+  if (slash) slash();
   // slingshot drawn back while aiming
   if (IN.aim && IN.aim.kind === 'sling' && G.mode === 'run') {
     const ang = p.aim, pull = clamp(IN.aim.t / 0.5, 0, 1);

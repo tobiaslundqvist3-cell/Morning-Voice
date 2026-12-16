@@ -398,7 +398,7 @@ function drawCamp(ctx, t, state) {
   // Elias, sitting by the fire, map tubes leaning beside him
   const ex = 166, ey = 148;
   rect(ctx, ex, ey - 10, 7, 8, EL.coat); rect(ctx, ex - 1, ey - 3, 9, 3, EL.coat); rect(ctx, ex + 1, ey - 12, 5, 2, EL.scarf);
-  rect(ctx, ex + 1, ey - 16, 5, 4, EL.skin); rect(ctx, ex - 1, ey - 17, 9, 2, EL.hat); rect(ctx, ex + 1, ey - 20, 5, 3, EL.hat); rect(ctx, ex + 1, ey - 18, 5, 1, EL.band);
+  rect(ctx, ex + 1, ey - 16, 5, 4, EL.skin); rect(ctx, ex - 1, ey - 17, 9, 2, EL.hat); rect(ctx, ex + 1, ey - 19, 5, 2, EL.hat); rect(ctx, ex + 2, ey - 20, 3, 1, EL.hatL); rect(ctx, ex + 1, ey - 18, 5, 1, EL.band);
   px(ctx, ex + 2, ey - 14, P.turq); px(ctx, ex + 4, ey - 14, P.turq);
   rect(ctx, ex + 9, ey - 14, 2, 12, P.paper); rect(ctx, ex + 11, ey - 12, 2, 10, P.paperD); px(ctx, ex + 9, ey - 15, P.red2);
   if (state.writing) { rect(ctx, ex - 3, ey - 8, 4, 3, P.paper); }

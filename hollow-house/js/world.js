@@ -103,32 +103,35 @@ function updatePlayer(p, dt, inp) {
 
 function updateAction(p, a, dt) {
   if (a.kind === 'melee') {
-    const w = a.w;
-    if (!a.swung && a.t >= w.wind) { a.swung = true; Audio.swing(); }
-    if (a.t >= w.wind && a.t <= w.wind + w.active) {
-      // hit everything in the arc once
+    const w = a.w, ss = swingState(a);
+    if (!a.swung && ss.ph === 'active') { a.swung = true; Audio.swing(); }
+    if (ss.ph === 'active') {
+      // the blade travels from the bearer's left to his right; it hits what it passes over
+      const reach = w.range;
       for (const e of G.enemies) {
         if (e.dead || a.hit.has(e) || e.untargetable) continue;
         const d = dist(p.x, p.y - 6, e.x, e.y - (e.hgt || 6));
         const dd = dist(p.x, p.y, e.x, e.y);
-        if (Math.min(d, dd) > w.range + e.r) continue;
-        if (Math.abs(angDiff(a.ang, Math.atan2(e.y - p.y, e.x - p.x))) > w.arc / 2 && dd > e.r + 6) continue;
+        if (Math.min(d, dd) > reach + e.r) continue;
+        const rel = angDiff(ss.start, Math.atan2(e.y - p.y, e.x - p.x));
+        const passed = rel >= -0.35 && rel <= (ss.b - ss.start) + 0.25;
+        if (!passed && dd > e.r + 6) continue;
         a.hit.add(e);
         let dmg = w.dmg, burn = false;
         if (a.weapon === 'poker' && p.heat > 0) { burn = true; dmg += 1; }
         damageEnemy(e, dmg, p.x, p.y, { knock: w.knock, burn, melee: true, heavy: a.weapon === 'poker' });
+        burst(e.x, e.y - (e.hgt || 6), 6, { c: burn ? P.amber2 : '#eef4ff', speed: 55, life: 0.22, z: 6, add: true });
       }
       // swinging through fire: the sabre drags a wave, the poker drinks the heat
       if (!a.fireChecked) {
-        const sx = p.x + Math.cos(a.ang) * w.range * 0.7, sy = p.y - 4 + Math.sin(a.ang) * w.range * 0.7;
-        const src = fireNear(sx, sy, 14) || fireNear(p.x + Math.cos(a.ang) * 10, p.y + Math.sin(a.ang) * 10, 12);
+        const sx = p.x + Math.cos(ss.b) * w.range * 0.75, sy = p.y - 4 + Math.sin(ss.b) * w.range * 0.75;
+        const src = fireNear(sx, sy, 14) || fireNear(p.x + Math.cos(ss.b) * 12, p.y + Math.sin(ss.b) * 12, 12);
         if (src) {
           a.fireChecked = true;
           if (a.weapon === 'sabre' && G.t - (G.run.waveT || -9) > 1.0) { G.run.waveT = G.t; spawnWave(sx, sy, a.ang); learn('combo_wave'); }
           if (a.weapon === 'poker') { if (p.heat <= 0) { floatText(p.x, p.y - 30, 'IRON HEATED', P.orange2); learn('combo_poker'); } p.heat = 8; Audio.ignite(); }
         }
       }
-      // melee also breaks open nothing else; it can knock over a torch-laden chair? (kept simple)
     }
   } else if (a.kind === 'throw') {
     if (!a.thrown && a.t >= 0.2) { a.thrown = true; launchTorch(p, a.tx, a.ty, a.item); }
@@ -137,6 +140,15 @@ function updateAction(p, a, dt) {
   }
 }
 
+// Swing timeline shared by hit detection and drawing. b: blade angle. The sweep runs from the
+// bearer's left (ang - arc/2) to his right (ang + arc/2): wind back, cut fast, follow through.
+function swingState(a) {
+  const w = a.w, start = a.ang - w.arc / 2, end = a.ang + w.arc / 2;
+  if (a.t < w.wind) { const k = ease(a.t / w.wind); return { ph: 'wind', k, b: start - 0.6 * k, start, end }; }
+  if (a.t < w.wind + w.active) { const k = (a.t - w.wind) / w.active, e = 1 - Math.pow(1 - k, 3); return { ph: 'active', k, b: start - 0.6 + (w.arc + 0.6) * e, start, end }; }
+  const k = Math.min(1, (a.t - w.wind - w.active) / w.recover);
+  return { ph: 'recover', k, b: end + 0.32 * (1 - Math.pow(1 - Math.min(1, k / 0.4), 2)), start, end };
+}
 function startMelee(p, ang) {
   if (p.action && p.action.kind !== 'sling') return;
   const wk = G.run.weapon, w = WEAPONS[wk];
