@@ -128,7 +128,7 @@ function updateAction(p, a, dt) {
         const tx = p.x + Math.cos(ss.b) * reach * 0.85, ty = p.y - 4 + Math.sin(ss.b) * reach * 0.7;
         if (rnd() < 0.6) part('ember', tx, ty, { z: 6, vz: 20, vx: (rnd() - 0.5) * 20, life: 0.5, c: rnd() < 0.5 ? P.amber : P.orange2, add: true });
         for (const f of G.room.furn) {
-          if (f.charred || f.burning || a.hit.has(f)) continue;
+          if (f.charred || f.burning || f.flat || a.hit.has(f)) continue; // rugs only catch from a torch thrown onto them
           const near = f.decor ? Math.abs(tx - (f.x + 8)) < 12 && ty < 3 * TILE + 4 : tx > f.x - 5 && tx < f.x + f.w + 5 && ty > f.y - f.h * 0.6 - 6 && ty < f.y + f.d + 5;
           if (!near) continue;
           if (f.lightable && !f.lit) { a.hit.add(f); lightFurn(f); }
@@ -442,7 +442,7 @@ function updateProjs(dt) {
         if (dist(pr.x, pr.y, e.x, e.y) < e.r + 9) { pr.hit.add(e); damageEnemy(e, 2, pr.x - pr.vx * 0.1, pr.y - pr.vy * 0.1, { knock: 80, burn: true, fire: true }); }
       }
       if (pr.foe === 'player' && G.player && dist(pr.x, pr.y, G.player.x, G.player.y) < 10) { hurtPlayer(0.5, pr.x - pr.vx * 0.1, pr.y - pr.vy * 0.1, 'A wave of fire.'); pr.life = 0; }
-      for (const f of G.room.furn) if (!f.charred && !f.burning && pr.x > f.x - 4 && pr.x < f.x + f.w + 4 && pr.y > f.y - 4 && pr.y < f.y + f.d + 4) { f.heat += 4; f.heatT = G.t; }
+      for (const f of G.room.furn) if (!f.charred && !f.burning && !f.flat && pr.x > f.x - 4 && pr.x < f.x + f.w + 4 && pr.y > f.y - 4 && pr.y < f.y + f.d + 4) { f.heat += 4; f.heatT = G.t; }
       for (const g of G.fires) if (!g.burning && dist(pr.x, pr.y, g.x, g.y) < g.r) igniteGround(g);
       if (rnd() < 0.8) part('ember', pr.x + (rnd() - 0.5) * 10, pr.y + (rnd() - 0.5) * 6, { z: 2, vz: 25, vx: (rnd() - 0.5) * 10, life: 0.6, c: rnd() < 0.5 ? P.amber : P.orange2, add: true });
     }
