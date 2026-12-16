@@ -335,7 +335,7 @@ const UI = (() => {
     if (u) u.onclick = () => {
       const pl = G.player;
       if (pl.hp >= G.run.maxHp) { toast('You are not hurt.'); return; }
-      G.run.camphor--; pl.hp++; G.run.hp = pl.hp; Audio.pickup(); closeAll(); toast('Camphor. Sharp, cold, steadying.');
+      G.run.camphor--; pl.hp = Math.min(G.run.maxHp, pl.hp + 1); G.run.hp = pl.hp; Audio.pickup(); closeAll(); toast('Camphor. Sharp, cold, steadying.');
     };
   }
   function page(i) {

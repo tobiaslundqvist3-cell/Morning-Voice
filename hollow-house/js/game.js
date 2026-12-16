@@ -887,6 +887,8 @@ function render() {
   // character shadows first
   for (const it of list) if (it.e || it.pl) { const o = it.e || it.pl; if (o.dead && o.deathT > 0.6) continue; const [x, y] = S2(o.x, o.y); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y, (o.r || 4) + 1, 2, 0, 0, TAU); ctx.fill(); }
   const flames = [];
+  // a burning rug lies flat on the floor, but its flames still stand up and show
+  for (const f of R.furn) if (f.flat && f.burning) { const [x, y] = S2(f.x, f.y); drawFurnFire(f, x, y, t, flames); }
   for (const it of list) {
     if (it.f) { const [x, y] = S2(it.f.x, it.f.y); drawFurn(ctx, it.f, x, y, t); if (it.f.burning) drawFurnFire(it.f, x, y, t, flames); }
     else if (it.pk) { const [x, y] = S2(it.pk.x, it.pk.y); const a = it.pk.hidden && !it.pk.revealed ? 0 : 1; if (a) drawPickup(ctx, it.pk, x, y, t); }
@@ -949,7 +951,7 @@ function drawVignette(W, H) {
   }
   ctx.drawImage(vigC, 0, 0);
   const p = G.player;
-  if (p && p.hp === 1 && !p.dead) { ctx.globalAlpha = 0.35 + Math.sin(G.t * 3) * 0.15; ctx.drawImage(vigC, 0, 0); ctx.globalAlpha = 1; }
+  if (p && p.hp <= 1 && !p.dead) { ctx.globalAlpha = 0.35 + Math.sin(G.t * 3) * 0.15; ctx.drawImage(vigC, 0, 0); ctx.globalAlpha = 1; }
 }
 function drawFurnFire(f, x, y, t, flames) {
   const vh = Math.round(f.h * 0.6);
@@ -1128,9 +1130,10 @@ function drawHUD(t) {
   // hearts
   drawPlate(4, 4, 8 + run.maxHp * 9, 13);
   for (let i = 0; i < run.maxHp; i++) {
-    const x = 8 + i * 9, y = 7, full = i < p.hp;
-    const c = full ? P.red3 : '#2a1414', hl = full ? '#e08070' : '#3a2020';
-    rect(ctx, x, y + 1, 7, 3, c); rect(ctx, x + 1, y, 2, 1, c); rect(ctx, x + 4, y, 2, 1, c); rect(ctx, x + 1, y + 4, 5, 1, c); rect(ctx, x + 2, y + 5, 3, 1, c); px(ctx, x + 3, y + 6, c); px(ctx, x + 1, y + 1, hl);
+    const x = 8 + i * 9, y = 7, fill = clamp(p.hp - i, 0, 1); // 1 full, 0.5 half, 0 empty
+    const heart = (c, hl) => { rect(ctx, x, y + 1, 7, 3, c); rect(ctx, x + 1, y, 2, 1, c); rect(ctx, x + 4, y, 2, 1, c); rect(ctx, x + 1, y + 4, 5, 1, c); rect(ctx, x + 2, y + 5, 3, 1, c); px(ctx, x + 3, y + 6, c); px(ctx, x + 1, y + 1, hl); };
+    heart(fill >= 1 ? P.red3 : '#2a1414', fill >= 1 ? '#e08070' : '#3a2020');
+    if (fill > 0 && fill < 1) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, 4, 7); ctx.clip(); heart(P.red3, '#e08070'); ctx.restore(); } // the left half
   }
   // torches: count and the burning torch in hand
   const ty = 20;
