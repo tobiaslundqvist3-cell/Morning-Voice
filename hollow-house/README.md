@@ -35,7 +35,7 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
 - **Light.** Every light casts real shadows, and walls block it. Thrown torches arc, bounce off
   walls and land on tables and shelves. Overlapping lights blend into one glow.
   Many creatures behave differently depending on how bright it is where they stand.
-- **Fire.** Wood, cloth, paper, wicker and oil each catch and spread differently. A sabre swung
+- **Fire.** Wood, cloth, paper, wicker and oil each catch differently, and fire never jumps from one piece of furniture to the next. A sabre swung
   through flame sends out a fire wave. A sling stone fired past a flame comes out burning.
   A poker held in fire stays heated for a while. Oil barrels explode.
 - **Doors.** At every exit you pick one of three illustrated cards: a resource room, a

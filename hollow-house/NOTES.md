@@ -50,6 +50,9 @@ These notes help a fresh session pick up the work. Read this file first, then th
   OPEN prompt; loot comes from `chestLoot` in room.js and `dropLoot` in game.js.
 - **Crates.** Pale wood, so they stand out from the floor. The sword breaks them (the knife takes 2 hits, others 1); a flaming stone also breaks them.
   Loot comes from `f.loot` or a small random drop.
+- **No spread between furniture.** A burning piece never heats or ignites other furniture (the user's rule). Each piece
+  catches only from a torch, the torch strike, a fire wave, a flaming stone or a ground fire (oil slick). An exploding barrel
+  no longer heats furniture directly, though the oil fires it leaves can still light what they touch. Test: `tools/no-spread.js`.
 - **Fire damage.** Torches lying on the floor do NO damage. Only burning furniture, oil fires and fire waves hurt, and each hit does 0.5 heart.
   Hearts render halves.
 - **Fire wave.** Sabre plus fire. It spawns from the character's centre along the aim (`p.x+cos*10, p.y-2+sin*8`).
@@ -71,6 +74,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
   - `door-stats.js`: generates 400 rooms and prints door, lock and chest statistics
   - `doors-keys-crates.js`: hidden shelf door, vault, locks, keys, crates, the rug key
   - `passages.js`: passage stats (exits, reachability, finds, bells, how often the cards deal one), a shot of each form and the cards
+  - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
   - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`
 - `tools/crop.py in out x y w h [scale]` zooms into a screenshot for pixel-level checks.

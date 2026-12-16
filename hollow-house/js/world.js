@@ -321,15 +321,8 @@ function updateFire(dt) {
       continue;
     }
     f.fuel -= dt;
-    // spread: heat everything close
+    // fire does not jump from one piece of furniture to the next: each piece burns only when it is lit itself
     const cx = f.x + f.w / 2, cy = f.y + f.d / 2;
-    for (const o of R.furn) {
-      if (o === f || o.burning || o.charred || !(MAT[o.mat] && MAT[o.mat].burns)) continue;
-      let dd;
-      if (o.decor || f.decor) dd = dist(f.decor ? f.x + 8 : cx, f.decor ? 34 : cy, o.decor ? o.x + 8 : clamp(cx, o.x, o.x + o.w), o.decor ? 34 : clamp(cy, o.y, o.y + o.d));
-      else { const gx = Math.max(0, Math.max(o.x - (f.x + f.w), f.x - (o.x + o.w))), gy = Math.max(0, Math.max(o.y - (f.y + f.d), f.y - (o.y + o.d))); dd = Math.hypot(gx, gy); }
-      if (dd < 18) { o.heat += (dd < 4 ? 0.9 : dd < 10 ? 0.55 : 0.25) * dt * (o.oiled ? 3 : 1); o.heatT = G.t; }
-    }
     // damage creatures standing in it
     for (const e of G.enemies) {
       if (e.dead || e.flying && e.kind !== 'moth') continue;
@@ -371,7 +364,6 @@ function igniteFurn(f) {
     for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; G.fires.push({ x: cx + Math.cos(a) * 14, y: cy + Math.sin(a) * 10, r: 12, life: 7, burning: true, oil: true }); }
     for (const e of G.enemies) if (!e.dead && dist(e.x, e.y, cx, cy) < 36) damageEnemy(e, 3, cx, cy, { knock: 120, burn: true, fire: true });
     if (G.player && dist(G.player.x, G.player.y, cx, cy) < 30) hurtPlayer(0.5, cx, cy, 'Caught in the blast.');
-    for (const o of G.room.furn) { if (o !== f && !o.charred && dist(cx, cy, o.x + o.w / 2, o.y + o.d / 2) < 40) o.heat += 5; }
     noise(cx, cy, 220);
   }
 }
