@@ -41,7 +41,7 @@ const EL = {
   hat: '#6a4428', hatL: '#8c5f38', hatH: '#a8784a', hatD: '#44291a', band: '#2a1810',
   coat: '#1b4f52', coatL: '#2a6e6a', coatH: '#3a8a80', coatD: '#123a3e', coatDD: '#0b282c',
   scarf: P.orange2, scarfD: P.orange, scarfH: '#f4a060', skin: P.skin, skinD: P.skinD, skinH: '#f0c4a0', hair: '#4a2c1e', hairL: '#6a4230',
-  boot: '#5a1e1e', bootL: '#7a2e28', bootD: '#341010', pack: '#6a4126', packL: '#87573a', packH: '#a06c48', packD: '#4a2c18',
+  boot: '#5a3a22', bootL: '#7a5232', bootD: '#342214', pack: '#6a4126', packL: '#87573a', packH: '#a06c48', packD: '#4a2c18',
   tube: P.paper, tubeD: P.paperD, cap: P.red2, trou: '#2b2622', trouD: '#1c1916', brass: P.brass2, brassH: P.brass3, lens: P.turq, lensH: P.turq2, rim: '#2a1a12'
 };
 
@@ -141,7 +141,7 @@ function drawPlayer(ctx, sx, sy, st, t) {
   } else {
     // side profile (facing right; mirrored for left)
     const stride = moving ? [2, 0, -2, 0][step] : 0;
-    q.r(-1 - stride, -3 + (step === 2 ? -1 : 0), 3, 3, EL.bootD); q.r(-1 - stride, -1 + 0, 4, 1, '#200808');
+    q.r(-1 - stride, -3 + (step === 2 ? -1 : 0), 3, 3, EL.bootD); q.r(-1 - stride, -1 + 0, 4, 1, '#1c120a');
     q.r(-2 + stride, -3 + (step === 0 ? -1 : 0), 4, 3, EL.boot); q.r(-2 + stride, -3 + (step === 0 ? -1 : 0), 4, 1, EL.bootL); q.r(-2 + stride, -1 + (step === 0 ? -1 : 0), 4, 1, EL.bootD);
     q.r(-2, -5, 4, 2, EL.trou); q.p(-2, -4, EL.trouD);
     const lean = run && moving ? 1 : 0, L = lean;
