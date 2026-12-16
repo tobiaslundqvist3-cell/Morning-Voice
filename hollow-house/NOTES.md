@@ -89,7 +89,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
     needed, an overlay, a card branch in `drawLandmarkCard`; then run `tools/landmarks.js`.
 - **Puzzle rooms** (`makePuzzle` and `buildPuzzle` in room.js; `tryPuzzle` in game.js; `UI.puzzle` and `UI.note`).
   11×9 tiles, `PUZZLE_ARCH`: green silk walls with gold damask, gilt frieze and mahogany panels (`drawPuzzleWall`), and
-  a veined marble floor with a brass-and-bone star inlaid under the mechanism (`drawInlayTile`). Two lit candelabras at
+  a veined marble floor with a brass-and-bone star inlaid under the mechanism (`drawInlayTile`). Two candelabras (unlit) at
   the back, a desk with a chair, one tall piece, a portrait. The `mechanism` furniture (24×14, metal, drawn by
   `drawMechanism` in art.js) stands in the middle on a plinth. EXAMINE opens its screen (mode 'puzzle', the game pauses).
   The sealed chest stands against the back wall between the two N doors; puzzle doors keep 2 tiles clear of the middle.
@@ -119,7 +119,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
   room's chest, relics, weapons, shards or pages.
 - **Merchant** (room type `merchant`, card "Merchant", gold on oxblood). From depth 3, 16% of door sets swap one non-passage
   card for him, and never within 4 rooms of the last time he was dealt (`G.run.sinceMerchant`, reset when dealt or entered).
-  About 2 merchant cards per 20 rooms. His room (`buildMerchant`): small, two lit candelabras, a `stall` furniture piece (stone,
+  About 2 merchant cards per 20 rooms. His room (`buildMerchant`): small, two candelabras (unlit), a `stall` furniture piece (stone,
   so it never burns; `drawFurn` hands it to `drawMerchant`: the hooded Pedlar, his pack, the cart, a swaying lantern that also
   lights the room). No creatures. TRADE opens `UI.merchant` (mode 'trade' pauses the game).
   Wares (`MERCHANT_WARES` in data.js, ITEMS kind `exclusive`, kept in `G.run.ex`, gone when the expedition ends), three per
@@ -145,6 +145,8 @@ These notes help a fresh session pick up the work. Read this file first, then th
   It burns enemies, lights lightables, and ignites furniture except flat furniture (rugs). Hold and drag still throws.
 - **LIGHT prompt.** While holding a torch, the interact button reads LIGHT near lightables (braziers etc.) and burnable furniture.
   The range is larger in puzzle rooms and for door-hiding shelves.
+- **Every candelabra starts unlit** (the user: "make all the candelabras lightable"). Puzzle, merchant and landmark
+  rooms used to set `lit: true`, and a lit one offers no LIGHT, so those could never be lit. Never pre-light one.
 - **`lightable` is now copied onto furniture** (`makeFurn`). Before, no candelabra or brazier ever had it, so none could
   be lit, give light, or be snuffed, and rooms built with `lit: true` (the merchant's) stayed dark.
 - **Camp.** A close-up scene. Elias is the in-game sprite at 3× scale, sitting on a log by the fire next to his tent.
@@ -169,6 +171,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
   - `landmarks.js`: every landmark over 60 seeds (identical layout, every door, the bell, the chest, pickups and
     creatures reachable, nothing buried in furniture), how often they are dealt, in-game shots, whole-room renders
     (`lm-*-whole.png`) and card rows. `ONLY=chandlery` limits the shots.
+  - `candelabras.js`: every candelabra in every room kind (incl. landmarks) starts unlit, offers LIGHT, and lights
   - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
   - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`

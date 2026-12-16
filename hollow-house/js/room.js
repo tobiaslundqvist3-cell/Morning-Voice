@@ -556,9 +556,9 @@ function buildPuzzle(R, spec, r, add, placeDecor, set) {
   const pz = R.puzzle = makePuzzle(kind, r);
   const cx = (W * TILE) / 2;
   pz.mech = add('mechanism', cx - 12, 4 * TILE + 10, { keep: true, puzzle: kind });
-  // a candelabra burning in each back corner; the front of the room stays dim
-  add('candelabra', TILE + 3, 2 * TILE + 4, { keep: true, lit: true });
-  add('candelabra', (W - 2) * TILE + 5, 2 * TILE + 4, { keep: true, lit: true });
+  // a candelabra in each back corner, waiting to be lit; the front of the room stays dim
+  add('candelabra', TILE + 3, 2 * TILE + 4, { keep: true });
+  add('candelabra', (W - 2) * TILE + 5, 2 * TILE + 4, { keep: true });
   // the writing desk with the first note on it, and its chair
   const west = r.chance(0.5);
   const desk = add('desk', west ? TILE + 2 : (W - 1) * TILE - 28, 5 * TILE + 4, { keep: true });
@@ -610,7 +610,7 @@ function buildMerchant(R, spec, r, add, placeDecor, placeFree, tileFree) {
   R.merchant = { x: best + 20, y: sy - 2, stall, wares: (spec.wares || []).map(w => ({ id: w.id, price: w.price, sold: false })), greeted: false, seed: spec.seed };
   placeDecor('curtain', 1); placeDecor('portrait', r.int(0, 1));
   add('rug', clamp(best - 4, TILE + 2, (W - 1) * TILE - 50), sy + 18, { keep: true });
-  for (const dx of [-26, 50]) { const x = best + dx; if (x > TILE && x < (W - 2) * TILE) placeFree('candelabra', 20, { region: [x - 6, sy + 2, x + 14, sy + 30], extra: { lit: true, keep: true } }); }
+  for (const dx of [-26, 50]) { const x = best + dx; if (x > TILE && x < (W - 2) * TILE) placeFree('candelabra', 20, { region: [x - 6, sy + 2, x + 14, sy + 30], extra: { keep: true } }); }
   for (let i = 0; i < 2; i++) placeFree(r.pick(['crate', 'barrel', 'crate']), 30, { margin: 8 });
 }
 

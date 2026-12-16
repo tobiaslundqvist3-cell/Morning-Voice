@@ -40,7 +40,7 @@ const LANDMARKS = {
       ['sacks', 78, 150],
       ['barrel', 236, 156], ['barrel', 250, 168], ['barrel', 234, 182],
       ['crate', 26, 176], ['crate', 44, 184],
-      ['candelabra', 200, 110, { lit: true }]
+      ['candelabra', 200, 110]
     ],
     torch: [[128, 118, 12], [150, 118, 12], [60, 176, 0], [212, 70, 0]], stone: [[96, 92], [180, 176]],
     small: [[32, 52, 0], [246, 52, 0], [222, 150, 0]], curio: [[170, 118, 12]],
@@ -58,7 +58,7 @@ const LANDMARKS = {
       ['butcherblock', 106, 104],
       ['sacks', 208, 166], ['crate', 180, 176], ['crate', 222, 64],
       ['chair', 92, 110], ['chair', 140, 110],
-      ['sidetable', 30, 150], ['candelabra', 34, 60, { lit: true }]
+      ['sidetable', 30, 150], ['candelabra', 34, 60]
     ],
     torch: [[116, 108, 12], [228, 70, 13], [36, 154, 10]], stone: [[160, 150], [60, 90]],
     small: [[128, 110, 12], [190, 52, 0], [92, 50, 0], [228, 68, 13]], curio: [[100, 150, 0], [166, 64, 0]],
@@ -74,7 +74,7 @@ const LANDMARKS = {
       ['stage', 64, 50, { glow: { r: 70, i: 0.5, color: [255, 190, 120], dy: 26 } }],
       ...[0, 1, 2].flatMap(row => [0, 1, 2, 4, 5, 6].map(c => ['seat', 92 + c * 16, 100 + row * 24])),
       ['costumerack', 22, 112], ['costumerack', 236, 96],
-      ['candelabra', 54, 94, { lit: true }], ['candelabra', 254, 56, { lit: true }]
+      ['candelabra', 54, 94], ['candelabra', 254, 56]
     ],
     torch: [[70, 200, 0]], stone: [[250, 124]],
     small: [[40, 134, 0]], curio: [[100, 62, 8], [144, 62, 8], [188, 62, 8], [252, 204, 0]],
@@ -93,7 +93,7 @@ const LANDMARKS = {
       ['displaycase', 28, 80, { variant: 0 }], ['displaycase', 28, 166, { variant: 1 }], ['displaycase', 222, 96, { variant: 2 }],
       ['gunrack', 86, 33],
       ['armchair', 96, 64], ['armchair', 154, 74], ['sidetable', 196, 130],
-      ['candelabra', 240, 100, { lit: true }]
+      ['candelabra', 240, 100]
     ],
     torch: [[204, 130, 10]], stone: [[70, 170]],
     small: [[204, 134, 10]], curio: [[38, 84, 16], [38, 170, 16], [232, 100, 16]],
