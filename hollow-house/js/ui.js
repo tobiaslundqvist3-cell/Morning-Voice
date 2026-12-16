@@ -228,7 +228,7 @@ const UI = (() => {
     const wrap = push(p, { cls: 'dim', onClose: () => { clearInterval(anim); if (!picked) onCancel(); } });
     const cards = $('.cards', p), cvs = [], els = [];
     choices.forEach((c, i) => {
-      const card = h('button', 'card k-' + c.type + (calm ? '' : ' deal'));
+      const card = h('button', 'card k-' + c.type + (c.landmark ? ' lmk' : '') + (calm ? '' : ' deal'));
       const [cv, cx] = makeCanvas(96, 128); cv.className = 'card-art';
       drawCard(cx, c, 0); cvs.push([cx, c]);
       card.appendChild(cv);
@@ -236,6 +236,7 @@ const UI = (() => {
       const [tag, finds] = cardBlurb(c);
       card.appendChild(h('div', 'card-text', `
         <div class="c-type">${ROOM_TYPES[c.type].label}</div>
+        ${c.landmark ? `<div class="c-rare">✦ ${c.name} ✦</div>` : ''}
         ${tag ? `<div class="c-tag">${tag}</div>` : ''}
         <div class="c-meta"><span>Danger</span>${danger}</div>
         ${finds.length ? `<div class="c-finds"><span>Possible finds</span><div>${finds.map(id => img(id, 2, 'fi')).join('')}</div></div>` : ''}

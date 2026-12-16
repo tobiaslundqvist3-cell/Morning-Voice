@@ -54,6 +54,10 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
 - **Puzzles.** Small, richly kept rooms with one mechanism in the middle: a cipher box, a board of
   carved signs, or a stopped clock. Examine it to bring up its screen. The answer is in the notes
   left in the room (one of them usually in the dark). Three wrong tries let something out of it.
+- **Landmarks.** Rarely, a door card is edged in gold: one of the house's landmark rooms, always
+  built exactly the same way and drawn with extra care. The Chandlery and the Silver Pantry are
+  full of supplies; the Puppet Theatre and the Trophy Room hold rare things, and are watched.
+  Each turns up at most once an expedition.
 - **Extraction.** Some rooms hold a Bell-Cage. Pull the cord, wait while it descends, then
   board it. If you die, you lose everything in your satchel.
 - **Camp.** From camp you prepare your loadout (weapon and relic), keep relics and shards in storage,
@@ -76,6 +80,7 @@ js/light.js    visibility polygons + light compositing
 js/art.js      player, furniture, props, bell-cage (pixel art in code)
 js/art2.js     creatures, bosses, icons, card emblems, camp, title
 js/cards.js    door card pictures
+js/landmarks.js the fixed, hand-made landmark rooms
 js/world.js    player, torches, fire, projectiles
 js/enemies.js  creature and boss AI
 js/ui.js       menus, journal, camp stations (HTML overlay)

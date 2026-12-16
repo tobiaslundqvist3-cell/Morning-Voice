@@ -147,6 +147,7 @@ function cardRoom(ctx, c, x, y, w, h, r, t) {
 
 // ── the scenes ───────────────────────────────────────────────────────────────────
 function drawCardScene(ctx, c, x, y, w, h, r, t) {
+  if (c.landmark && typeof drawLandmarkCard === 'function') return drawLandmarkCard(ctx, c, x, y, w, h, r, t);
   const kind = c.type;
   if (kind === 'resource') {
     // the room, warmly lit, with the supplies set out in front

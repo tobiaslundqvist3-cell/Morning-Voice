@@ -43,7 +43,9 @@ function Room(spec) {
   const R = { spec, type: spec.type, arch: spec.arch, name: spec.name, depth: spec.depth, rng: r,
     furn: [], doors: [], pickups: [], traps: [], spawns: [], props: [], decals: [], puzzle: null, bell: null, chest: null, messages: [] };
   let W, H;
-  if (spec.type === 'puzzle') { W = 11; H = 9; }
+  const lmk = spec.landmark && typeof LANDMARKS !== 'undefined' ? LANDMARKS[spec.landmark] : null;
+  if (lmk) { W = lmk.w; H = lmk.h; }
+  else if (spec.type === 'puzzle') { W = 11; H = 9; }
   else if (spec.type === 'boss') { W = 22; H = 16; }
   else if (spec.type === 'final') { W = 20; H = 17; }
   else if (spec.type === 'start') { W = 16; H = 14; }
@@ -74,7 +76,7 @@ function Room(spec) {
   const reserve = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) reserved[y * W + x] = 1; };
 
   // ── architecture variation
-  if (spec.type === 'resource' || spec.type === 'risk') {
+  if ((spec.type === 'resource' || spec.type === 'risk') && !lmk) {
     const feats = r.int(0, 2);
     for (let f = 0; f < feats; f++) {
       const k = r();
@@ -120,6 +122,7 @@ function Room(spec) {
 
   // ── entrance (south)
   let ex = spec.type === 'puzzle' || spec.type === 'boss' || spec.type === 'final' || spec.type === 'start' ? (W >> 1) : r.int(3, W - 4);
+  if (lmk) ex = lmk.ex;
   if (turn) ex = turn.right ? r.int(2, Math.max(2, turn.bw - 1)) : r.int(Math.min(W - 3, turn.x0 + 1), W - 3);
   R.entrance = { tx: ex, ty: H - 1 };
   R.doors.push({ kind: 'entrance', side: 'S', tx: ex, ty: H - 1, open: false });
@@ -141,7 +144,8 @@ function Room(spec) {
   const sides = passage && spec.form === 'hall' ? r.shuffle(['W', 'E']).concat('N')
     : turn ? (turn.right ? ['E', 'N', 'W'] : ['W', 'N', 'E']) : r.shuffle(['N', 'W', 'E']);
   const chosen = [];
-  for (let i = 0; i < exitCount && cands.length; i++) {
+  if (lmk) for (const [side, n] of lmk.exits) chosen.push(side === 'N' ? { side, tx: n, ty: 1 } : { side, tx: side === 'W' ? 0 : W - 1, ty: n });
+  for (let i = 0; i < exitCount && cands.length && !lmk; i++) {
     const side = spec.type === 'puzzle' || spec.type === 'boss' || spec.type === 'final' ? 'N' : sides[i % 3];
     let pool = cands.filter(c => c.side === side && (!turn || Math.abs(c.tx - ex) + Math.abs(c.ty - (H - 1)) > 7) && !chosen.some(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty) < 4));
     if (!pool.length) pool = cands.filter(c => !chosen.some(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty) < 4));
@@ -166,11 +170,11 @@ function Room(spec) {
   // a bookshelf that has to burn.
   const exitsNow = R.doors.filter(d => d.kind === 'exit');
   R.lockPlan = [];
-  const ordinary = spec.type === 'resource' || spec.type === 'risk' || spec.type === 'vault';
+  const ordinary = (spec.type === 'resource' || spec.type === 'risk' || spec.type === 'vault') && !lmk;
   if (ordinary && spec.depth >= 1 && exitsNow.length >= 2 && r.chance(0.26 + Math.min(0.2, spec.depth * 0.02))) {
     const d = r.pick(exitsNow); d.locked = true; R.lockPlan.push(d);
   }
-  if ((spec.type === 'resource' || spec.type === 'risk') && spec.depth >= 1 && exitsNow.length === 2 && r.chance(spec.greenChance != null ? spec.greenChance : 0.6)) {
+  if (ordinary && spec.type !== 'vault' && spec.depth >= 1 && exitsNow.length === 2 && r.chance(spec.greenChance != null ? spec.greenChance : 0.6)) {
     const used = new Set(exitsNow.map(d => d.side));
     const shelfOK = c => c.side === 'N' && at(c.tx - 1, 2) === 0 && at(c.tx + 1, 2) === 0 && at(c.tx - 1, 1) === 1 && at(c.tx + 1, 1) === 1;
     const bestOf = list => {
@@ -199,7 +203,7 @@ function Room(spec) {
 
   // ── a way down: a trapdoor in the floor (perhaps under a rug), or a crawl-hole low in the north wall
   // that only shows in strong light. Both lead to the rooms under the house.
-  if ((spec.type === 'resource' || spec.type === 'risk') && spec.depth >= 2 && r.chance(spec.hatchChance != null ? spec.hatchChance : 0.16)) {
+  if (ordinary && spec.type !== 'vault' && spec.depth >= 2 && r.chance(spec.hatchChance != null ? spec.hatchChance : 0.16)) {
     const v = spec.hatchKind || (r() < 0.4 ? 'open' : r() < 0.6 ? 'rug' : 'tunnel');
     if (v === 'tunnel') {
       const ok = [];
@@ -269,10 +273,11 @@ function Room(spec) {
   for (const d of R.doors) if (d.hidden) { const f = add('bookshelf', d.tx * TILE - 6, 2 * TILE + 1, { keep: true, hidesDoor: d }); f.seed = 7; }
 
   // ── contents by type
-  const A = spec.type === 'under' ? UNDER_ARCH : spec.type === 'puzzle' ? PUZZLE_ARCH : ARCH[spec.arch] || ARCH.parlor;
+  const A = lmk ? lmk : spec.type === 'under' ? UNDER_ARCH : spec.type === 'puzzle' ? PUZZLE_ARCH : ARCH[spec.arch] || ARCH.parlor;
   R.wall = A.wall; R.trim = A.trim; R.floor = A.floor;
 
-  if (spec.type === 'puzzle') buildPuzzle(R, spec, r, add, placeDecor, set);
+  if (lmk) buildLandmark(R, spec, r, add);
+  else if (spec.type === 'puzzle') buildPuzzle(R, spec, r, add, placeDecor, set);
   else if (spec.type === 'boss') buildBossRoom(R, r, add, placeDecor, placeFree);
   else if (spec.type === 'final') buildFinalRoom(R, r, add, placeDecor, placeFree);
   else if (passage) buildPassage(R, spec, r, placeDecor, placeFree);
@@ -335,7 +340,8 @@ function Room(spec) {
   ensureConnectivity(R, occ);
 
   // ── the Bell-Cage: extraction
-  if (spec.bell) placeBell(R, r, overlaps, tileFree, add);
+  if (spec.bell && lmk) R.bell = { x: lmk.bell[0], y: lmk.bell[1], w: 24, d: 20, state: 'up', t: 0 };
+  else if (spec.bell) placeBell(R, r, overlaps, tileFree, add);
 
   // ── contents
   if (spec.type === 'start') {
@@ -345,8 +351,9 @@ function Room(spec) {
   if (ordinary) stockRoom(R, spec, r);
   if (passage) stockPassage(R, spec, r);
   if (spec.type === 'under') stockUnder(R, spec, r);
+  if (lmk) stockLandmark(R, spec, r);
   // floor detail decals (dust, scraps, cracks)
-  for (let i = 0; i < W * H / 10; i++) R.decals.push({ k: r.int(0, 5), x: r.int(TILE + 2, (W - 1) * TILE - 4), y: r.int(2 * TILE + 2, (H - 1) * TILE - 4) });
+  for (let i = 0; i < W * H / 10 && !lmk; i++) R.decals.push({ k: r.int(0, 5), x: r.int(TILE + 2, (W - 1) * TILE - 4), y: r.int(2 * TILE + 2, (H - 1) * TILE - 4) });
 
   // light-solid grid: wall faces (with wall above and floor below) let light fall on them
   const ls = new Uint8Array(W * H);
@@ -701,7 +708,7 @@ function buildFinalRoom(R, r, add, placeDecor, placeFree) {
 function renderRoomBG(R) {
   const W = R.w, H = R.h;
   const [c, x] = makeCanvas(W * TILE, H * TILE);
-  const seed = R.spec.seed & 0xffff;
+  const seed = R.landmark ? 4242 : R.spec.seed & 0xffff;
   const at = R.at;
   for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
     const X = tx * TILE, Y = ty * TILE;
@@ -724,12 +731,14 @@ function renderRoomBG(R) {
     if (face) drawWallFace(x, R, X, Y, tx, ty, seed);
     else drawWallTop(x, R, X, Y, tx, ty);
   }
+  if (R.landmark && LM_OVERLAY[R.landmark]) LM_OVERLAY[R.landmark](x, R);
   return c;
 }
 
 function drawFloorTile(x, kind, X, Y, tx, ty, seed, R) {
   const n = (a, b) => hash2(tx * 16 + a, ty * 16 + b, seed);
   if (kind === 'inlay') return drawInlayTile(x, X, Y, tx, ty, seed, R);
+  if (typeof LM_FLOORS !== 'undefined' && LM_FLOORS[kind]) return LM_FLOORS[kind](x, X, Y, tx, ty, seed);
   if (kind === 'parquet') {
     // long oak boards running east-west, each with its own tone and a grain line; joints are quiet
     const tones = ['#4f3120', '#553522', '#5b3a25', '#4b2e1e', '#583723'];
@@ -909,6 +918,7 @@ function drawWallTop(x, R, X, Y, tx, ty) {
 function drawWallFace(x, R, X, Y, tx, ty, seed) {
   if (R.type === 'under') return drawRockFace(x, R, X, Y, tx, ty, seed);
   if (R.type === 'puzzle') return drawPuzzleWall(x, R, X, Y, tx, ty, seed);
+  if (R.landmark) return drawLandmarkWall(x, R, X, Y, tx, ty, seed);
   // wallpaper above, wainscot panel below, crown moulding and skirting
   const [w1, w2] = R.wall;
   x.fillStyle = w1; x.fillRect(X, Y, 16, 16);

@@ -286,6 +286,7 @@ function drawFurn(ctx, f, sx, sy, t, L) {
   if (f.charred) { drawCharred(ctx, f, x, y, t); return; }
   if (type === 'stall') { drawMerchant(ctx, f, x, y, t); return; }
   if (type === 'mechanism') { drawMechanism(ctx, f, x, y, t); return; }
+  if (typeof LM_DRAW !== 'undefined' && LM_DRAW[type]) { LM_DRAW[type](ctx, f, x, y, t); return; }
   const W = woodCols(f);
   switch (type) {
     case 'rug': {

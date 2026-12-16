@@ -104,6 +104,7 @@ const ARCH_TRAITS = {
 };
 // What a door card says: a short line under the room type, and the things you might find there (icons).
 function cardBlurb(c) {
+  if (c.landmark) { const L = LANDMARKS[c.landmark]; return [L.tag, L.finds]; }
   if (c.type === 'resource') return ['Supplies', ['torch', 'stone', 'oil', 'camphor']];
   if (c.type === 'risk') return ['Rare items', ['locket', 'wren', 'astrolabe', 'ember']];
   if (c.type === 'puzzle') return ['A locked mechanism', ['chest', 'note']];
@@ -224,10 +225,12 @@ function makeChoices(green) {
   if (d < 2) ch[1].danger = 2;
   // now and then one of the three is only a passage: a hall, a nook or a turn
   if (r.chance(0.35)) ch[r.pick([0, 1, 1, 2])] = makePassage(d, r);
+  // rarely, one of the house's landmark rooms: always built the same way, offered once an expedition at most
+  for (const c of ch) if (maybeLandmark(c, d, r).landmark) { G.run.landmarks.push(c.landmark); c.desc = LANDMARKS[c.landmark].desc; break; }
   // and now and then a lantern behind one of them: the merchant, never twice in four rooms
   if (d >= 3 && (G.run.sinceMerchant || 0) >= 4 && r.chance(0.16)) {
     G.run.sinceMerchant = 0; // dealt is enough: he does not turn up again for a while, whether or not you go in
-    const slots = [0, 1, 2].filter(i => ch[i].type !== 'passage');
+    const slots = [0, 1, 2].filter(i => ch[i].type !== 'passage' && !ch[i].landmark);
     ch[r.pick(slots)] = { type: 'merchant', arch: 'parlor', seed: r.int(1, 1e9), depth: d, name: r.pick(MERCHANT_NAMES), danger: 1, reward: 'Rare wares, at a price',
       desc: r.pick(['A lantern burns behind this door, and someone is humming. Coins clink.', 'A pedlar has set up his cart in here, as if the house were a crossroads.', 'Warm light under the door, and the smell of pipe smoke and lamp oil.']) };
   }
@@ -259,7 +262,7 @@ function roomDesc(arch, type, r) {
 
 function specFromChoice(c) {
   const d = G.run.depth + 1, r = RNG(c.seed ^ 0xabc);
-  const spec = { type: c.type, arch: c.arch, name: c.name, depth: d, seed: c.seed, bell: c.bell, puzzle: c.puzzle, form: c.form };
+  const spec = { type: c.type, arch: c.arch, name: c.name, depth: d, seed: c.seed, bell: c.bell, puzzle: c.puzzle, form: c.form, landmark: c.landmark };
   if (c.type === 'merchant') spec.wares = merchantWares(r);
   if (c.type === 'under') {
     spec.enemies = c.form === 'warren' ? enemiesFor('risk', d + 1, r).filter(e => e !== 'mimic')
@@ -984,6 +987,7 @@ function collectLights() {
       const ramp = Math.min(1, (f.fuelMax - f.fuel) / 2), fade = Math.min(1, f.fuel / 4);
       get(f, { x: f.x + f.w / 2, y: f.decor ? 2 * TILE + 4 : f.y + f.d / 2, r: (62 + Math.min(46, f.w * 1.1)) * (0.5 + 0.5 * ramp) * (0.4 + 0.6 * fade), i: 1.1, seed: f.seed, flame: true, big: true });
     } else if (f.lightable && f.lit) get(f, { x: f.x + f.w / 2, y: f.y + f.d, r: f.type === 'brazier' ? 70 : 62, i: 0.85, seed: f.seed, flame: true });
+    else if (f.glow) get(f, { x: f.x + f.w / 2, y: f.y + (f.glow.dy || 0), r: f.glow.r, i: f.glow.i, color: f.glow.color, seed: f.seed, flame: !!f.glow.flame });
     else if (f.type === 'window') get(f, { x: f.x + 7, y: 2 * TILE + 6, r: 58, i: 0.32, color: [120, 175, 210], steady: true, seed: 0 });
   }
   if (R.merchant) get(R.merchant, { x: R.merchant.x + 14, y: R.merchant.y + 4, r: 96, i: 0.9, seed: 5, flame: true });

@@ -23,6 +23,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
 | `js/art.js` | explorer sprite (`EL` palette, `drawHat`), doors (`DC_`/`GC`, padlocks, glow), furniture, chests (`CHEST` tiers), crates, `drawWeapon` |
 | `js/art2.js` | creatures, bosses, icons (`drawIcon`), card emblems (`drawEmblem`), title |
 | `js/cards.js` | door card pictures (`drawCard`, 96×128): frame, then a scene of the room behind the door |
+| `js/landmarks.js` | landmark rooms: `LANDMARKS` data, their furniture (`FURN` additions, `LM_DRAW`), floors (`LM_FLOORS`), walls (`LM_WALLS`), wall overlays (`LM_OVERLAY`), stocking, card pictures, dealing (`maybeLandmark`) |
 | `js/camp.js` | camp close-up on its own `#scene` canvas: Elias on a log, fire, tent, chest, tree, house, night sky. Per-pixel Bayer-dithered lighting (`lev=14`) |
 | `js/world.js` | player, melee (`swingState` timeline, shared by hits and render), torch strike, torches, fire, projectiles, crate breaking, charring |
 | `js/enemies.js` | creature and boss AI (the Curator early, Theodric Vane final) |
@@ -66,6 +67,26 @@ These notes help a fresh session pick up the work. Read this file first, then th
   (`updateTrapsForEnemies`). Bosses and flying creatures are immune. Sprung traps stay shut and are harmless.
 - **Interaction priority.** `findInteract` picks the nearest target, but LIGHT only wins when nothing else is in reach.
   An item on burnable furniture reads TAKE first, then LIGHT once it has been taken.
+- **Landmark rooms** (js/landmarks.js). The user asked for 2–3 hand-made Resource and High Risk rooms that are
+  "exactly the same all the time", with lots of detail, and rarer than ordinary rooms. Four so far:
+  Resource: **The Chandlery** (18×14, herringbone brick, plaster and timber walls, a wax vat on a glowing hearth,
+  candle shelves, dipping frames, a workbench, oil barrels) and **The Silver Pantry** (16×13, Delft tile floor,
+  glazed green tile walls, an iron range with pots, a dresser of blue plates, a jar shelf, a butcher block).
+  High Risk: **The Puppet Theatre** (18×15, stage boards, crimson walls with gold stars, a curtained stage with a
+  painted night and three swinging marionettes, footlights, rows of seats either side of a red aisle) and
+  **The Trophy Room** (17×14, parquet, lodge-green walls with mounted heads, a stone fireplace, a stuffed bear,
+  glass cases, a gun rack, a bearskin rug).
+  - Each entry fixes size, entrance column, exits, furniture (all `keep`, fixed seeds), floor and wall style, and
+    the *spots* where supplies, curios, creatures, traps (depth ≥ 3), the chest and the bell go. What turns up on
+    those spots still varies with the seed; the room itself never does (`R.landmark` gives a fixed bg seed; no decals).
+  - Room() skips architecture variation, random exits, locks, the green door, hatches, spare keys and random
+    chests for a landmark, then calls `buildLandmark` and `stockLandmark`. A mimic becomes a hollowling there.
+  - Furniture can carry `glow: { r, i, color, flame, dy }`, a light source `collectLights` picks up.
+  - Dealing: `maybeLandmark` in `makeChoices`, depth ≥ 2, 6% per Resource/Risk card, and each landmark at most once
+    an expedition (`G.run.landmarks`, marked when dealt). About 9% of card rows, ~1.2 per 14-room run. Cards get
+    the `lmk` class (gold edge), a `✦ name ✦` line and a picture from `drawLandmarkCard`.
+  - To add one: an entry in `LANDMARKS`, any new furniture in the `FURN` block and `LM_DRAW`, a floor/wall style if
+    needed, an overlay, a card branch in `drawLandmarkCard`; then run `tools/landmarks.js`.
 - **Puzzle rooms** (`makePuzzle` and `buildPuzzle` in room.js; `tryPuzzle` in game.js; `UI.puzzle` and `UI.note`).
   11×9 tiles, `PUZZLE_ARCH`: green silk walls with gold damask, gilt frieze and mahogany panels (`drawPuzzleWall`), and
   a veined marble floor with a brass-and-bone star inlaid under the mechanism (`drawInlayTile`). Two lit candelabras at
@@ -145,6 +166,9 @@ These notes help a fresh session pick up the work. Read this file first, then th
   - `merchant.js`: how often he is dealt, his rooms, the panel, payment, every ware's effect, shots
   - `puzzles.js`: 900 puzzle rooms (exits, chest clear of doors, everything reachable, a hidden note), each kind played
     through its screen (no notes, both notes, three wrong tries and the hollowling, the right answer, chest opens), shots
+  - `landmarks.js`: every landmark over 60 seeds (identical layout, every door, the bell, the chest, pickups and
+    creatures reachable, nothing buried in furniture), how often they are dealt, in-game shots, whole-room renders
+    (`lm-*-whole.png`) and card rows. `ONLY=chandlery` limits the shots.
   - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
   - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`
