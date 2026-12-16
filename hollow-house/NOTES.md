@@ -101,6 +101,13 @@ These notes help a fresh session pick up the work. Read this file first, then th
     in phase 2 a dive. Swarms of mothlings go for the brightest light; a mothling that reaches a lit pillar burns.
   - Phase 2 at half health: every flame in the room is snuffed, a swarm of 6, his eyespots glow in the dark.
   - Drops: shard 3 (or an astrolabe if owned), a wren and the first missing relic; then the bell comes down.
+- **Boss Trials** (`TRIALS`, `openTrials`, `startTrial`, `trialWon`, `leaveTrials` in game.js; `UI.trialEnd`). The user
+  asked for a shortcut to play every boss. A "Boss Trials" button on the title screen and in camp opens a card picker
+  (the door-card UI with a custom heading). Picking one starts a run straight in that boss's room with a fixed kit
+  (60 torches, 20 stones, 2 oil, 1 camphor, at least 4 hearts, all weapons). Winning, falling, or "Leave the trial" in
+  the pause menu opens a panel: fight again, choose another boss, leave. Nothing is kept: `G.trialSave` holds the save
+  as it was, `save()` does nothing while it is set, and `leaveTrials` puts it back once the room is gone. In a trial
+  `onBossDown` goes to `trialWon` (no shards, drops, bells or counters). New bosses: add an entry to `TRIALS`.
 - **Puzzle rooms** (`makePuzzle` and `buildPuzzle` in room.js; `tryPuzzle` in game.js; `UI.puzzle` and `UI.note`).
   11×9 tiles, `PUZZLE_ARCH`: green silk walls with gold damask, gilt frieze and mahogany panels (`drawPuzzleWall`), and
   a veined marble floor with a brass-and-bone star inlaid under the mechanism (`drawInlayTile`). Two candelabras (unlit) at
@@ -187,6 +194,8 @@ These notes help a fresh session pick up the work. Read this file first, then th
     (`lm-*-whole.png`) and card rows. `ONLY=chandlery` limits the shots.
   - `mothlord.js`: chapel layout over 60 seeds, when he is dealt, every mechanic live (height, lure, swarm, gust,
     burn, phase 2, death and drops), shots `ml-*.png`
+  - `boss-trials.js`: the title and camp buttons, every boss's trial room, a win and a fall, fight again, leaving,
+    and the save byte-for-byte unchanged afterwards
   - `candelabras.js`: every candelabra in every room kind (incl. landmarks) starts unlit, offers LIGHT, and lights
   - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`

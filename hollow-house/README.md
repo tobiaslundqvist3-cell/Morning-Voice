@@ -72,6 +72,9 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
   - Theodric Vane, the lost explorer who came before you, fought in three phases. He turns
     your own torches and fire against you. Reaching him needs True North, a key forged from three shards.
 
+**Boss Trials.** The title screen and camp have a Boss Trials button: pick any boss and fight it
+straight away with a full kit. Nothing from a trial is saved.
+
 ## Code layout
 
 ```

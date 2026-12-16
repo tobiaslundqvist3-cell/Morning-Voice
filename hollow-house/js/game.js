@@ -9,7 +9,7 @@ function defaultSave() {
     runs: 0, deaths: 0, extractions: 0, deepest: 0, bossDown: 0, vaneDown: false, hints: {}, sound: true, totalFunding: 0 };
 }
 let S = (() => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.journal) return Object.assign(defaultSave(), s); } catch (e) {} return defaultSave(); })();
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { if (G.trialSave) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 
 // observations Elias writes down when he learns how the house works
 const OBS = {
@@ -73,6 +73,56 @@ function startRun() {
   }
 }
 
+// ── boss trials: fight any boss straight from the title or camp. Nothing is saved: the save is set aside
+// when a trial starts (save() does nothing meanwhile) and put back when you leave the trials.
+const TRIALS = {
+  curator: { type: 'boss', arch: 'gallery', name: 'The Shrouded Gallery', depth: 4, title: 'The Shrouded Curator', desc: 'Only hurt in the light. Fire burns its shroud away.' },
+  moth: { type: 'boss', boss: 'moth', arch: 'gallery', name: 'The Drowned Chapel', depth: 9, title: 'The Moth Lord', desc: 'Light the fire pillars to lure him down. Beware the swarm and the wind.' },
+  vane: { type: 'final', arch: 'study', name: 'The Unmapped Room', depth: 10, title: 'Theodric Vane', desc: 'The explorer who came before you. Three phases; he turns your fire against you.' }
+};
+function trialChoices() {
+  return Object.entries(TRIALS).map(([k, t]) => ({ type: t.type, boss: t.boss, arch: t.arch, name: t.title, danger: 5, seed: 1000 + k.length * 77, bell: true, trial: k, desc: t.desc }));
+}
+function openTrials(from) {
+  if (from) G.trialFrom = from;
+  UI.showChoices(trialChoices(), (c) => {
+    Audio.init();
+    UI.hideTitle(); UI.hideCamp();
+    fadeOut(() => { startTrial(c.trial); G.fade = 1; fadeIn(); });
+  }, () => { if (G.run) leaveTrials(); }, 'Boss Trials · choose your opponent');
+}
+function startTrial(key) {
+  if (!G.trialSave) G.trialSave = JSON.stringify(S);
+  const up = S.upgrades, hp = Math.max(4, 3 + (up.surgeon || 0)), T = TRIALS[key];
+  const weapons = Array.from(new Set(S.weapons.concat(['knife', 'sabre', 'poker'])));
+  G.run = {
+    depth: T.depth - 1, torches: 60, stones: 20, oil: 2, camphor: 1, maxHp: hp, hp, keys: 0, weapon: S.equip.weapon || 'knife', relic: S.equip.relic, bag: [], learned: {},
+    stats: { thrown: 0, burned: 0, kills: 0, shots: 0, rooms: 0 }, sinceBell: 0, sinceMerchant: 2, ex: [], prevName: 'Boss Trials', firstRun: false, weapons, trial: key, hasKey: true
+  };
+  G.player = null;
+  enterRoom({ type: T.type, boss: T.boss, arch: T.arch, name: T.name, depth: T.depth, seed: (rnd() * 1e9) | 0, bell: T.type === 'boss', exits: 1 }, null);
+  G.player.held = 1;
+  Audio.setAmbience(1);
+}
+function trialWon(e) {
+  if (e.kind === 'mothlord') {
+    for (const m of G.enemies) if (m.kind === 'mothling' && !m.dead) { m.dead = true; m.deathT = 0.4; }
+    burst(e.x, e.y, 70, { kind: 'dust', c: '#8a7a64', speed: 70, up: 30, life: 2, z: 20 });
+  }
+  showBanner(TRIALS[G.run.trial].title + ' falls', 'Trial complete');
+  const key = G.run.trial;
+  setTimeout(() => { if (G.run && G.run.trial === key && G.mode === 'run') { G.mode = 'summary'; UI.trialEnd(true, key); } }, 2600);
+}
+function retryTrial(key) { fadeOut(() => { startTrial(key); fadeIn(); }); }
+function leaveTrials() {
+  const restore = () => { if (G.trialSave) { const sound = S.sound; S = Object.assign(defaultSave(), JSON.parse(G.trialSave)); S.sound = sound; G.trialSave = null; save(); } };
+  const from = G.trialFrom || 'title'; G.trialFrom = null;
+  if (!G.run) { restore(); if (from === 'camp') UI.camp(); else UI.title(); return; }
+  Audio.setAmbience(0);
+  fadeOut(() => { G.room = null; G.run = null; G.player = null; G.boss = null; IN.aim = null; IN.stick = null; restore();
+    if (from === 'camp') goCamp(); else { G.mode = 'title'; G.fade = 1; fadeIn(); UI.title(); } });
+}
+
 function bagAdd(id, qty = 1) { const b = G.run.bag.find(o => o.id === id); if (b) b.qty += qty; else G.run.bag.push({ id, qty }); }
 function hasEx(id) { return !!(G.run && G.run.ex && G.run.ex.includes(id)); }
 function bagHas(id) { return G.run && G.run.bag.some(b => b.id === id); }
@@ -108,6 +158,7 @@ const ARCH_TRAITS = {
 };
 // What a door card says: a short line under the room type, and the things you might find there (icons).
 function cardBlurb(c) {
+  if (c.trial) return [c.desc, []];
   if (c.landmark) { const L = LANDMARKS[c.landmark]; return [L.tag, L.finds]; }
   if (c.type === 'resource') return ['Supplies', ['torch', 'stone', 'oil', 'camphor']];
   if (c.type === 'risk') return ['Rare items', ['locket', 'wren', 'astrolabe', 'ember']];
@@ -489,6 +540,7 @@ function killPlayer(why) {
   p.dead = true; p.deadT = 0; G.mode = 'dying';
   Audio.die(); shake(4);
   S.deaths++; save();
+  if (G.run.trial) { setTimeout(() => { G.mode = 'summary'; UI.trialEnd(false, G.run.trial, why); }, 2000); return; }
   setTimeout(() => fadeOut(() => {
     const lines = G.run.bag.map(b => [b.id, ITEMS[b.id].name + (b.qty > 1 ? ' ×' + b.qty : ''), 'Lost']);
     G.mode = 'summary'; Audio.setAmbience(0);
@@ -957,6 +1009,7 @@ function update(dt) {
   Audio.update(dt, flame);
 }
 function onBossDown(e) {
+  if (G.run.trial) { trialWon(e); return; }
   if (e.kind === 'curator') {
     S.bossDown++; save();
     G.run.beatCurator = true;

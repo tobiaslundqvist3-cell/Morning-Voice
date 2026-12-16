@@ -62,12 +62,13 @@ const UI = (() => {
         <h1>The Hollow House</h1>
         <div class="t-line"></div>
         <button class="brass big" id="t-start">${S.runs ? 'Continue the Survey' : 'Begin the Survey'}</button>
-        <div class="t-row"><button class="brass ghost" id="t-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button>${S.runs ? '<button class="brass ghost" id="t-reset">Burn the Notes</button>' : ''}</div>
+        <div class="t-row"><button class="brass ghost" id="t-trials">Boss Trials</button><button class="brass ghost" id="t-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button>${S.runs ? '<button class="brass ghost" id="t-reset">Burn the Notes</button>' : ''}</div>
         <div class="t-foot">Light is survival · Darkness is uncertainty · Knowledge is progression · Greed is dangerous</div>
         <div class="t-tip">Best played with headphones, slowly.</div>
       </div>`);
     root.appendChild(titleEl);
     $('#t-start').onclick = () => { Audio.init(); Audio.door(); titleEl.classList.add('out'); setTimeout(() => { titleEl.remove(); if (S.runs === 0) intro(); else goCamp(); }, 500); };
+    $('#t-trials').onclick = () => { Audio.init(); openTrials('title'); };
     $('#t-sound').onclick = (e) => { S.sound = S.sound === false; save(); Audio.setEnabled(S.sound); e.target.textContent = 'Sound: ' + (S.sound ? 'On' : 'Off'); };
     const rs = $('#t-reset'); if (rs) rs.onclick = () => confirm('Burn every note?', 'Your journal, map, camp and progress will be erased. The house will not remember you either.', 'Burn them', 'Keep them', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); });
   }
@@ -92,7 +93,7 @@ const UI = (() => {
       <div class="camp-top">
         <div class="plate funds">${img('astrolabe', 2)}<span>${S.funding}</span><small>Society funding</small></div>
         <div class="plate stats"><span>Expeditions ${S.runs}</span><span>Deepest room ${S.deepest}</span><span>Extractions ${S.extractions}</span></div>
-        <button class="brass ghost small" id="c-menu">Title</button>
+        <button class="brass ghost small" id="c-trials">Boss Trials</button><button class="brass ghost small" id="c-menu">Title</button>
       </div>
       <div class="spots"></div>
       <div class="camp-bottom"><button class="brass big" id="c-go">Enter the House</button></div>`);
@@ -106,6 +107,7 @@ const UI = (() => {
     }
     $('#c-go').onclick = () => prepare(true);
     $('#c-menu').onclick = () => { hideCamp(); title(); };
+    $('#c-trials').onclick = () => openTrials('camp');
     placeSpots(); requestAnimationFrame(placeSpots); document.fonts && document.fonts.ready.then(placeSpots);
     if (!S.hints.camp) { S.hints.camp = 1; save(); setTimeout(() => hint('This is camp. Pack from the expedition chest, read your journal, study the map. Then enter the house.'), 700); }
     if (S.shards.length >= 3 && !S.truenorth) setTimeout(() => hint('All three needle shards are at camp. Open Storage to reassemble the compass.'), 1600);
@@ -221,9 +223,9 @@ const UI = (() => {
   }
 
   // ── door choices: three illustrated artifacts
-  function showChoices(choices, onPick, onCancel) {
+  function showChoices(choices, onPick, onCancel, head) {
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const p = h('div', 'choices' + (choices.every(c => c.type === 'vault') ? ' green' : choices.every(c => c.type === 'under') ? ' under' : ''), `<div class="ch-glow"></div><div class="ch-head">Beyond this door…</div><div class="cards"></div><button class="brass ghost" id="ch-back">Step back</button>`);
+    const p = h('div', 'choices' + (choices.every(c => c.type === 'vault') ? ' green' : choices.every(c => c.type === 'under') ? ' under' : ''), `<div class="ch-glow"></div><div class="ch-head">${head || 'Beyond this door…'}</div><div class="cards"></div><button class="brass ghost" id="ch-back">Step back</button>`);
     let picked = false, anim = 0;
     const wrap = push(p, { cls: 'dim', onClose: () => { clearInterval(anim); if (!picked) onCancel(); } });
     const cards = $('.cards', p), cvs = [], els = [];
@@ -236,7 +238,7 @@ const UI = (() => {
       const [tag, finds] = cardBlurb(c);
       card.appendChild(h('div', 'card-text', `
         <div class="c-type">${ROOM_TYPES[c.type].label}</div>
-        ${c.landmark ? `<div class="c-rare">✦ ${c.name} ✦</div>` : ''}
+        ${c.landmark ? `<div class="c-rare">✦ ${c.name} ✦</div>` : c.trial ? `<div class="c-rare">${c.name}</div>` : ''}
         ${tag ? `<div class="c-tag">${tag}</div>` : ''}
         <div class="c-meta"><span>Danger</span>${danger}</div>
         ${finds.length ? `<div class="c-finds"><span>Possible finds</span><div>${finds.map(id => img(id, 2, 'fi')).join('')}</div></div>` : ''}
@@ -269,6 +271,7 @@ const UI = (() => {
     const t0 = performance.now();
     anim = setInterval(() => { const t = (performance.now() - t0) / 1000; for (const [cx, c] of cvs) drawCard(cx, c, t); }, 90);
     $('#ch-back', p).onclick = () => closeTop();
+    if (head) return;
     if (!S.hints.choice) { S.hints.choice = 1; save(); hint('Each door can open onto three different rooms. A Resource room is safer, High Risk pays better, and a Puzzle rewards patience. Listen for the bell.'); }
     else if (!S.hints.under && choices.every(c => c.type === 'under')) { S.hints.under = 1; save(); hint('Below the house: one easy crawl, two hard ones. The ways on lead back up into the house.'); }
     else if (!S.hints.passage && choices.some(c => c.type === 'passage')) { S.hints.passage = 1; save(); hint('Sometimes a door opens only onto a passage: a hall, a nook, a turn. Quick and quiet, and usually empty. Usually.'); }
@@ -586,13 +589,28 @@ const UI = (() => {
   function pause() {
     if (G.mode !== 'run' || stack.some(s => s.wrap.classList.contains('pause'))) return;
     const p = h('div', 'panel wood narrow', `<h2>Rest a Moment</h2><p class="sub">The house waits. It is very patient.</p>
-      <div class="col"><button class="brass" id="pa-resume">Resume</button><button class="brass ghost" id="pa-journal">Journal</button><button class="brass ghost" id="pa-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button><button class="brass ghost" id="pa-quit">Abandon expedition</button></div>`);
+      <div class="col"><button class="brass" id="pa-resume">Resume</button><button class="brass ghost" id="pa-journal">Journal</button><button class="brass ghost" id="pa-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button><button class="brass ghost" id="pa-quit">${G.run && G.run.trial ? 'Leave the trial' : 'Abandon expedition'}</button></div>`);
     const w = push(p); w.classList.add('pause');
     $('#pa-resume', p).onclick = closeTop;
     $('#pa-journal', p).onclick = () => journal();
     $('#pa-sound', p).onclick = (e) => { S.sound = S.sound === false; save(); Audio.setEnabled(S.sound); e.target.textContent = 'Sound: ' + (S.sound ? 'On' : 'Off'); };
+    if (G.run && G.run.trial) { $('#pa-quit', p).onclick = () => { closeAll(); trialEnd(null, G.run.trial); }; return; }
     $('#pa-quit', p).onclick = () => confirm('Abandon the expedition?', 'You will leave the house the hard way. Everything in your satchel stays behind. Your notes come with you.', 'Abandon', 'Stay', () => { closeAll(); killPlayer('You walked out into the dark.'); });
   }
+
+  // ── boss trials: what next, after a win, a fall, or leaving from the pause menu
+  function trialEnd(won, key, why) {
+    const T = TRIALS[key];
+    const head = won ? 'Victory' : won === false ? 'Fallen' : 'Boss Trials';
+    const sub = won ? `${T.title} is beaten. Nothing from this trial is kept.` : won === false ? (why || `${T.title} was too much, this time.`) : `${T.title} waits.`;
+    const p = h('div', 'panel wood narrow', `<h2>${head}</h2><p class="sub">${sub}</p>
+      <div class="col"><button class="brass" id="tr-again">${won === null ? 'Restart the fight' : 'Fight again'}</button><button class="brass ghost" id="tr-other">Choose another boss</button><button class="brass ghost" id="tr-leave">Leave the trials</button></div>`);
+    push(p, { noClose: true });
+    $('#tr-again', p).onclick = () => { closeAll(); retryTrial(key); };
+    $('#tr-other', p).onclick = () => { closeAll(); openTrials(); };
+    $('#tr-leave', p).onclick = () => { closeAll(); leaveTrials(); };
+  }
+  function hideTitle() { if (titleEl) { titleEl.remove(); titleEl = null; } }
 
   // ── after an expedition
   function summary(ok, lines, run, funding, why) {
@@ -628,5 +646,5 @@ const UI = (() => {
     $('#end-go', p).onclick = () => { closeAll(); afterEnding(); toast('The survey continues. The house is endless.'); };
   }
 
-  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, merchant, puzzle, note, inspect, page, journal, pause, summary, ending };
+  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, merchant, puzzle, note, inspect, page, journal, pause, summary, ending, trialEnd, hideTitle };
 })();

@@ -83,7 +83,7 @@ img.mini { image-rendering: pixelated; width: 16px; height: 16px; vertical-align
 /* ── camp ──────────────────────────────────────────────── */
 .camp { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 .camp > * { pointer-events: auto; }
-.camp-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 10px; align-items: center; }
+.camp-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 10px; align-items: center; z-index: 3; }
 .camp-top .sp { flex: 1; }
 .plate { background: linear-gradient(180deg, rgba(42,26,16,.92), rgba(22,12,8,.92)); border: 1px solid #0a0604; box-shadow: inset 0 0 0 1px rgba(216,178,90,.3); padding: 5px 12px; border-radius: 2px; display: flex; gap: 8px; align-items: center; }
 .funds span { font-size: 22px; color: var(--amber2); }
