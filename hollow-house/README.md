@@ -22,7 +22,8 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
 | Action | Touch | Keyboard / mouse |
 | --- | --- | --- |
 | Move | left half: floating stick | WASD / arrows (Shift = careful walk) |
-| Throw torch | hold torch button, drag to aim, release | hold Space or Q, mouse aims |
+| Torch | tap torch button to swing it; hold, drag to aim, release to throw | Space or Q (tap swings, hold throws; mouse aims) |
+| Light | LIGHT button appears beside things a torch can light | E |
 | Attack | blade button | X / K / left click |
 | Slingshot | sling button: hold to draw, release | R / right click |
 | Interact | hand button (appears in context) | E |

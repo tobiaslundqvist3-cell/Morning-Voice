@@ -1,0 +1,34 @@
+const { chromium } = require('playwright');
+require('fs').mkdirSync(process.env.SHOTS || require('path').join(__dirname, 'shots'), { recursive: true });
+const S=(process.env.SHOTS || require('path').join(__dirname, 'shots') + '/');
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true });
+  const errs = [];
+  p.on('pageerror', e => errs.push('PAGEERR ' + e.message + '\n' + e.stack));
+  p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.goto('http://localhost:8765/index.html');
+  await p.evaluate(() => { localStorage.clear(); S.runs = 3; S.hints = {move:1,throw0:1,fire0:1,enemy0:1,camp:1,choice:1,throw:1,puzzle1:1,curio:1,bell:1,trap:1,oil:1,insc:1,entrance:1}; save(); });
+  await p.evaluate(() => { localStorage.clear(); S.runs = 3; S.hints = {move:1,throw0:1,fire0:1,enemy0:1,camp:1,choice:1,throw:1,entrance:1}; save(); });
+  await p.reload(); await p.waitForTimeout(400);
+  await p.evaluate(() => { document.querySelector('.title-screen').remove(); startRun(); IN.touch = true; document.body.classList.add('touch'); document.getElementById('banner').style.display='none'; });
+  const r = await p.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    G.run.weapon = 'sabre'; if (!G.run.weapons.includes('sabre')) G.run.weapons.push('sabre');
+    const pl = G.player; pl.x = 120; pl.y = 140;
+    G.enemies.length = 0;
+    const far = spawnEnemy('snuffer', pl.x + 24, pl.y + 4, {}), back = spawnEnemy('snuffer', pl.x - 26, pl.y, {});
+    far.state = back.state = 'idle'; far.st = back.st = -99;
+    const h0 = [far.hp, back.hp];
+    startMelee(pl, 0);
+    await wait(150);
+    return { h0, ids: [far.hp, back.hp] };
+  });
+  await p.waitForTimeout(40);
+  await p.screenshot({ path: S + '61-swing.png' });
+  await p.waitForTimeout(600);
+  const r2 = await p.evaluate(() => G.enemies.map(e => e.kind + ':' + e.hp));
+  console.log(JSON.stringify(r), JSON.stringify(r2));
+  console.log(errs.length ? errs.join('\n') : 'no errors');
+  await b.close();
+})();

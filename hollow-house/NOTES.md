@@ -1,0 +1,79 @@
+# THE HOLLOW HOUSE: working notes (handoff)
+
+These notes help a fresh session pick up the work. Read this file first, then the code it points to.
+
+## Ground rules
+- Everything lives in `hollow-house/`. The rest of the repo is the unrelated Morning Voice app: don't touch it.
+- Branch: `claude/admiring-galileo-ancwml`. Push with `git push -u origin claude/admiring-galileo-ancwml`.
+  Never open a PR unless asked.
+- Commit messages end with the session's attribution trailer (Co-Authored-By / Claude-Session lines).
+  Never put model names in code or commits.
+- It's plain HTML5 canvas and JS, with no build step and no dependencies. Fonts are bundled in `fonts/` (OFL).
+- The goal is mobile-first ("Mobile Game of the Year"): slow, suspenseful, light and fire based. It is an original game.
+
+## Architecture
+| File | Role |
+| --- | --- |
+| `index.html` | canvas, HUD and overlay CSS, card/camp CSS, script tags (order matters) |
+| `js/util.js` | math, RNG, palette, bitmap font, `pen(ctx,ox,oy,mirror,flash)` with `r()` and `p()` pixel helpers |
+| `js/audio.js` | synthesized WebAudio sound |
+| `js/data.js` | `MAT`, `FURN` (furniture defs), `ROOM_TYPES`, `ITEMS`, `WEAPONS`, bestiary, lore |
+| `js/room.js` | room generation (exits, locks, green doors, keys, chests, stocking), floor/wall pre-render |
+| `js/light.js` | visibility polygons, additive light canvas, multiply composite, `Light.at` |
+| `js/art.js` | explorer sprite (`EL` palette, `drawHat`), doors (`DC_`/`GC`, padlocks, glow), furniture, chests (`CHEST` tiers), crates, `drawWeapon` |
+| `js/art2.js` | creatures, bosses, icons (`drawIcon`), door cards (`drawCard`), title |
+| `js/camp.js` | camp close-up on its own `#scene` canvas: Elias on a log, fire, tent, chest, tree, house, night sky. Per-pixel Bayer-dithered lighting (`lev=14`) |
+| `js/world.js` | player, melee (`swingState` timeline, shared by hits and render), torch strike, torches, fire, projectiles, crate breaking, charring |
+| `js/enemies.js` | creature and boss AI (the Curator early, Theodric Vane final) |
+| `js/game.js` | save (`hollowhouse.save.v1`), run flow, input, `useDoor`, `findInteract`, pickups and chests, lights (`collectLights`), y-sorted render, HUD |
+| `js/ui.js` | HTML overlay: menus, door choices, journal, satchel, camp stations and spot labels |
+
+## Systems, and the user's design decisions
+- **Explorer.** A short, detailed pixel sprite. The low brown hat covers the ears and back of the head; boots are brown.
+  The sword swings left to right. The blade is long, but it was shortened once at the user's request, so don't lengthen it.
+- **Doors.** Each room has at least 2 exits. Opening a door plays an animation with 3 room cards (resource, risk, puzzle).
+  Doors are violet or blue and glow. Side doors are NOT drawn at an angle: only the top of the door shows.
+- **Locks.** In ordinary rooms (depth ≥ 1, ≥ 2 exits), one violet door may be locked. There is always ≥ 1 unlocked violet door.
+  Keys (`G.run.keys`) open it with UNLOCK. Keys can come from a previous room, a crate, a chest, or under a rug.
+- **Green doors.** A room with exactly 2 exits may get a 3rd green door, placed far from the other doors.
+  Variants: hidden behind a bookshelf (burn the shelf to reveal it, via `revealHiddenDoor`), locked, or open.
+  It leads to 3 "Hidden Room" (vault) cards. Vault rooms hold 3 chests.
+- **Rug keys.** NO lump on the rug. The key is invisible until the rug burns (charred, or fuel < 45%).
+  Rugs ignite ONLY from a thrown torch landing on them, never from swings or the fire wave.
+- **Chests** (`lootchest`). Reddish with a yellow lock. Tiers: red (torches/supplies), blue (curio, maybe a key), gold (relic).
+  OPEN prompt; loot comes from `chestLoot` in room.js and `dropLoot` in game.js.
+- **Crates.** Pale wood, so they stand out from the floor. The sword breaks them (the knife takes 2 hits, others 1); a flaming stone also breaks them.
+  Loot comes from `f.loot` or a small random drop.
+- **Fire damage.** Torches lying on the floor do NO damage. Only burning furniture, oil fires and fire waves hurt, and each hit does 0.5 heart.
+  Hearts render halves.
+- **Fire wave.** Sabre plus fire. It spawns from the character's centre along the aim (`p.x+cos*10, p.y-2+sin*8`).
+- **Torch strike.** Tapping the torch button (or Space/Q) swings the burning torch like a melee weapon (`TORCH_STRIKE` in world.js).
+  It burns enemies, lights lightables, and ignites furniture except flat furniture (rugs). Hold and drag still throws.
+- **LIGHT prompt.** While holding a torch, the interact button reads LIGHT near lightables (braziers etc.) and burnable furniture.
+  The range is larger in puzzle rooms and for door-hiding shelves.
+- **Camp.** A close-up scene. Elias is the in-game sprite at 3× scale, sitting on a log by the fire next to his tent.
+  His ONLY animation is blinking and an occasional coffee sip from an enamel cup. Don't add other animations.
+  A big chest is used for prepare/inventory. Spots: prepare (chest), supply, journal, map, descend (house). Labels are small pills.
+- **Core features.** About 60 torches per run, light blocked by walls, extraction via the Bell-Cage, the journal, and an impossible map.
+  The True North compass is needed to reach Vane.
+
+## Testing
+- Start a static server: `cd hollow-house && python3 -m http.server 8765` (run it in the background).
+- The Playwright scripts in `tools/` (Chromium is preinstalled; `require('playwright')` works) load `http://localhost:8765/index.html`
+  and write screenshots to `tools/shots/`, which is gitignored. Set the `SHOTS=/some/dir/` env var to override.
+  - `soak-40-rooms.js`: a regression run through 40 rooms, checking for console errors
+  - `door-stats.js`: generates 400 rooms and prints door, lock and chest statistics
+  - `doors-keys-crates.js`: hidden shelf door, vault, locks, keys, crates, the rug key
+  - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
+  - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`
+- `tools/crop.py in out x y w h [scale]` zooms into a screenshot for pixel-level checks.
+- The tests reach into globals (`G`, `R`, `makeFurn`, ...). Set `G.fade = 0` before screenshots, or you'll capture mid-fade.
+
+## Playable artifact (claude.ai)
+- Slug `dcd542da-e68d-47c9-92b6-9e33e5f1436e`, URL https://claude.ai/artifact/UGdHUEQUEZuyX13B3xZJSq. Private to the owner.
+  Last published version: `1797420173-9f3b`. Use `get_artifact` for the live version before republishing.
+- To republish:
+  1. Copy `index.html` to a scratch dir and remove its `@font-face` lines.
+  2. Insert a Google Fonts `<link>` after `<title>`, because local fonts aren't shipped.
+  3. Copy `js/*.js` alongside it.
+  4. Call `publish_files` with the slug and base_version, in patch mode, listing only the changed files (`as: index.html`, `as: js/game.js`, ...).
