@@ -141,7 +141,7 @@ function updateAction(p, a, dt) {
         const src = fireNear(sx, sy, 14) || fireNear(p.x + Math.cos(ss.b) * 12, p.y + Math.sin(ss.b) * 12, 12);
         if (src) {
           a.fireChecked = true;
-          if (a.weapon === 'sabre' && G.t - (G.run.waveT || -9) > 1.0) { G.run.waveT = G.t; spawnWave(sx, sy, a.ang); learn('combo_wave'); }
+          if (a.weapon === 'sabre' && G.t - (G.run.waveT || -9) > 1.0) { G.run.waveT = G.t; spawnWave(p.x + Math.cos(a.ang) * 10, p.y - 2 + Math.sin(a.ang) * 8, a.ang); learn('combo_wave'); } // the wave leaves from his centre, straight along his aim
           if (a.weapon === 'poker') { if (p.heat <= 0) { floatText(p.x, p.y - 30, 'IRON HEATED', P.orange2); learn('combo_poker'); } p.heat = 8; Audio.ignite(); }
         }
       }
