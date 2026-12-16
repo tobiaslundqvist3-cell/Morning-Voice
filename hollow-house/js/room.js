@@ -8,7 +8,8 @@ const ROOM_TYPES = {
   risk:    { label: 'High Risk' },
   puzzle:  { label: 'Puzzle' },
   boss:    { label: 'Guardian' },
-  final:   { label: 'Unmapped' }
+  final:   { label: 'Unmapped' },
+  vault:   { label: 'Hidden Room' }
 };
 
 let FURN_ID = 1;
@@ -32,6 +33,7 @@ function Room(spec) {
   else if (spec.type === 'boss') { W = 22; H = 16; }
   else if (spec.type === 'final') { W = 20; H = 17; }
   else if (spec.type === 'start') { W = 16; H = 14; }
+  else if (spec.type === 'vault') { W = r.int(14, 17); H = r.int(11, 13); }
   else { W = r.int(16, 22); H = r.int(13, 17); }
   R.w = W; R.h = H;
   const g = new Uint8Array(W * H);
@@ -103,6 +105,43 @@ function Room(spec) {
     if (c.side === 'E') reserve(W - 4, c.ty - 1, W - 2, c.ty + 1);
   }
 
+  // ── locks, and the green door
+  // A room may lock one of its violet doors (never all of them). A room with only two ways on gets a
+  // third, green door to a hidden room, set apart from the others: open, locked, or bricked up behind
+  // a bookshelf that has to burn.
+  const exitsNow = R.doors.filter(d => d.kind === 'exit');
+  R.lockPlan = [];
+  const ordinary = spec.type === 'resource' || spec.type === 'risk' || spec.type === 'vault';
+  if (ordinary && spec.depth >= 1 && exitsNow.length >= 2 && r.chance(0.26 + Math.min(0.2, spec.depth * 0.02))) {
+    const d = r.pick(exitsNow); d.locked = true; R.lockPlan.push(d);
+  }
+  if ((spec.type === 'resource' || spec.type === 'risk') && spec.depth >= 1 && exitsNow.length === 2 && r.chance(spec.greenChance != null ? spec.greenChance : 0.6)) {
+    const used = new Set(exitsNow.map(d => d.side));
+    const shelfOK = c => c.side === 'N' && at(c.tx - 1, 2) === 0 && at(c.tx + 1, 2) === 0 && at(c.tx - 1, 1) === 1 && at(c.tx + 1, 1) === 1;
+    const bestOf = list => {
+      let best = null, bs = -1;
+      for (const c of list) {
+        const md = Math.min(...R.doors.map(o => Math.abs(o.tx - c.tx) + Math.abs(o.ty - c.ty)));
+        if (md < 5) continue;
+        const sc = md + (used.has(c.side) ? 0 : 6) + r() * 3; // far from the other doors, on a wall of its own
+        if (sc > bs) { bs = sc; best = c; }
+      }
+      return best;
+    };
+    let v = r() < 0.38 ? 'shelf' : r() < 0.55 ? 'locked' : 'open';
+    let c = v === 'shelf' ? bestOf(cands.filter(shelfOK)) : null;
+    if (!c) { if (v === 'shelf') v = 'locked'; c = bestOf(cands); }
+    if (c) {
+      const g = { kind: 'exit', green: true, side: c.side, tx: c.tx, ty: c.ty, open: false, sealed: false };
+      if (v === 'shelf') g.hidden = true;
+      if (v === 'locked') { g.locked = true; R.lockPlan.push(g); }
+      R.doors.push(g);
+      if (c.side === 'N') reserve(c.tx - 1, 2, c.tx + 1, 4);
+      if (c.side === 'W') reserve(1, c.ty - 1, 3, c.ty + 1);
+      if (c.side === 'E') reserve(W - 4, c.ty - 1, W - 2, c.ty + 1);
+    }
+  }
+
   // ── furniture placement helpers
   const occ = []; // footprints incl. margin
   const overlaps = (x, y, w, d, m = 3) => occ.some(o => x < o.x + o.w + m && x + w + m > o.x && y < o.y + o.d + m && y + d + m > o.y);
@@ -149,6 +188,9 @@ function Room(spec) {
   }
   function addChair(x, y) { if (tileFree(x, y, 10, 9) && !overlaps(x, y, 10, 9, 0)) add('chair', x, y); }
 
+  // a bookshelf stands across the hidden green door; only fire will move it
+  for (const d of R.doors) if (d.hidden) { const f = add('bookshelf', d.tx * TILE - 6, 2 * TILE + 1, { keep: true, hidesDoor: d }); f.seed = 7; }
+
   // ── contents by type
   const A = ARCH[spec.arch] || ARCH.parlor;
   R.wall = A.wall; R.trim = A.trim; R.floor = A.floor;
@@ -173,6 +215,34 @@ function Room(spec) {
     if (spec.type === 'start') { if (!R.furn.some(f => f.type === 'chair')) placeFree('chair'); placeFree('candelabra'); }
   }
 
+  // ── keys for the locks: under a rug (burn it), inside a crate (break it), or nowhere here at all,
+  // in which case a key carried from an earlier room will do
+  const hideKey = (how) => {
+    if (how === 'rug') {
+      const rug = placeFree('rug', 40, { margin: -100 });
+      if (rug) {
+        // a clear patch of the rug, where nothing stands on top of the lump
+        let kx = 0, ky = 0, ok = false;
+        for (let t = 0; t < 30 && !ok; t++) {
+          kx = rug.x + r.int(8, rug.w - 8); ky = rug.y + r.int(8, rug.d - 5);
+          ok = !R.furn.some(f => !f.flat && !f.decor && kx > f.x - 8 && kx < f.x + f.w + 8 && ky > f.y - 14 && ky < f.y + f.d + 6);
+        }
+        if (ok) { rug.keyAt = { x: kx, y: ky }; addPickup(R, 'key', 1, kx, ky, true, { under: rug.id }); return true; }
+      }
+      how = 'crate';
+    }
+    if (how === 'crate') { const cr = placeFree('crate', 40, { extra: { keep: true } }); if (cr) { cr.loot = ['key']; return true; } }
+    return false;
+  };
+  for (const d of R.lockPlan) { const k = r(); if (k < 0.42) hideKey('rug'); else if (k < 0.78) hideKey('crate'); }
+  if (ordinary && r.chance(0.2)) hideKey(r.chance(0.5) ? 'crate' : 'rug'); // a spare, for a door further on
+  // ── treasure chests, coloured by what they hold
+  if (ordinary) {
+    const n = spec.type === 'vault' ? 3 : r.chance(spec.type === 'risk' ? 0.55 : 0.4) ? 1 : 0;
+    const tiers = spec.type === 'vault' ? r.shuffle(['red', 'blue', r.chance(0.5) ? 'gold' : 'blue']) : [spec.type === 'risk' ? r.pick(['red', 'blue', 'blue', 'gold']) : r.pick(['red', 'red', 'blue'])];
+    for (let i = 0; i < n; i++) { const tier = tiers[i]; placeFree('lootchest', 50, { margin: 8, extra: { keep: true, tier, loot: chestLoot(tier, spec.depth, r) } }); }
+  }
+
   // ── keep every door reachable from the entrance
   ensureConnectivity(R, occ);
 
@@ -184,7 +254,7 @@ function Room(spec) {
     addPickup(R, 'torch', 3, R.spawn.x + 30, R.spawn.y - 40, false);
     if (spec.firstRun) R.spawns.push({ kind: 'hollowling', x: (W - 4) * TILE, y: 4 * TILE, dormant: true });
   }
-  if (spec.type === 'resource' || spec.type === 'risk') stockRoom(R, spec, r);
+  if (ordinary) stockRoom(R, spec, r);
   // floor detail decals (dust, scraps, cracks)
   for (let i = 0; i < W * H / 10; i++) R.decals.push({ k: r.int(0, 5), x: r.int(TILE + 2, (W - 1) * TILE - 4), y: r.int(2 * TILE + 2, (H - 1) * TILE - 4) });
 
@@ -255,6 +325,15 @@ function randomFloorPoint(R, r, margin = 10) {
     return { x, y };
   }
   return { x: R.spawn.x, y: R.spawn.y - 40 };
+}
+
+// what a chest holds, by its colour: red for supplies, blue for valuables, gold for something rare
+function chestLoot(tier, d, r) {
+  const curio = () => { const roll = r() + d * 0.035; return roll > 1.0 ? 'astrolabe' : roll > 0.72 ? 'wren' : roll > 0.4 ? 'eye' : 'locket'; };
+  if (tier === 'red') return ['torch' + r.int(4, 6), r.pick(['stone5', 'stone6', 'oil', 'torch3', 'camphor'])];
+  if (tier === 'blue') { const l = [curio()]; if (r.chance(0.5)) l.push(r.pick(['camphor', 'oil', 'stone5'])); if (r.chance(0.25)) l.push('key'); return l; }
+  const relics = ['wickguard', 'monocle', 'ember'].filter(x => !S.relics.includes(x) && !(typeof bagHas === 'function' && bagHas(x)));
+  return [relics.length && r.chance(0.6) ? r.pick(relics) : r.pick(['astrolabe', 'wren']), r.pick(['camphor', 'torch5', 'key'])];
 }
 
 function stockRoom(R, spec, r) {

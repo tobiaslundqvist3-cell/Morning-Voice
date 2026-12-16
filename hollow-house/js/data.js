@@ -26,7 +26,8 @@ const FURN = {
   wardrobe:  { w: 20, d: 11, h: 28, mat: 'wood', wall: true },
   clock:     { w: 10, d: 8,  h: 32, mat: 'wood', wall: true },
   sideboard: { w: 30, d: 10, h: 14, mat: 'wood', wall: true, top: true },
-  crate:     { w: 14, d: 13, h: 13, mat: 'wood', top: true },
+  crate:     { w: 14, d: 13, h: 13, mat: 'wood', top: true, breakable: true },
+  lootchest: { w: 16, d: 11, h: 11, mat: 'metal' },
   barrel:    { w: 12, d: 11, h: 15, mat: 'oil' },
   statue:    { w: 12, d: 11, h: 32, mat: 'stone' },
   planter:   { w: 14, d: 13, h: 18, mat: 'stone' },
@@ -117,7 +118,8 @@ const ITEMS = {
   w_sabre: { name: 'Cavalry Sabre', kind: 'weapon', weapon: 'sabre', icon: 'sabre' },
   w_poker: { name: 'Fire Poker', kind: 'weapon', weapon: 'poker', icon: 'poker' },
   w_knife: { name: 'Explorer\'s Knife', kind: 'weapon', weapon: 'knife', icon: 'knife' },
-  page:    { name: 'Torn Page', kind: 'page', icon: 'page', desc: 'A page torn from someone\'s notebook.' }
+  page:    { name: 'Torn Page', kind: 'page', icon: 'page', desc: 'A page torn from someone\'s notebook.' },
+  key:     { name: 'Brass Key', kind: 'runkey', icon: 'key', desc: 'A heavy brass key with a worn bow. Every lock in the house seems to take it, once.', prop: 'Opens one locked door. Kept until used, for this expedition only.', lore: 'Stamped on the bit: Q.H. The Quill House.' }
 };
 
 // Camp upgrades paid for with Society funding.

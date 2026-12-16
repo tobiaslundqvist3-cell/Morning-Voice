@@ -56,7 +56,7 @@ function startRun() {
   S.runs++; save();
   G.run = {
     depth: 0, torches: 60 + 8 * (up.crates || 0), stones: 10 + 6 * (up.pouch || 0), oil: (up.oilworks || 0), camphor: up.apothecary ? 1 : 0,
-    maxHp: 3 + (up.surgeon || 0), hp: 3 + (up.surgeon || 0), weapon: S.equip.weapon || 'knife', relic: S.equip.relic, bag: [], learned: {},
+    maxHp: 3 + (up.surgeon || 0), hp: 3 + (up.surgeon || 0), keys: 0, weapon: S.equip.weapon || 'knife', relic: S.equip.relic, bag: [], learned: {},
     stats: { thrown: 0, burned: 0, kills: 0, shots: 0, rooms: 0 }, sinceBell: 0, prevName: 'Society Camp', firstRun: S.runs === 1, weapons: S.weapons.slice()
   };
   if (S.truenorth) G.run.hasKey = true;
@@ -105,14 +105,28 @@ function choiceProps(c) {
   if (c.type === 'puzzle') return [['Creatures', 'None', 0], ['Test', PUZZLE_RULES[c.puzzle].short || 'Light', 1], ['Chest', 'Sealed', 1]];
   if (c.type === 'boss') return [['Creatures', 'Guardian', 2], ['Light', 'Shrouded', 2], ['Exit', 'Bell-Cage', 0]];
   if (c.type === 'final') return [['Creatures', 'Unknown', 2], ['Light', 'His', 2], ['Exit', 'None', 2]];
+  if (c.type === 'vault') return [['Chests', 'Three', 0], ['Creatures', c.danger > 1 ? 'A few' : 'Hardly any', c.danger > 1 ? 1 : 0], ['Light', ARCH_TRAITS[c.arch].light[0], ARCH_TRAITS[c.arch].light[1]]];
   const T = ARCH_TRAITS[c.arch];
   const crowd = c.type === 'resource' ? ['Few', 0] : c.depth >= 6 ? ['A nest', 2] : ['Several', 2];
   const out = [['Fire', T.fire[0], T.fire[1]], ['Light', T.light[0], T.light[1]], ['Creatures', crowd[0], crowd[1]]];
   return out;
 }
-function makeChoices() {
+const VAULT_NAMES = ['The Hidden Treasury', 'The Strongroom', 'The Collector\'s Closet', 'The Forgotten Vault', 'The Sealed Reliquary', 'The Smugglers\' Cupboard', 'The Quiet Hoard', 'The Steward\'s Safe'];
+const VAULT_DESC = ['A room left off every plan. Chests under dust sheets, and the smell of old brass.', 'Somebody hid their best things here and never came back for them.', 'Shelves of strongboxes, each with a different lock. Green light seeps from the keyholes.', 'Narrow, close and quiet. The house keeps its savings here.'];
+function makeChoices(green) {
   const d = G.run.depth + 1, seed0 = (rnd() * 1e9) | 0, r = RNG(seed0);
   const ch = [];
+  if (green) {
+    // the green door leads to the house's hidden rooms: three of them, each with three chests
+    const archs = r.shuffle(Object.keys(ARCH).filter(a => ARCH_TRAITS[a])), names = r.shuffle(VAULT_NAMES.slice()), descs = r.shuffle(VAULT_DESC.slice());
+    for (let i = 0; i < 3; i++) {
+      const c = { type: 'vault', arch: archs[i], seed: r.int(1, 1e9), depth: d, name: names[i], danger: i === 2 ? 2 : 1, desc: descs[i % descs.length], reward: 'Three chests · rare finds' };
+      c.bell = d >= 2 && r.chance(0.25);
+      c.omen = c.bell ? 'A bell rings, faintly, somewhere beyond this door.' : '';
+      c.props = choiceProps(c); ch.push(c);
+    }
+    return ch;
+  }
   if (d === 4 && !S.shards.includes('shard1') && !bagHas('shard1')) {
     ch.push({ type: 'boss', arch: 'gallery', name: 'The Shrouded Gallery', danger: 5, seed: r.int(1, 1e9), bell: true,
       reward: 'Needle Shard I · a way home', desc: 'Dust sheets over every frame. Something tall stands under one of them, waiting.', omen: 'The gallery\'s guardian. The way back to camp lies beyond it.' });
@@ -180,6 +194,7 @@ function specFromChoice(c) {
     }
     if (r.chance(c.type === 'risk' ? 0.6 : 0.3)) { const pg = nextPage(); if (pg != null) { spec.page = pg; (G.run.pagesQueued = G.run.pagesQueued || []).push(pg); } }
   }
+  if (c.type === 'vault') spec.enemies = c.danger > 1 ? enemiesFor('resource', d, r).slice(0, 2) : r.chance(0.5) ? enemiesFor('resource', d, r).slice(0, 1) : [];
   if (c.type === 'puzzle') {
     const loot = [];
     if (d >= 6 && !S.shards.includes('shard2') && !bagHas('shard2')) loot.push('shard2');
@@ -235,7 +250,21 @@ function useDoor(door) {
   if (door.kind === 'entrance') { Audio.locked(); floatText(G.player.x, G.player.y - 30, 'IT WILL NOT OPEN', P.paper); hint('entrance', 'The door behind you will not open from this side. The house only goes forward.'); return; }
   if (door.kind === 'final') return;
   if (door.sealed) { Audio.locked(); floatText(G.player.x, G.player.y - 30, 'SEALED', P.paper); return; }
-  const choices = door.choices || (door.choices = makeChoices());
+  if (door.hidden) return;
+  if (door.locked) {
+    if ((G.run.keys || 0) <= 0) {
+      Audio.locked(); door.rattle = 0.4; floatText(G.player.x, G.player.y - 30, 'LOCKED', P.brass3);
+      hint('locked', door.green ? 'A green door, and locked. Somewhere there is a key: under a rug that only fire will lift, inside a crate, or carried from a room behind you.' : 'Locked. A brass key opens it: look under rugs, break open crates, or use one carried from an earlier room. Or take another door.');
+      return;
+    }
+    G.run.keys--; door.locked = false; door.unlockT = G.t;
+    Audio.pickup(); Audio.creak && Audio.creak(0, 0.06);
+    floatText(G.player.x, G.player.y - 30, 'UNLOCKED', P.brass3);
+    burst(door.tx * TILE + 8, door.side === 'N' ? 2 * TILE : door.ty * TILE + 8, 8, { c: P.brass3, speed: 30, life: 0.4, add: true });
+    startInteract(G.player, 0.45, () => useDoor(door));
+    return;
+  }
+  const choices = door.choices || (door.choices = makeChoices(door.green));
   G.mode = 'choose';
   Audio.door(); Audio.creak && Audio.creak();
   door.target = 0.45; // the door eases ajar; violet light spills out before the rooms are dealt
@@ -314,8 +343,11 @@ function findInteract() {
   for (const door of R.doors) {
     const x = door.tx * TILE + 8, y = door.side === 'N' ? 2 * TILE + 2 : door.side === 'S' ? door.ty * TILE : door.ty * TILE + 8;
     const dx = door.side === 'W' ? x + 12 : door.side === 'E' ? x - 12 : x;
-    consider(dx, y, door.kind === 'entrance' ? 10 : 16, door.kind === 'entrance' ? 'DOOR' : 'OPEN', () => useDoor(door));
+    if (door.hidden) continue;
+    const lbl = door.kind === 'entrance' ? 'DOOR' : door.locked ? ((G.run.keys || 0) > 0 ? 'UNLOCK' : 'LOCKED') : 'OPEN';
+    consider(dx, y, door.kind === 'entrance' ? 10 : 16, lbl, () => useDoor(door));
   }
+  for (const f of R.furn) if (f.type === 'lootchest' && !f.open) consider(f.x + 8, f.y + 8, 17, 'OPEN', () => startInteract(p, 0.4, () => openChest(f)));
   if (R.bell) {
     const b = R.bell;
     if (b.state === 'up') consider(b.x + 21, b.y + b.d - 4, 16, 'PULL', () => startInteract(p, 0.35, pullBell));
@@ -347,6 +379,7 @@ function takePickup(pk) {
   else if (pk.id === 'oil') { G.run.oil++; floatText(pk.x, pk.y - 14, 'LAMP OIL', P.amber); hint('oil', 'Lamp oil: use the flask button (or F) to throw it. A spark turns the slick into a blaze.'); }
   else if (pk.id === 'camphor') { G.run.camphor++; floatText(pk.x, pk.y - 14, 'CAMPHOR', P.teal4); }
   else if (pk.id === 'page') { addPage(pk.page); UI.page(pk.page); }
+  else if (pk.id === 'key') { G.run.keys = (G.run.keys || 0) + 1; floatText(pk.x, pk.y - 14, 'BRASS KEY', P.brass3); hint('key', 'A brass key. It opens one locked door, here or in a room further on.'); }
   else if (it.kind === 'weapon') {
     bagAdd(pk.id); if (!G.run.weapons.includes(it.weapon)) G.run.weapons.push(it.weapon);
     G.run.weapon = it.weapon; floatText(pk.x, pk.y - 14, WEAPONS[it.weapon].name.toUpperCase(), P.paper);
@@ -366,14 +399,46 @@ function lightFurn(f) { if (f.lit) return; f.lit = true; Audio.ignite(); onLight
 function openChest(c) {
   if (c.locked) { Audio.locked(); floatText(c.x + 8, c.y - 10, 'SEALED', P.paperD); return; }
   c.open = true; Audio.door(); Audio.discover();
-  let i = 0;
-  for (const l of c.loot) {
-    const x = c.x + 8 + (i - 1) * 12, y = c.y + 20; i++;
-    if (l === 'torch5') addPickup(G.room, 'torch', 5, x, y, false);
-    else if (l === 'stone6') addPickup(G.room, 'stone', 6, x, y, false);
-    else if (l.startsWith('page')) addPickup(G.room, 'page', 1, x, y, false, { page: +l.slice(4) });
-    else addPickup(G.room, l, 1, x, y, false);
-  }
+  const tierCol = { red: P.amber2, blue: '#9ac8ff', gold: P.brass3 }[c.tier || 'gold'];
+  burst(c.x + 8, c.y + 2, 12, { c: tierCol, speed: 35, life: 0.6, z: 8, add: true });
+  dropLoot(G.room, c.loot, c.x + 8, c.y + c.d + 8);
+}
+// scatter a list of loot codes ('torch5', 'stone6', 'page3', item ids) on the floor around a point
+function dropLoot(R, loot, x0, y0) {
+  const n = loot.length;
+  loot.forEach((l, i) => {
+    let x = x0 + (i - (n - 1) / 2) * 12, y = y0 + (i % 2) * 3;
+    for (let k = 0; k < 6 && solidAt(x, y); k++) y -= 5;
+    const m = /^(torch|stone)(\d+)$/.exec(l);
+    if (m) addPickup(R, m[1], +m[2], x, y, false);
+    else if (l.startsWith('page')) addPickup(R, 'page', 1, x, y, false, { page: +l.slice(4) });
+    else addPickup(R, l, 1, x, y, false);
+  });
+}
+// a crate smashed by a blade or a burning stone, or burned through: whatever it held spills out
+function breakCrate(f, how) {
+  if (f.broken) return;
+  f.broken = true; f.solid = false; f.flat = true; f.top = false; f.burning = how === 'fire' ? f.burning : false;
+  const cx = f.x + f.w / 2, cy = f.y + f.d / 2;
+  Audio.hit && Audio.hit(1); Audio.stoneHit(); shake(1.2); noise(cx, cy, 70);
+  burst(cx, cy, 16, { c: P.wood3, speed: 70, life: 0.7, z: 6 }); burst(cx, cy, 8, { c: '#3a2614', speed: 50, life: 0.5, z: 4 });
+  if (how === 'fire') burst(cx, cy, 10, { c: P.amber, speed: 50, life: 0.5, z: 6, add: true });
+  for (const pk of G.room.pickups) if (pk.z && pk.x > f.x - 2 && pk.x < f.x + f.w + 2 && pk.y > f.y - 2 && pk.y < f.y + f.d + 2) pk.z = 0;
+  for (const tt of G.torches) if (tt.on === f) { tt.on = null; tt.z = 0; }
+  let loot = f.loot;
+  if (!loot) { const k = rnd(); loot = k < 0.3 ? ['torch2'] : k < 0.5 ? ['stone3'] : []; }
+  f.loot = null;
+  if (loot.length) dropLoot(G.room, loot, cx, f.y + f.d + 3);
+  if (loot.includes('key')) hint('cratekey', 'Something brass glints among the splinters.');
+}
+// a bookshelf burned down: the green door it hid stands revealed
+function revealHiddenDoor(f) {
+  const d = f.hidesDoor; if (!d || !d.hidden) return;
+  d.hidden = false; f.solid = false; f.flat = false;
+  Audio.discover(); Audio.creak && Audio.creak(0, 0.08);
+  floatText(d.tx * TILE + 8, 2 * TILE - 4, 'A HIDDEN DOOR', '#8affb0');
+  burst(d.tx * TILE + 8, 2 * TILE + 4, 14, { c: '#8affb0', speed: 30, life: 0.8, z: 8, add: true });
+  hint('greendoor', 'A green door. The house hides its best rooms behind these.');
 }
 function study(what) {
   const R = G.room, pz = R.puzzle;
@@ -662,6 +727,7 @@ function update(dt) {
   if (G.room) {
     let moving = false;
     for (const d of G.room.doors) {
+      if (d.rattle > 0) d.rattle -= dt;
       if (d.target == null) continue;
       const k = d.target > (d.openT || 0) ? 2.2 : 3;
       d.openT = (d.openT || 0) + clamp(d.target - (d.openT || 0), -dt * k, dt * k); moving = true;
@@ -686,7 +752,11 @@ function update(dt) {
   collectLights();
   exploreT -= dt; if (exploreT <= 0) { exploreT = 0.2; Light.explore(G.lights); }
   // light reveals hidden things
-  for (const pk of G.room.pickups) if (pk.hidden && !pk.revealed && !pk.taken && Light.at(pk.x, pk.y - 2, G.lights) > 0.5) { pk.revealed = true; Audio.discover(); part('spark', pk.x, pk.y, { z: 6, life: 0.6, c: P.amber3, add: true }); }
+  for (const pk of G.room.pickups) if (pk.under && !pk.revealed && !pk.taken) {
+    const rug = G.room.furn.find(f => f.id === pk.under);
+    if (!rug || rug.charred || (rug.burning && rug.fuel < rug.fuelMax * 0.45)) { pk.revealed = true; pk.hidden = false; Audio.discover(); part('spark', pk.x, pk.y, { z: 6, life: 0.8, c: P.brass3, add: true }); hint('rugkey', 'The rug burned away. Something was hidden under it.'); }
+  }
+  for (const pk of G.room.pickups) if (pk.hidden && !pk.under && !pk.revealed && !pk.taken && Light.at(pk.x, pk.y - 2, G.lights) > 0.5) { pk.revealed = true; Audio.discover(); part('spark', pk.x, pk.y, { z: 6, life: 0.6, c: P.amber3, add: true }); }
   for (const tr of G.room.traps) if (!tr.revealed && Light.at(tr.x, tr.y, G.lights) > 0.55) { tr.revealed = true; hint('trap', 'Rotten boards, revealed by the light. In the dark you would have stepped right onto them.'); }
   G.interact = G.mode === 'run' ? findInteract() : null;
   // darkness: with no torches left, the house closes in
@@ -766,8 +836,11 @@ function collectLights() {
     if (d.kind !== 'exit' || d.sealed) continue;
     const o = d.openT || 0;
     const x = d.side === 'N' ? d.tx * TILE + 8 : d.side === 'W' ? TILE + 6 : d.tx * TILE - 6, y = d.side === 'N' ? 2 * TILE + 4 : d.ty * TILE + 8;
-    get(d, { x, y, r: 30 + o * 40, i: 0.3 + o * 0.45, color: [140, 110, 255], steady: true, seed: 0 });
+    const col = d.green ? [90, 235, 130] : [140, 110, 255];
+    if (d.hidden) get(d, { x, y: y + 6, r: 22, i: 0.2, color: col, steady: true, seed: 0 }); // a green seep round the shelf
+    else get(d, { x, y, r: (d.locked ? 24 : 30) + o * 40, i: (d.locked ? 0.22 : 0.3) + o * 0.45, color: col, steady: true, seed: 0 });
   }
+  for (const f of R.furn) if (f.type === 'lootchest' && !f.open) get(f, { x: f.x + 8, y: f.y + 4, r: 16, i: 0.22, color: { red: [255, 150, 80], blue: [120, 170, 255], gold: [255, 220, 110] }[f.tier], steady: true, seed: 0 });
   for (const e of G.enemies) if (e.kind === 'vane' && !e.dead && !e.dark) get(e, { x: e.x, y: e.y - 6, r: 34, i: 0.6, seed: 4, flame: true });
   G.lightCache = next; G.lights = L;
 }
@@ -1073,6 +1146,7 @@ function drawHUD(t) {
   drawPlate(4, ty + 17, 40, 13);
   drawIcon(ctx, 'stone', 3, ty + 15, t);
   drawText(ctx, String(run.stones), 19, ty + 20, P.stone3, 1);
+  if (run.keys > 0) { drawPlate(4, ty + 32, 30, 13); drawIcon(ctx, 'key', 3, ty + 30, t); drawText(ctx, String(run.keys), 19, ty + 35, P.brass3, 1); }
   // depth marker
   const dtxt = run.depth ? 'ROOM ' + run.depth : 'FOYER';
   if (!(G.boss && !G.boss.dead)) drawText(ctx, dtxt, W / 2 - textWidth(dtxt) / 2, 5, 'rgba(232,220,188,0.45)', 1);

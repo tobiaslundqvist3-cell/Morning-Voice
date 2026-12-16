@@ -284,6 +284,7 @@ function drawFurn(ctx, f, sx, sy, t, L) {
       for (let i = 6; i < w - 6; i += 4) { px(ctx, x + i, y + 3, c[2]); px(ctx, x + i, y + d - 4, c[2]); }
       ellipse(ctx, x + w / 2, y + d / 2, Math.min(8, w / 5), Math.min(5, d / 5), c[1]); ellipse(ctx, x + w / 2, y + d / 2, 3, 2, c[2]);
       for (let i = 0; i < w; i += 2) { px(ctx, x + i, y - 1, c[2]); px(ctx, x + i, y + d, c[2]); } // fringe
+      if (f.keyAt) { const bx = x + f.keyAt.x - f.x, by = y + f.keyAt.y - f.y; rect(ctx, bx - 3, by - 2, 6, 2, shade(c[1], 0.3)); rect(ctx, bx - 2, by - 3, 4, 1, shade(c[1], 0.45)); rect(ctx, bx - 3, by, 7, 1, shade(c[0], -0.45)); } // a lump under the weave
       if (burnt > 0.05) { ctx.fillStyle = `rgba(15,8,6,${burnt * 0.8})`; ctx.fillRect(x, y, w, d); }
       return;
     }
@@ -333,11 +334,31 @@ function drawFurn(ctx, f, sx, sy, t, L) {
       }
       break;
     }
-    case 'sideboard': case 'toychest': case 'crate': {
-      const top = type === 'crate' ? '#8a6a44' : type === 'toychest' ? '#5a3a5e' : W.t;
-      const face = type === 'crate' ? '#6e5234' : type === 'toychest' ? '#46304a' : W.f;
+    case 'lootchest': { drawChest(ctx, f, x, y, t); return; }
+    case 'crate': {
+      if (f.broken) {
+        // splintered planks on the floor
+        const r = f.seed;
+        for (let i = 0; i < 7; i++) { const a = (r * 7 + i * 53) % 100 / 100 * TAU, d = 2 + (i * 13 + r) % 6; const px0 = x + w / 2 + Math.cos(a) * d * 1.3, py0 = y + d * 0.6 + Math.sin(a) * d * 0.5 + 4; rect(ctx, px0 - 3, py0, 6 - (i % 3), 1, i % 2 ? '#a07a48' : '#7a5632'); px(ctx, px0 - 3, py0 + 1, '#3a2614'); }
+        rect(ctx, x + 3, y + d - 4, 5, 2, '#5a4026'); px(ctx, x + w - 4, y + d - 3, P.iron2);
+        return;
+      }
+      const top = '#c09458', topL = '#e0b878', face = '#946a3a', faceD = '#6a4a26', edge = '#2a1a0c';
+      rect(ctx, x - 1, y - vh - 1, w + 2, d + vh + 2, edge);                            // dark outline lifts it off the floor
       drawBox(ctx, x, y, w, d, vh, top, face);
-      if (type === 'crate') { rect(ctx, x, y - vh + d + 3, w, 1, '#4a3622'); rect(ctx, x + 1, y - vh + d, 1, vh, '#4a3622'); rect(ctx, x + w - 2, y - vh + d, 1, vh, '#4a3622'); for (let i = 0; i < d; i += 4) rect(ctx, x, y - vh + i, w, 1, '#7a5c3a'); }
+      rect(ctx, x, y - vh, w, 1, topL);
+      for (let i = 3; i < d; i += 4) rect(ctx, x + 1, y - vh + i, w - 2, 1, '#9a7444'); // lid planks
+      const fy = y - vh + d;
+      rect(ctx, x, fy, w, 1, faceD); rect(ctx, x, fy + vh - 1, w, 1, faceD);
+      for (let i = 0; i < w - 1; i++) { px(ctx, x + i, fy + 1 + Math.round(i * (vh - 3) / (w - 1)), faceD); px(ctx, x + i, fy + vh - 2 - Math.round(i * (vh - 3) / (w - 1)), faceD); } // X brace
+      for (const [cx, cy] of [[0, fy], [w - 2, fy], [0, fy + vh - 2], [w - 2, fy + vh - 2]]) rect(ctx, x + cx, cy, 2, 2, '#4a4a52');
+      if (f.hp === 1) { px(ctx, x + 4, fy + 2, edge); px(ctx, x + 5, fy + 3, edge); px(ctx, x + 6, fy + 3, edge); px(ctx, x + w - 5, y - vh + 4, edge); } // cracked
+      break;
+    }
+    case 'sideboard': case 'toychest': {
+      const top = type === 'toychest' ? '#5a3a5e' : W.t;
+      const face = type === 'toychest' ? '#46304a' : W.f;
+      drawBox(ctx, x, y, w, d, vh, top, face);
       if (type === 'toychest') { rect(ctx, x + w / 2 - 1, y - vh + d + 2, 2, 2, P.brass); rect(ctx, x + 2, y - vh + d + 1, 2, vh - 2, '#c07a4a'); }
       if (type === 'sideboard') { for (let i = 0; i < 3; i++) { rect(ctx, x + 2 + i * 9, y - vh + d + 2, 8, vh - 4, shade(W.f, -0.15)); px(ctx, x + 6 + i * 9, y - vh + d + 4, P.brass); } }
       break;
@@ -535,10 +556,22 @@ function drawBellCage(ctx, b, sx, sy, t, open) {
 
 // ── Doors
 // ── Doors: lacquered blue-violet with stained-glass fanlights, so they read from across a dark room.
-const DC = { frame: '#1a1436', frameL: '#3a3274', frameH: '#6a5cc0', leaf: '#2c3286', leafD: '#1c1e5c', leafL: '#4a56c4', panel: '#5a3fa6', panelL: '#8a6ae0', glass: '#a88cff', glass2: '#78d8ff', glass3: '#e0c8ff', void: '#07050f', mist: '#2a1d5e', sealed: '#3a3448', sealedL: '#544c66' };
-function doorPalette(door) { return door.sealed ? { leaf: DC.sealed, leafD: '#262230', leafL: DC.sealedL, panel: '#2e2a3a', panelL: '#4a4458' } : DC; }
+const DC_ = { frame: '#1a1436', frameL: '#3a3274', frameH: '#6a5cc0', leaf: '#2c3286', leafD: '#1c1e5c', leafL: '#4a56c4', panel: '#5a3fa6', panelL: '#8a6ae0', glass: '#a88cff', glass2: '#78d8ff', glass3: '#e0c8ff', void: '#07050f', mist: '#2a1d5e', sealed: '#3a3448', sealedL: '#544c66' };
+// green doors lead to the house's hidden rooms
+const GC = { frame: '#0c2214', frameL: '#1f5a34', frameH: '#46b06a', leaf: '#1d6a3a', leafD: '#103c20', leafL: '#3aa860', panel: '#2a8c4c', panelL: '#72e098', glass: '#8affb0', glass2: '#d0ffe0', glass3: '#52d0a0', void: '#030a05', mist: '#12301c', sealed: DC_.sealed, sealedL: DC_.sealedL };
+const DC = DC_;
+function doorPalette(door) { const D = door.green ? GC : DC; return door.sealed ? { leaf: DC.sealed, leafD: '#262230', leafL: DC.sealedL, panel: '#2e2a3a', panelL: '#4a4458' } : D; }
+// a brass padlock on a short chain
+function drawPadlock(ctx, x, y, t, door) {
+  const sh = door.rattle > 0 ? Math.round(Math.sin(t * 50) * 1) : 0; x += sh;
+  rect(ctx, x, y - 2, 4, 2, '#8a8a92'); rect(ctx, x + 1, y - 2, 2, 1, '#2a2a30');   // shackle
+  rect(ctx, x - 1, y, 6, 5, '#120a04');                                               // outline
+  rect(ctx, x, y, 4, 4, '#f0c040'); rect(ctx, x, y, 4, 1, '#fff0a0'); rect(ctx, x + 3, y + 1, 1, 3, '#b08420');
+  px(ctx, x + 1, y + 2, '#3a2408'); px(ctx, x + 1, y + 3, '#3a2408');               // keyhole
+  if (Math.sin(t * 2.2 + door.tx) > 0.93) px(ctx, x, y, '#ffffff');
+}
 function drawDoor(ctx, door, sx, sy, t, R) {
-  const open = door.openT || 0, C = doorPalette(door);
+  const open = door.openT || 0, C = doorPalette(door), DC = door.green ? GC : DC_;
   if (door.side === 'N') {
     const X = sx + 1, Yb = sy + 16; // leaf spans X..X+14, from Yb-18 to Yb
     // frame with a round arch reaching up into the wall top
@@ -556,7 +589,7 @@ function drawDoor(ctx, door, sx, sy, t, R) {
     rect(ctx, X + 6, Yb - 23, 2, 4, DC.frame); rect(ctx, X, Yb - 19, 14, 1, DC.frame);
     // the room beyond: violet dark with a slow mist
     rect(ctx, X, Yb - 18, 14, 18, DC.void);
-    for (let i = 0; i < 4; i++) rect(ctx, X, Yb - 4 - i * 2 + Math.round(Math.sin(t * 1.3 + i) * 0.6), 14, 1, 'rgba(90,60,200,' + (0.25 - i * 0.05) + ')');
+    for (let i = 0; i < 4; i++) rect(ctx, X, Yb - 4 - i * 2 + Math.round(Math.sin(t * 1.3 + i) * 0.6), 14, 1, (door.green ? 'rgba(60,200,110,' : 'rgba(90,60,200,') + (0.25 - i * 0.05) + ')');
     const w = Math.round(14 * (1 - open * 0.86));
     if (w > 0) {
       rect(ctx, X, Yb - 18, w, 18, C.leaf); rect(ctx, X + w - 1, Yb - 18, 1, 18, C.leafD); rect(ctx, X, Yb - 18, w, 1, C.leafL);
@@ -567,6 +600,7 @@ function drawDoor(ctx, door, sx, sy, t, R) {
       }
       if (w > 10) { rect(ctx, X + w - 3, Yb - 10, 2, 2, P.brass2); px(ctx, X + w - 3, Yb - 10, P.amber3); }
       if (door.sealed) { for (let i = 0; i < w; i++) { px(ctx, X + i, Yb - 17 + Math.round(i * 16 / 14), P.iron3); px(ctx, X + i, Yb - 2 - Math.round(i * 16 / 14), P.iron3); } }
+      if (door.locked && w > 8) { for (let i = 0; i < w; i++) px(ctx, X + i, Yb - 11 + (i % 3 === 1 ? 1 : 0), i % 2 ? '#6a6a74' : '#9a9aa4'); drawPadlock(ctx, X + 5, Yb - 10, t, door); } // a chain across the leaf
     }
     // threshold step on the floor
     rect(ctx, X - 2, Yb, 18, 2, DC.frameL); rect(ctx, X - 2, Yb, 18, 1, DC.frameH);
@@ -574,7 +608,7 @@ function drawDoor(ctx, door, sx, sy, t, R) {
     // seen from above: a gap through the wall, framed jambs, and the top edge of the leaf
     const s = door.side === 'W' ? 1 : -1, xe = door.side === 'W' ? sx + 16 : sx, xin = (x, w) => s > 0 ? x - w : x; // x of a strip of width w ending at the room edge
     rect(ctx, sx, sy + 1, 16, 14, DC.void);
-    for (let i = 0; i < 4; i++) rect(ctx, s > 0 ? sx + i * 2 : sx + 14 - i * 2, sy + 1, 2, 14, 'rgba(90,60,210,' + (0.05 + i * 0.05 + open * 0.12) + ')');
+    for (let i = 0; i < 4; i++) rect(ctx, s > 0 ? sx + i * 2 : sx + 14 - i * 2, sy + 1, 2, 14, (door.green ? 'rgba(60,210,110,' : 'rgba(90,60,210,') + (0.05 + i * 0.05 + open * 0.12) + ')');
     // jamb tops, north and south, standing proud of the wall
     for (const jy of [sy - 3, sy + 15]) {
       rect(ctx, xin(xe + s * 4, 14), jy, 14, 4, DC.frame);
@@ -585,7 +619,7 @@ function drawDoor(ctx, door, sx, sy, t, R) {
     // threshold on the floor
     rect(ctx, xin(xe + s * 4, 4), sy + 1, 4, 14, DC.frameL); rect(ctx, xin(xe + s * 4, 1), sy + 1, 1, 14, DC.frameH);
     // the top edge of the leaf, lit from the room; it swings in on its north hinge
-    const top = door.sealed ? { m: DC.sealedL, l: '#7a7290', d: '#2a2634', p: '#3a3448' } : { m: '#5a64d8', l: '#9aa0ff', d: '#262a78', p: '#8a62e0' };
+    const top = door.sealed ? { m: DC.sealedL, l: '#7a7290', d: '#2a2634', p: '#3a3448' } : door.green ? { m: '#3aa860', l: '#9affc0', d: '#123e22', p: '#2a8c4c' } : { m: '#5a64d8', l: '#9aa0ff', d: '#262a78', p: '#8a62e0' };
     const hx = xe - s * 1, hy = sy + 1, a = open * 1.25, len = 14;
     for (let i = 0; i < len; i++) {
       const x = Math.round(hx + s * Math.sin(a) * i), y = Math.round(hy + Math.cos(a) * i);
@@ -595,6 +629,7 @@ function drawDoor(ctx, door, sx, sy, t, R) {
       if (i === 8 && open < 0.3) { rect(ctx, s > 0 ? x + 3 : x - 4, y, 2, 2, P.brass2); px(ctx, s > 0 ? x + 3 : x - 3, y, P.amber3); }
     }
     if (door.sealed) for (let i = 2; i < 14; i += 4) rect(ctx, xin(xe + s * 1, 6), sy + i, 6, 1, P.iron3);
+    if (door.locked && open < 0.2) drawPadlock(ctx, s > 0 ? xe + 2 : xe - 6, sy + 6, t, door);
   } else {
     const X = sx + 2, Y = sy + 2;
     rect(ctx, X - 1, Y, 14, 5, P.woodD); rect(ctx, X, Y, 12, 3, '#3a2214'); rect(ctx, X, Y, 12, 1, '#5a3a22');
@@ -603,17 +638,54 @@ function drawDoor(ctx, door, sx, sy, t, R) {
 // additive pass: the fanlight glass catches whatever light lies beyond
 function drawDoorGlow(ctx, door, sx, sy, t) {
   if (door.kind !== 'exit' || door.sealed) return;
-  const a = 0.22 + 0.06 * Math.sin(t * 0.9 + door.tx) + (door.openT || 0) * 0.3;
-  if (door.side === 'N') glowDot(ctx, sx + 8, sy - 2, 9 + (door.openT || 0) * 8, 'rgba(150,110,255,A)', a);
-  else { const s = door.side === 'W' ? 1 : -1, xe = door.side === 'W' ? sx + 16 : sx; glowDot(ctx, xe - s * 6, sy + 8, 8 + (door.openT || 0) * 8, 'rgba(150,110,255,A)', a); }
+  if (door.hidden) {
+    // green light seeping round the edges of the bookshelf that hides it
+    const k = 0.5 + 0.5 * Math.sin(t * 1.3 + door.tx);
+    ctx.fillStyle = `rgba(90,255,140,${0.18 + 0.22 * k})`;
+    ctx.fillRect(sx - 7, sy - 2, 1, 27); ctx.fillRect(sx + 22, sy - 2, 1, 27);
+    ctx.fillStyle = `rgba(90,255,140,${0.1 + 0.12 * k})`; ctx.fillRect(sx - 5, sy + 26, 26, 1);
+    glowDot(ctx, sx + 8, sy + 26, 10, 'rgba(90,255,140,A)', 0.08 + 0.08 * k);
+    return;
+  }
+  const a = (door.locked ? 0.14 : 0.22) + 0.06 * Math.sin(t * 0.9 + door.tx) + (door.openT || 0) * 0.3;
+  const col = door.green ? 'rgba(100,255,150,A)' : 'rgba(150,110,255,A)';
+  if (door.side === 'N') glowDot(ctx, sx + 8, sy - 2, 9 + (door.openT || 0) * 8, col, a);
+  else { const s = door.side === 'W' ? 1 : -1, xe = door.side === 'W' ? sx + 16 : sx; glowDot(ctx, xe - s * 6, sy + 8, 8 + (door.openT || 0) * 8, col, a); }
 }
 
+// chests read from across the room: lacquered colour by what they hold, brass lock, dark outline
+const CHEST = {
+  red:  { body: '#8c2a1c', bodyD: '#5a160e', lid: '#b03a26', lidL: '#e06a48', band: '#3a2418', bandL: '#5a3a28', lock: '#f4c840', gem: '#ffb060' },
+  blue: { body: '#22428c', bodyD: '#13285e', lid: '#2e58b0', lidL: '#6a98e8', band: '#a8b4c8', bandL: '#e0e8f4', lock: '#f4c840', gem: '#9ad0ff' },
+  gold: { body: '#5a2a7c', bodyD: '#36144e', lid: '#7a3aa4', lidL: '#b070e0', band: '#d8a838', bandL: '#ffe08a', lock: '#fff0a0', gem: '#ffe060' }
+};
 function drawChest(ctx, c, sx, sy, t) {
-  const x = sx, y = sy;
-  rect(ctx, x, y - 4, 16, 12, '#4a2a18'); rect(ctx, x, y - 4, 16, 1, '#6a4428');
-  rect(ctx, x, y + 2, 16, 1, P.iron2); rect(ctx, x + 2, y - 4, 1, 12, P.iron2); rect(ctx, x + 13, y - 4, 1, 12, P.iron2);
-  if (c.open) { rect(ctx, x, y - 10, 16, 6, '#3a2014'); rect(ctx, x + 1, y - 4, 14, 3, '#120c08'); px(ctx, x + 7, y - 3, P.amber2); }
-  else { rect(ctx, x, y - 8, 16, 5, '#5a3420'); rect(ctx, x, y - 8, 16, 1, '#7a4a2c'); rect(ctx, x + 7, y - 3, 2, 3, c.locked ? P.iron3 : P.brass2); }
+  const x = sx, y = sy, C = CHEST[c.tier || 'gold'];
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x, y + 8, 17, 2);                  // contact shadow
+  if (c.open) {
+    rect(ctx, x - 1, y - 15, 18, 24, '#0c0604');
+    rect(ctx, x, y - 14, 16, 7, C.bodyD); rect(ctx, x, y - 14, 16, 1, C.lid); rect(ctx, x + 3, y - 14, 1, 7, C.band); rect(ctx, x + 12, y - 14, 1, 7, C.band); // lid thrown back
+    rect(ctx, x, y - 7, 16, 4, '#140a06'); rect(ctx, x + 1, y - 6, 14, 2, '#0a0604');    // empty inside
+    if (Math.sin(t * 3) > 0.5) px(ctx, x + 6, y - 5, C.gem);
+    rect(ctx, x, y - 3, 16, 11, C.body); rect(ctx, x, y + 6, 16, 2, C.bodyD); rect(ctx, x, y - 3, 16, 1, C.lidL);
+    rect(ctx, x + 3, y - 3, 1, 11, C.band); rect(ctx, x + 12, y - 3, 1, 11, C.band);
+    return;
+  }
+  rect(ctx, x - 1, y - 10, 18, 19, '#0c0604');                                         // outline
+  // domed lid
+  rect(ctx, x + 1, y - 10, 14, 1, C.lid); rect(ctx, x, y - 9, 16, 6, C.lid); rect(ctx, x + 1, y - 9, 14, 1, C.lidL); rect(ctx, x, y - 8, 1, 4, C.bodyD); rect(ctx, x + 15, y - 8, 1, 4, C.bodyD);
+  rect(ctx, x, y - 4, 16, 1, '#1a0c06');                                                // seam
+  // body
+  rect(ctx, x, y - 3, 16, 11, C.body); rect(ctx, x, y + 6, 16, 2, C.bodyD); rect(ctx, x, y - 3, 16, 1, shade(C.body, 0.25));
+  for (let i = 1; i < 16; i += 5) px(ctx, x + i, y + 2, C.bodyD);                      // wood grain
+  // bands and brass corners
+  for (const bx of [3, 12]) { rect(ctx, x + bx, y - 10, 1, 18, C.band); px(ctx, x + bx, y - 9, C.bandL); px(ctx, x + bx, y - 2, C.bandL); }
+  for (const [cx, cy] of [[0, -9], [14, -9], [0, 6], [14, 6]]) rect(ctx, x + cx, y + cy, 2, 2, C.band);
+  // the lock: yellow brass, a keyhole, and a glint now and then
+  const locked = c.locked;
+  rect(ctx, x + 6, y - 6, 4, 6, '#140a04'); rect(ctx, x + 6, y - 6, 4, 5, locked ? '#8a8a92' : C.lock); rect(ctx, x + 6, y - 6, 4, 1, locked ? '#c8c8d0' : '#fff6c0');
+  px(ctx, x + 7, y - 4, '#2a1606'); px(ctx, x + 7, y - 3, '#2a1606');
+  if (Math.sin(t * 1.7 + x * 0.3) > 0.94) { px(ctx, x + 9, y - 6, '#ffffff'); px(ctx, x + 10, y - 7, 'rgba(255,255,255,0.6)'); }
 }
 
 // ── Pickups in the world (small sprites)

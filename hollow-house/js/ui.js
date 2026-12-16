@@ -223,7 +223,7 @@ const UI = (() => {
   // ── door choices: three illustrated artifacts
   function showChoices(choices, onPick, onCancel) {
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const p = h('div', 'choices', `<div class="ch-glow"></div><div class="ch-head">Beyond this door…</div><div class="cards"></div><button class="brass ghost" id="ch-back">Step back</button>`);
+    const p = h('div', 'choices' + (choices.every(c => c.type === 'vault') ? ' green' : ''), `<div class="ch-glow"></div><div class="ch-head">Beyond this door…</div><div class="cards"></div><button class="brass ghost" id="ch-back">Step back</button>`);
     let picked = false, anim = 0;
     const wrap = push(p, { cls: 'dim', onClose: () => { clearInterval(anim); if (!picked) onCancel(); } });
     const cards = $('.cards', p), cvs = [], els = [];

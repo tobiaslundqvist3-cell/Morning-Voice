@@ -210,6 +210,7 @@ function drawIcon(ctx, id, x, y, t = 0, world = false) {
     case 'sabre': for (let i = 0; i < 10; i++) R(4 + i, 11 - i - (i > 6 ? 1 : 0), 1, 1, '#c8d0d8'); R(2, 12, 3, 2, P.brass2); R(3, 11, 3, 1, P.brass); R(1, 14, 2, 1, P.wood2); break;
     case 'poker': for (let i = 0; i < 11; i++) R(3 + i, 13 - i, 1, 1, P.iron2); R(12, 3, 2, 1, P.iron3); R(13, 1, 1, 3, P.iron3); E(3, 13, 2, 2, P.iron3); break;
     case 'knife': R(4, 10, 5, 2, P.wood2); R(9, 9, 1, 4, P.brass); for (let i = 0; i < 5; i++) R(10 + i, 10 - (i > 3 ? 1 : 0), 1, 2, '#c8d0d8'); break;
+    case 'key': R(2, 5, 6, 6, '#120a04'); R(3, 6, 4, 4, P.brass3); R(4, 7, 2, 2, '#120a04'); R(7, 7, 7, 2, P.brass2); R(7, 7, 7, 1, '#fff0a0'); R(11, 9, 1, 3, P.brass2); R(13, 9, 1, 2, P.brass2); R(3, 6, 1, 1, '#ffffff'); break;
     case 'page': R(3, 2, 10, 12, P.paper); R(3, 2, 10, 1, P.paperD); for (let i = 0; i < 5; i++) R(5, 5 + i * 2, 6 - (i % 2) * 2, 1, '#6a5a3a'); R(11, 12, 2, 2, P.paperD); break;
     case 'slingshot': R(7, 8, 2, 7, P.wood3); R(4, 3, 2, 6, P.wood3); R(10, 3, 2, 6, P.wood3); R(5, 8, 6, 1, P.wood2); R(5, 3, 1, 1, P.red2); R(10, 3, 1, 1, P.red2); R(5, 4, 6, 1, '#6a4a3a'); break;
     case 'satchel': R(3, 5, 10, 9, P.wood2); R(3, 5, 10, 4, P.wood3); R(7, 8, 2, 2, P.brass2); R(5, 2, 6, 1, P.woodD); R(4, 3, 1, 2, P.woodD); R(11, 3, 1, 2, P.woodD); break;
@@ -232,7 +233,8 @@ function drawCard(ctx, kind, seed, t) {
     risk:     { a: '#2a2a32', b: '#4a4a56', c: '#111116', trim: '#a03030', trimD: '#5a1418', gem: P.red3 },
     puzzle:   { a: '#4a4a55', b: '#6a6a78', c: '#22222a', trim: P.teal4, trimD: P.teal, gem: P.turq },
     boss:     { a: '#141418', b: '#2a2a30', c: '#000', trim: P.bone, trimD: '#6a6050', gem: P.bone2 },
-    final:    { a: '#3a2a10', b: P.brass, c: '#1a1208', trim: P.brass3, trimD: P.brassD, gem: P.turq2 }
+    final:    { a: '#3a2a10', b: P.brass, c: '#1a1208', trim: P.brass3, trimD: P.brassD, gem: P.turq2 },
+    vault:    { a: '#173a24', b: '#2e6a40', c: '#06120a', trim: '#6ae08a', trimD: '#22603a', gem: '#c8ffd8' }
   }[kind];
   // outer frame with bevel
   rect(ctx, 0, 0, W, H, F.c); rect(ctx, 1, 1, W - 2, H - 2, F.a); rect(ctx, 1, 1, W - 2, 1, F.b); rect(ctx, 1, 1, 1, H - 2, F.b);
@@ -267,6 +269,7 @@ function drawEmblem(ctx, kind, x, y, F) {
   if (kind === 'resource') { R(3, 0, 2, 2, F.gem); R(2, 2, 4, 1, F.trim); R(3, 3, 2, 6, F.trim); }           // a torch
   else if (kind === 'risk') { R(1, 1, 6, 6, F.trim); R(2, 3, 1, 2, '#111'); R(5, 3, 1, 2, '#111'); R(3, 0, 2, 1, F.gem); R(2, 7, 4, 1, F.trimD); } // cracked mask
   else if (kind === 'puzzle') { R(0, 4, 8, 1, F.trim); R(4, 0, 1, 9, F.trim); R(2, 2, 5, 5, F.trimD); R(3, 3, 3, 3, F.gem); } // glyph
+  else if (kind === 'vault') { R(1, 0, 4, 4, F.trim); R(2, 1, 2, 2, F.c); R(3, 4, 1, 5, F.trim); R(4, 6, 2, 1, F.trim); R(4, 8, 2, 1, F.trim); } // a key
   else if (kind === 'boss') { R(1, 0, 6, 9, F.trim); R(2, 1, 4, 7, '#000'); R(3, 3, 1, 1, F.gem); R(5, 3, 1, 1, F.gem); }
   else { R(4, 0, 1, 9, F.trim); R(0, 4, 9, 1, F.trim); R(3, 3, 3, 3, F.gem); }
 }
@@ -306,6 +309,22 @@ function drawCardScene(ctx, kind, x, y, w, h, r, t) {
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t * 0.1; px(ctx, cx + Math.cos(a) * 18, cy + Math.sin(a) * 8, P.turq2); }
     rect(ctx, cx - 4, cy - 14, 9, 3, P.iron2); rect(ctx, cx - 1, cy - 11, 2, 9, P.iron); drawFlame(ctx, cx, cy - 14, 1, t, 5);
     for (const [sx, sy, s] of [[x + 8, y + 18, 'sun'], [x + w - 13, y + 18, 'moon'], [x + 8, y + h - 12, 'eye'], [x + w - 13, y + h - 12, 'star']]) drawSymbol(ctx, s, sx, sy, P.teal4);
+  } else if (kind === 'vault') {
+    // a close little strongroom in green light: three chests, red, blue and gold
+    const g = ctx.createRadialGradient(x + w / 2, y + h * 0.5, 2, x + w / 2, y + h * 0.5, h * 0.75);
+    g.addColorStop(0, '#2a6a40'); g.addColorStop(0.55, '#0e2a18'); g.addColorStop(1, '#040a06');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    for (let yy = 0; yy < h - 16; yy += 6) for (let xx = (yy / 6) % 2 ? 0 : 5; xx < w; xx += 10) px(ctx, x + xx, y + yy, 'rgba(120,255,160,0.12)');
+    rect(ctx, x, y + h - 16, w, 16, '#0c1e12'); for (let i = 0; i < w; i += 6) rect(ctx, x + i, y + h - 16, 1, 16, '#08160c');
+    const chest = (cx, cy, body, lid, lidL, band) => {
+      rect(ctx, cx - 1, cy - 9, 18, 18, '#050a06'); rect(ctx, cx, cy - 8, 16, 6, lid); rect(ctx, cx + 1, cy - 8, 14, 1, lidL);
+      rect(ctx, cx, cy - 2, 16, 10, body); rect(ctx, cx + 3, cy - 8, 1, 16, band); rect(ctx, cx + 12, cy - 8, 1, 16, band);
+      rect(ctx, cx + 6, cy - 4, 4, 5, '#f4c840'); px(ctx, cx + 7, cy - 2, '#2a1606');
+    };
+    chest(x + w / 2 - 8, y + h - 30, '#5a2a7c', '#7a3aa4', '#b070e0', '#d8a838');
+    chest(x + 3, y + h - 14, '#8c2a1c', '#b03a26', '#e06a48', '#3a2418');
+    chest(x + w - 19, y + h - 14, '#22428c', '#2e58b0', '#6a98e8', '#a8b4c8');
+    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + t * 0.4; px(ctx, x + w / 2 + Math.cos(a) * 20, y + h * 0.45 + Math.sin(a) * 9, i % 2 ? '#c8ffd8' : '#6ae08a'); }
   } else if (kind === 'boss') {
     ctx.fillStyle = '#0a0a0e'; ctx.fillRect(x, y, w, h);
     const g = ctx.createRadialGradient(x + w / 2, y + 12, 1, x + w / 2, y + 12, 40);

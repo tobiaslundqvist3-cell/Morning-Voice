@@ -122,6 +122,19 @@ function updateAction(p, a, dt) {
         damageEnemy(e, dmg, p.x, p.y, { knock: w.knock, burn, melee: true, heavy: a.weapon === 'poker' });
         burst(e.x, e.y - (e.hgt || 6), 6, { c: burn ? P.amber2 : '#eef4ff', speed: 55, life: 0.22, z: 6, add: true });
       }
+      // wooden crates splinter under the blade
+      for (const f of G.room.furn) {
+        if (!FURN[f.type].breakable || f.broken || f.charred || a.hit.has(f)) continue;
+        const cx = f.x + f.w / 2, cy = f.y + f.d / 2, dd = dist(p.x, p.y, cx, cy);
+        if (dd > reach + 7) continue;
+        const rel = angDiff(ss.start, Math.atan2(cy - p.y, cx - p.x));
+        if (!(rel >= -0.35 && rel <= (ss.b - ss.start) + 0.25) && dd > 12) continue;
+        a.hit.add(f);
+        f.hp = (f.hp == null ? 2 : f.hp) - (a.weapon === 'knife' ? 1 : 2);
+        f.shake = 0.18; Audio.stoneHit();
+        burst(cx, cy, 6, { c: P.wood3, speed: 45, life: 0.35, z: 6 });
+        if (f.hp <= 0) breakCrate(f, 'blade');
+      }
       // swinging through fire: the sabre drags a wave, the poker drinks the heat
       if (!a.fireChecked) {
         const sx = p.x + Math.cos(ss.b) * w.range * 0.75, sy = p.y - 4 + Math.sin(ss.b) * w.range * 0.75;
@@ -310,7 +323,11 @@ function updateFire(dt) {
     const big = Math.min(1.6, 0.6 + f.w / 30);
     if (rnd() < dt * 8 * big) part('ember', f.x + rnd() * f.w, f.decor ? 30 : f.y + rnd() * f.d, { z: (f.decor ? 4 : f.h * 0.6) + rnd() * 6, vz: 18 + rnd() * 18, vx: (rnd() - 0.5) * 10, life: 1.2, c: rnd() < 0.5 ? P.amber : P.orange2, add: true });
     if (rnd() < dt * 3 * big) part('smoke', f.x + rnd() * f.w, f.decor ? 26 : f.y + f.d / 2, { z: f.h * 0.6 + 10, vz: 10 + rnd() * 6, vx: (rnd() - 0.5) * 4, life: 2.5, c: '#2a2630', s: 2 + rnd() * 2 });
-    if (f.fuel <= 0) { f.burning = false; f.charred = true; f.solid = !f.decor && f.h > 14 ? true : false; if (f.solid) { f.h = 6; } Audio.snuff(); burst(cx, cy, 10, { kind: 'smoke', c: '#2a2630', speed: 8, up: 14, life: 2 }); }
+    if (f.fuel <= 0) {
+      f.burning = false; f.charred = true; f.solid = !f.decor && f.h > 14 ? true : false; if (f.solid) { f.h = 6; } Audio.snuff(); burst(cx, cy, 10, { kind: 'smoke', c: '#2a2630', speed: 8, up: 14, life: 2 }); 
+      if (f.hidesDoor) revealHiddenDoor(f);
+      if (f.loot && f.loot.length) { const l = f.loot.filter(x => x === 'key' || !x.startsWith('torch')); f.loot = null; if (l.length) dropLoot(G.room, l, cx, f.y + f.d + 3); } // what a fire could not eat
+    }
   }
   // ground fires (oil slicks, fire waves' trails)
   for (const g of G.fires) {
@@ -375,6 +392,7 @@ function updateProjs(dt) {
         if (!pr.fire && fireNear(pr.x, pr.y + 8, 5)) { pr.fire = true; pr.dmg += 1; Audio.ignite(); learn('combo_stone'); }
         if (solidAt(pr.x, pr.y + 8)) { pr.life = 0; Audio.stoneHit(); burst(pr.x, pr.y, 4, { c: pr.fire ? P.amber : P.stone3, speed: 30, life: 0.3, add: pr.fire }); break; }
         const f = furnAt(pr.x, pr.y + 8, 8);
+        if (f && pr.fire && FURN[f.type].breakable && !f.broken) { pr.life = 0; breakCrate(f, 'fire'); f.heat += 3; f.heatT = G.t; break; }
         if (f) { pr.life = 0; Audio.stoneHit(); if (pr.fire && MAT[f.mat] && MAT[f.mat].burns) { f.heat += 3.5; f.heatT = G.t; } if (f.mimic) wakeMimic(f.mimic, true); burst(pr.x, pr.y, 4, { c: pr.fire ? P.amber : P.stone3, speed: 30, life: 0.3, add: pr.fire }); break; }
         for (const e of G.enemies) {
           if (e.dead || e.untargetable) continue;
