@@ -46,6 +46,23 @@ These notes help a fresh session pick up the work. Read this file first, then th
   Sparse furniture (`buildPassage`) and rare finds (`stockPassage`): about half are empty. Keys ~10% (`spec.key`: crate or rug),
   chests ~5% (red/blue), pages ~6%, one creature at depth ≥ 3 (25%). A Bell-Cage in ~5%, and it is NOT announced on the card
   (no omen) and never forced by `bellDue`. No locks or green doors in passages. Test: `tools/passages.js`.
+- **Underground** (room type `under`, label "Underground"). Palette `UNDER_ARCH` in room.js: slate-teal rock (`drawRockFace`),
+  black earth floor (`earth`), dark teal card frame and door glow. Ways down, planned in `Room()` before furniture (`R.hatch`):
+  resource/risk rooms at depth ≥ 2, 16% (`spec.hatchChance`, `spec.hatchKind` to force one). Kinds: an open trapdoor; a trapdoor
+  under a rug (shows when the rug burns, like rug keys); a crawl-hole in the north wall (`kind: 'tunnel'`, shows when the light
+  on it is > 0.62, and leaks a little dust while hidden). Interact DESCEND / CRAWL → `useHatch` → `makeUnderChoices` deals all
+  three forms (`UNDER_FORMS` in game.js):
+  - `tunnel`: easy, a long low dig with supplies and 0-2 traps. Bell chance 15%.
+  - `traps`: pitch black (`R.dark`: ambient #000 and no remembered geometry in light.js), about 1 bear trap per 14 floor tiles,
+    a blue/gold chest at the far end, one torch bundle on the floor. `trapsPassable()` lifts traps until a trap-free route
+    reaches every exit and the chest.
+  - `warren`: creatures (at least 2, 3 from depth 6), curios, 1-3 traps.
+  Exits from underground are `door.under` (drawn by `drawUnderDoor`: a propped opening with a ladder) and lead back up to
+  ordinary house choices. Rock lumps are generated so no floor pocket is sealed off.
+- **Bear traps** (`R.traps` entries with `kind: 'bear'`, world.js). Hidden until the light on them is > 0.5. Stepping in costs
+  half a heart, holds Elias for 1.5 s and knocks the held torch out (a new one is lit from the pack). A thrown torch that lands
+  within 8 px springs the trap and goes out (`torchOnTrap`). A creature that walks in takes 2 damage and is held 1.6 s
+  (`updateTrapsForEnemies`). Bosses and flying creatures are immune. Sprung traps stay shut and are harmless.
 - **Chests** (`lootchest`). Reddish with a yellow lock. Tiers: red (torches/supplies), blue (curio, maybe a key), gold (relic).
   OPEN prompt; loot comes from `chestLoot` in room.js and `dropLoot` in game.js.
 - **Crates.** Pale wood, so they stand out from the floor. The sword breaks them (the knife takes 2 hits, others 1); a flaming stone also breaks them.
@@ -74,6 +91,7 @@ These notes help a fresh session pick up the work. Read this file first, then th
   - `door-stats.js`: generates 400 rooms and prints door, lock and chest statistics
   - `doors-keys-crates.js`: hidden shelf door, vault, locks, keys, crates, the rug key
   - `passages.js`: passage stats (exits, reachability, finds, bells, how often the cards deal one), a shot of each form and the cards
+  - `underground.js`: hatch/tunnel stats, underground forms (exits, traps, safe path), trap mechanics, the hatch flow, reveals, shots
   - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
   - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`

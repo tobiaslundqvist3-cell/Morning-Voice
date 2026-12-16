@@ -577,7 +577,74 @@ function drawPadlock(ctx, x, y, t, door) {
   px(ctx, x + 1, y + 2, '#3a2408'); px(ctx, x + 1, y + 3, '#3a2408');               // keyhole
   if (Math.sin(t * 2.2 + door.tx) > 0.93) px(ctx, x, y, '#ffffff');
 }
+// underground ways on: a timber-propped opening in the rock, with a ladder going up into the house
+function drawUnderDoor(ctx, door, sx, sy, t) {
+  const open = door.openT || 0, wood = '#4a3422', woodL = '#6a4c30', woodD = '#2a1c12';
+  if (door.side === 'N') {
+    const X = sx + 1, Yb = sy + 16;
+    rect(ctx, X - 1, Yb - 22, 16, 22, '#020405');                       // the black hole in the rock
+    for (let i = 0; i < 16; i += 2) px(ctx, X - 1 + i, Yb - 23 + ((i * 7) % 3), '#16292d'); // ragged top edge
+    rect(ctx, X - 3, Yb - 22, 3, 22, wood); rect(ctx, X - 3, Yb - 22, 1, 22, woodL);   // props
+    rect(ctx, X + 14, Yb - 22, 3, 22, wood); rect(ctx, X + 16, Yb - 22, 1, 22, woodD);
+    rect(ctx, X - 4, Yb - 25, 22, 3, wood); rect(ctx, X - 4, Yb - 25, 22, 1, woodL);   // lintel beam
+    // a ladder rising out of sight
+    for (const lx of [X + 3, X + 10]) rect(ctx, lx, Yb - 22, 1, 22, '#5a4028');
+    for (let ry = Yb - 3; ry > Yb - 22; ry -= 4) rect(ctx, X + 3, ry, 8, 1, '#6a4c30');
+    for (let i = 0; i < 3; i++) rect(ctx, X, Yb - 3 - i * 2 + Math.round(Math.sin(t * 1.1 + i) * 0.6), 14, 1, `rgba(120,180,170,${0.12 - i * 0.03 + open * 0.1})`);
+    rect(ctx, X - 2, Yb, 18, 2, '#1c2a2c'); rect(ctx, X - 2, Yb, 18, 1, '#2c4044');   // trodden earth at the foot
+  } else {
+    const s = door.side === 'W' ? 1 : -1;
+    rect(ctx, sx, sy + 1, 16, 14, '#020405');
+    for (let i = 0; i < 3; i++) rect(ctx, s > 0 ? sx + i * 3 : sx + 13 - i * 3, sy + 1, 3, 14, `rgba(100,160,150,${0.04 + i * 0.04 + open * 0.1})`);
+    for (const jy of [sy - 2, sy + 14]) { rect(ctx, sx + 1, jy, 14, 3, wood); rect(ctx, sx + 1, jy, 14, 1, woodL); }
+    rect(ctx, s > 0 ? sx + 13 : sx, sy + 1, 3, 14, '#1c2a2c');
+  }
+}
+// a trapdoor in the floor, or a crawl-hole low in the north wall
+function drawHatch(ctx, h, x, y, t) {
+  const o = h.openT || 0;
+  if (h.kind === 'tunnel') {
+    // torn paper and broken plaster around a black hole, rubble on the floor
+    const top = y - 13;
+    rect(ctx, x - 7, top + 1, 14, 12, '#020405'); rect(ctx, x - 6, top, 12, 1, '#020405'); rect(ctx, x - 5, top - 1, 9, 1, '#020405');
+    for (let i = -7; i <= 6; i += 2) px(ctx, x + i, top + 1 + ((i * 5 + 9) % 3), '#6a5a48');   // broken plaster edge
+    rect(ctx, x - 8, top + 3, 1, 9, '#3a2c22'); rect(ctx, x + 7, top + 4, 1, 8, '#3a2c22');
+    for (let i = 0; i < 3; i++) rect(ctx, x - 4 + i * 4, top + 7 + (i % 2), 2, 1, `rgba(120,180,170,${0.1 + o * 0.15})`); // cold air
+    for (const [a, b, c] of [[-9, 0, '#5a4c40'], [-6, 2, '#4a3e34'], [7, 1, '#5a4c40'], [3, 3, '#3a3028'], [10, 3, '#4a3e34']]) rect(ctx, x + a, y + b, 2, 1, c); // rubble
+    return;
+  }
+  // timber trapdoor in an iron frame, an iron ring to lift it
+  rect(ctx, x - 8, y - 8, 16, 16, '#0c0e10');
+  if (o > 0) { rect(ctx, x - 7, y - 7, 14, 14, '#020304'); for (let i = 0; i < 3; i++) rect(ctx, x - 6, y - 5 + i * 4, 12, 1, 'rgba(110,170,160,0.14)'); }
+  const lift = Math.round(o * 8);
+  for (let i = 0; i < 4; i++) { const c = i % 2 ? '#4a3220' : '#563a26'; rect(ctx, x - 7 + i * 3.5, y - 7 - lift, 3, 14 - lift, c); rect(ctx, x - 7 + i * 3.5, y - 7 - lift, 3, 1, '#6e4c30'); }
+  rect(ctx, x - 7, y - 5 - lift, 14, 1, '#2a2a30'); rect(ctx, x - 7, y + 4 - lift, 14, 1, '#2a2a30'); // iron straps
+  if (!o) { ctx.strokeStyle = '#8a8a92'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x + 0.5, y + 0.5, 2.5, 2, 0, 0, TAU); ctx.stroke(); px(ctx, x, y - 2, '#c8c8d0'); }
+  rect(ctx, x - 8, y + 8, 16, 1, '#2a3032');
+}
+// iron jaws set in the dirt; sprung, they lie shut (on whatever they took)
+function drawBearTrap(ctx, tr, x, y, t) {
+  const ir = '#5a5e66', irL = '#9aa0aa', irD = '#2a2c32';
+  // chain to a stake
+  for (let i = 0; i < 4; i++) px(ctx, x + 6 + i, y + 2 + (i & 1), i % 2 ? irD : ir);
+  rect(ctx, x + 10, y + 1, 2, 2, '#3a2c20');
+  if (!tr.sprung) {
+    ctx.strokeStyle = ir; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x + 0.5, y + 0.5, 6.5, 3.5, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = irD; ctx.beginPath(); ctx.ellipse(x + 0.5, y + 0.5, 4.5, 2.2, 0, 0, TAU); ctx.stroke();
+    for (let i = -5; i <= 5; i += 2) { px(ctx, x + i, y - 2, irL); px(ctx, x + i + 1, y + 3, irL); } // teeth
+    rect(ctx, x - 1, y, 3, 2, '#7a6a4a'); px(ctx, x, y, '#a89060');                                // the pan
+    rect(ctx, x - 8, y, 2, 1, irD); rect(ctx, x + 7, y, 2, 1, irD);                                  // springs
+    if (Math.sin(t * 1.7 + tr.x) > 0.95) px(ctx, x - 3, y - 2, '#ffffff');
+  } else {
+    const k = Math.min(1, (G.t - (tr.snapT || -9)) * 12);
+    rect(ctx, x - 6, y - 1, 13, 3, irD);
+    for (let i = -6; i <= 6; i += 2) { px(ctx, x + i, y - 2 + (k < 1 ? 1 : 0), irL); px(ctx, x + i + 1, y + 2, ir); }
+    rect(ctx, x - 6, y, 13, 1, ir);
+    rect(ctx, x - 8, y, 2, 1, irD); rect(ctx, x + 7, y, 2, 1, irD);
+  }
+}
 function drawDoor(ctx, door, sx, sy, t, R) {
+  if (door.under && door.kind === 'exit') return drawUnderDoor(ctx, door, sx, sy, t);
   const open = door.openT || 0, C = doorPalette(door), DC = door.green ? GC : DC_;
   if (door.side === 'N') {
     const X = sx + 1, Yb = sy + 16; // leaf spans X..X+14, from Yb-18 to Yb
@@ -654,8 +721,8 @@ function drawDoorGlow(ctx, door, sx, sy, t) {
     glowDot(ctx, sx + 8, sy + 26, 10, 'rgba(90,255,140,A)', 0.08 + 0.08 * k);
     return;
   }
-  const a = (door.locked ? 0.14 : 0.22) + 0.06 * Math.sin(t * 0.9 + door.tx) + (door.openT || 0) * 0.3;
-  const col = door.green ? 'rgba(100,255,150,A)' : 'rgba(150,110,255,A)';
+  const a = (door.under ? 0.1 : door.locked ? 0.14 : 0.22) + 0.06 * Math.sin(t * 0.9 + door.tx) + (door.openT || 0) * 0.3;
+  const col = door.under ? 'rgba(130,200,190,A)' : door.green ? 'rgba(100,255,150,A)' : 'rgba(150,110,255,A)';
   if (door.side === 'N') glowDot(ctx, sx + 8, sy - 2, 9 + (door.openT || 0) * 8, col, a);
   else { const s = door.side === 'W' ? 1 : -1, xe = door.side === 'W' ? sx + 16 : sx; glowDot(ctx, xe - s * 6, sy + 8, 8 + (door.openT || 0) * 8, col, a); }
 }

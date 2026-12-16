@@ -8,10 +8,14 @@ const ROOM_TYPES = {
   risk:    { label: 'High Risk' },
   puzzle:  { label: 'Puzzle' },
   passage: { label: 'Passage' },
+  under:   { label: 'Underground' },
   boss:    { label: 'Guardian' },
   final:   { label: 'Unmapped' },
   vault:   { label: 'Hidden Room' }
 };
+
+// Underground rooms: below the house, in cold slate-teal rock and black earth
+const UNDER_ARCH = { floor: 'earth', wall: ['#0f1c1f', '#16292d'], trim: '#24363a' };
 
 let FURN_ID = 1;
 function makeFurn(type, x, y, extra = {}) {
@@ -35,6 +39,12 @@ function Room(spec) {
   else if (spec.type === 'final') { W = 20; H = 17; }
   else if (spec.type === 'start') { W = 16; H = 14; }
   else if (spec.type === 'vault') { W = r.int(14, 17); H = r.int(11, 13); }
+  else if (spec.type === 'under') {
+    const form = spec.form || 'tunnel';
+    if (form === 'tunnel') { W = r.int(20, 26); H = r.int(8, 10); }
+    else if (form === 'traps') { W = r.int(16, 20); H = r.int(12, 15); }
+    else { W = r.int(16, 20); H = r.int(13, 16); }
+  }
   else if (spec.type === 'passage') {
     // a hallway (long and low), a nook (small and close) or a turn (an L, its inner corner walled in)
     const form = spec.form || 'hall';
@@ -70,6 +80,21 @@ function Room(spec) {
         for (let i = 0; i < len; i++) { const x = fromLeft ? 1 + i : W - 2 - i; set(x, wy, 1); set(x, wy + 1, 1); }
       }
     }
+  }
+  if (spec.type === 'under') {
+    // rough rock: lumps jutting from the walls, and a few columns left standing in the dirt
+    const n = spec.form === 'traps' ? r.int(0, 1) : r.int(2, 4);
+    for (let f = 0; f < n; f++) {
+      if (r.chance(0.5)) { // a lump of rock from the north or a side wall
+        const bw = r.int(2, 3), bh = r.int(1, 2), side = r.pick(['N', 'W', 'E']);
+        const x0 = side === 'W' ? 1 : side === 'E' ? W - 1 - bw : r.int(3, W - 4 - bw), y0 = side === 'N' ? 2 : r.int(4, H - 4 - bh);
+        for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) set(x, y, 1);
+      } else { const px = r.int(4, W - 5), py = r.int(4, H - 5); set(px, py, 1); set(px, py + 1, 1); if (r.chance(0.4)) set(px + 1, py + 1, 1); }
+    }
+    // rock can close off a pocket of floor; fill any pocket the bottom rows cannot reach, so no exit lands in one
+    const seen = new Uint8Array(W * H), q = [1, H - 2]; seen[(H - 2) * W + 1] = 1;
+    while (q.length) { const y = q.pop(), x = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (at(nx, ny) || seen[ny * W + nx]) continue; seen[ny * W + nx] = 1; q.push(nx, ny); } }
+    for (let y = 2; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!at(x, y) && !seen[y * W + x]) set(x, y, 1);
   }
   if (spec.type === 'boss') { for (const [px, py] of [[5, 6], [16, 6], [5, 11], [16, 11]]) { set(px, py, 1); set(px, py + 1, 1); } }
   if (spec.type === 'final') { for (const [px, py] of [[4, 5], [15, 5], [4, 12], [15, 12]]) { set(px, py, 1); set(px, py + 1, 1); } }
@@ -120,7 +145,7 @@ function Room(spec) {
   }
   if (spec.type === 'final') chosen.length = 0; // the Unmapped Room has no way onward
   for (const c of chosen) {
-    R.doors.push({ kind: 'exit', side: c.side, tx: c.tx, ty: c.ty, open: false, sealed: false });
+    R.doors.push({ kind: 'exit', side: c.side, tx: c.tx, ty: c.ty, open: false, sealed: false, under: spec.type === 'under' });
     if (c.side === 'N') reserve(c.tx - 1, 2, c.tx + 1, 4);
     if (c.side === 'W') reserve(1, c.ty - 1, 3, c.ty + 1);
     if (c.side === 'E') reserve(W - 4, c.ty - 1, W - 2, c.ty + 1);
@@ -163,6 +188,27 @@ function Room(spec) {
     }
   }
 
+  // ── a way down: a trapdoor in the floor (perhaps under a rug), or a crawl-hole low in the north wall
+  // that only shows in strong light. Both lead to the rooms under the house.
+  if ((spec.type === 'resource' || spec.type === 'risk') && spec.depth >= 2 && r.chance(spec.hatchChance != null ? spec.hatchChance : 0.16)) {
+    const v = spec.hatchKind || (r() < 0.4 ? 'open' : r() < 0.6 ? 'rug' : 'tunnel');
+    if (v === 'tunnel') {
+      const ok = [];
+      for (let tx = 2; tx < W - 2; tx++) if (at(tx, 1) === 1 && at(tx, 0) === 1 && at(tx, 2) === 0 && at(tx, 3) === 0 && at(tx - 1, 2) === 0 && at(tx + 1, 2) === 0 && !R.doors.some(d => d.side === 'N' && Math.abs(d.tx - tx) < 3) && Math.abs(tx - ex) > 1) ok.push(tx);
+      if (ok.length) { const tx = r.pick(ok); R.hatch = { kind: 'tunnel', tx, x: tx * TILE + 8, y: 2 * TILE + 2, hidden: true }; reserve(tx - 1, 2, tx + 1, 3); }
+    } else {
+      for (let t = 0; t < 60; t++) {
+        const tx = r.int(3, W - 4), ty = r.int(4, H - 4);
+        if (at(tx, ty) || at(tx - 1, ty) || at(tx + 1, ty) || at(tx, ty - 1) || at(tx, ty + 1)) continue;
+        if (reserved[ty * W + tx] || Math.abs(tx - ex) + Math.abs(ty - (H - 2)) < 4) continue;
+        if (R.doors.some(d => Math.abs(d.tx - tx) + Math.abs(d.ty - ty) < 4)) continue;
+        R.hatch = { kind: 'hatch', tx, ty, x: tx * TILE + 8, y: ty * TILE + 8, hidden: v === 'rug' };
+        reserve(tx, ty, tx, ty);
+        break;
+      }
+    }
+  }
+
   // ── furniture placement helpers
   const occ = []; // footprints incl. margin
   const overlaps = (x, y, w, d, m = 3) => occ.some(o => x < o.x + o.w + m && x + w + m > o.x && y < o.y + o.d + m && y + d + m > o.y);
@@ -193,6 +239,7 @@ function Room(spec) {
       const tx = r.int(1, W - 2);
       if (at(tx, 1) !== 1 || at(tx, 2) !== 0 || R.doors.some(d => d.side === 'N' && Math.abs(d.tx - tx) < 2)) continue;
       if (R.furn.some(f => f.decor && Math.abs(f.x - tx * TILE) < 18)) continue;
+      if (R.hatch && R.hatch.kind === 'tunnel' && Math.abs(R.hatch.tx - tx) < 2) continue;
       add(type, tx * TILE, TILE + 8, { wallTx: tx });
       break;
     }
@@ -213,13 +260,14 @@ function Room(spec) {
   for (const d of R.doors) if (d.hidden) { const f = add('bookshelf', d.tx * TILE - 6, 2 * TILE + 1, { keep: true, hidesDoor: d }); f.seed = 7; }
 
   // ── contents by type
-  const A = ARCH[spec.arch] || ARCH.parlor;
+  const A = spec.type === 'under' ? UNDER_ARCH : ARCH[spec.arch] || ARCH.parlor;
   R.wall = A.wall; R.trim = A.trim; R.floor = A.floor;
 
   if (spec.type === 'puzzle') buildPuzzle(R, spec, r, add, placeDecor, set);
   else if (spec.type === 'boss') buildBossRoom(R, r, add, placeDecor, placeFree);
   else if (spec.type === 'final') buildFinalRoom(R, r, add, placeDecor, placeFree);
   else if (passage) buildPassage(R, spec, r, placeDecor, placeFree);
+  else if (spec.type === 'under') buildUnder(R, spec, r, placeFree);
   else {
     // decor on the north wall
     if (spec.arch === 'gallery') placeDecor('portrait', r.int(3, 5));
@@ -235,6 +283,12 @@ function Room(spec) {
     const nExtra = r.int(2, 4);
     for (let i = 0; i < nExtra; i++) { const t = r.pick(A.extra); if (t === 'rug') placeFree('rug', 20, { margin: -100 }); else placeFree(t); }
     if (spec.type === 'start') { if (!R.furn.some(f => f.type === 'chair')) placeFree('chair'); placeFree('candelabra'); }
+  }
+
+  // a rug laid over the trapdoor; it has to burn before the hatch shows
+  if (R.hatch && R.hatch.kind === 'hatch' && R.hatch.hidden) {
+    const rug = add('rug', clamp(R.hatch.x - 24 + r.int(-8, 8), TILE + 2, (W - 1) * TILE - 50), clamp(R.hatch.y - 16 + r.int(-5, 5), 2 * TILE + 4, (H - 1) * TILE - 34), { keep: true });
+    R.hatch.under = rug.id;
   }
 
   // ── keys for the locks: under a rug (burn it), inside a crate (break it), or nowhere here at all,
@@ -280,6 +334,7 @@ function Room(spec) {
   }
   if (ordinary) stockRoom(R, spec, r);
   if (passage) stockPassage(R, spec, r);
+  if (spec.type === 'under') stockUnder(R, spec, r);
   // floor detail decals (dust, scraps, cracks)
   for (let i = 0; i < W * H / 10; i++) R.decals.push({ k: r.int(0, 5), x: r.int(TILE + 2, (W - 1) * TILE - 4), y: r.int(2 * TILE + 2, (H - 1) * TILE - 4) });
 
@@ -496,6 +551,77 @@ function buildPassage(R, spec, r, placeDecor, placeFree) {
   }
 }
 
+// ── Underground rooms. The tunnel is an easy crawl; the trap room is pitch black and full of bear traps;
+// the warren is where the house's creatures go to ground.
+function buildUnder(R, spec, r, placeFree) {
+  const form = spec.form || 'tunnel';
+  if (form === 'traps') R.dark = true; // no light at all but what you bring, and nothing remembered
+  const n = form === 'traps' ? r.int(0, 2) : r.int(2, 4);
+  for (let i = 0; i < n; i++) placeFree(r.pick(['crate', 'crate', 'barrel']), 30, { margin: 8 });
+}
+function addBearTrap(R, x, y) { R.traps.push({ kind: 'bear', x, y, revealed: false, sprung: false }); }
+function stockUnder(R, spec, r) {
+  const form = spec.form || 'tunnel', d = spec.depth;
+  const far = (min) => { // a point well away from the entrance
+    let best = null, bd = -1;
+    for (let i = 0; i < 16; i++) { const p = randomFloorPoint(R, r, 12); const dd = dist(p.x, p.y, R.spawn.x, R.spawn.y); if (dd > bd) { bd = dd; best = p; } }
+    return bd >= min ? best : null;
+  };
+  const trapOK = (x, y) => dist(x, y, R.spawn.x, R.spawn.y) > 34 && !R.traps.some(t => dist(t.x, t.y, x, y) < 18) && !R.pickups.some(k => dist(k.x, k.y, x, y) < 12)
+    && !R.doors.some(dd => dist(x, y, dd.side === 'N' ? dd.tx * TILE + 8 : dd.side === 'W' ? 1.5 * TILE : (R.w - 1.5) * TILE, dd.side === 'N' ? 2.5 * TILE : dd.ty * TILE + 8) < 22)
+    && !R.furn.some(f => f.type === 'lootchest' && x > f.x - 10 && x < f.x + f.w + 10 && y > f.y - 10 && y < f.y + f.d + 14);
+  const traps = (n) => { for (let i = 0, t = 0; i < n && t < n * 30; t++) { const p = randomFloorPoint(R, r, 10); if (trapOK(p.x, p.y)) { addBearTrap(R, p.x, p.y); i++; } } };
+  if (form === 'tunnel') {
+    // easy: a few supplies, the odd trap
+    for (let i = 0; i < r.int(1, 2); i++) { const p = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(2, 4), p.x, p.y, r.chance(0.3), { z: p.z }); }
+    if (r.chance(0.6)) { const p = randomFloorPoint(R, r); addPickup(R, 'stone', r.int(3, 5), p.x, p.y, false); }
+    if (r.chance(0.3)) { const p = randomFloorPoint(R, r); addPickup(R, r.chance(0.5) ? 'oil' : 'camphor', 1, p.x, p.y, true); }
+    traps(r.int(0, 2));
+  } else if (form === 'traps') {
+    // the prize waits at the far end, past a floor seeded with jaws
+    // the chest: far from the entrance, on open floor, with room in front of it to kneel and open it
+    const fl = (x, y) => !R.at(Math.floor(x / TILE), Math.floor(y / TILE));
+    let p = null, bd = -1;
+    for (let i = 0; i < 60; i++) {
+      const q = randomFloorPoint(R, r, 14);
+      if (![[q.x - 8, q.y - 6], [q.x + 8, q.y - 6], [q.x - 8, q.y + 5], [q.x + 8, q.y + 5], [q.x, q.y + 14], [q.x - 8, q.y + 14], [q.x + 8, q.y + 14]].every(([x, y]) => fl(x, y))) continue;
+      if (R.furn.some(f => f.solid && f.x < q.x + 14 && f.x + f.w > q.x - 14 && f.y < q.y + 20 && f.y + f.d > q.y - 10)) continue;
+      const dd = dist(q.x, q.y, R.spawn.x, R.spawn.y); if (dd > bd) { bd = dd; p = q; }
+    }
+    p = p || far(0);
+    const tier = r.chance(0.35 + d * 0.03) ? 'gold' : 'blue';
+    R.furn.push(makeFurn('lootchest', p.x - 8, p.y - 6, { keep: true, tier, loot: chestLoot(tier, d, r) }));
+    { const q = randomFloorPoint(R, r); addPickup(R, 'torch', r.int(3, 4), q.x, q.y, false); } // something to throw
+    const area = (R.w - 2) * (R.h - 3);
+    traps(Math.round(area / 14) + r.int(0, 3));
+  } else {
+    // the warren: creatures, curios, and a few traps of their own making
+    for (let i = 0; i < r.int(1, 2); i++) {
+      const roll = r() + d * 0.035 + 0.25, id = roll > 1.05 ? 'astrolabe' : roll > 0.8 ? 'wren' : roll > 0.5 ? 'eye' : 'locket';
+      const q = randomFloorPoint(R, r); addPickup(R, id, 1, q.x, q.y, r.chance(0.5));
+    }
+    if (r.chance(0.5)) { const q = onFurnitureOrFloor(R, r); addPickup(R, 'torch', r.int(2, 3), q.x, q.y, false, { z: q.z }); }
+    traps(r.int(1, 3));
+  }
+  if (spec.page != null) { const q = randomFloorPoint(R, r); addPickup(R, 'page', 1, q.x, q.y, true, { page: spec.page }); }
+  for (const e of spec.enemies || []) { const q = farPoint(R, r); if (q) R.spawns.push({ kind: e, x: q.x, y: q.y }); }
+  // there must always be a way through that steps on no trap: lift traps until there is
+  for (let i = 0; i < 30 && R.traps.length && !trapsPassable(R); i++) R.traps.splice(r.int(0, R.traps.length - 1), 1);
+}
+// flood the floor on a 4px grid from the entrance, around walls, solid furniture and a ring round each trap;
+// every exit and every chest has to be reached
+function trapsPassable(R) {
+  const G4 = 4, gw = Math.ceil(R.pw || R.w * TILE) / G4 | 0, gh = Math.ceil(R.h * TILE / G4), seen = new Uint8Array(gw * gh);
+  const solid = R.furn.filter(f => f.solid), traps = R.traps.filter(t => t.kind === 'bear');
+  const free = (x, y) => !R.at(Math.floor(x / TILE), Math.floor(y / TILE)) && !solid.some(f => x > f.x - 3 && x < f.x + f.w + 3 && y > f.y - 2 && y < f.y + f.d + 2) && !traps.some(t => Math.abs(x - t.x) < 8 && Math.abs(y - t.y) < 8 && dist(x, y, t.x, t.y) < 7.5);
+  const sx = Math.floor(R.spawn.x / G4), sy = Math.floor(R.spawn.y / G4), q = [sx, sy]; seen[sy * gw + sx] = 1;
+  while (q.length) { const y = q.pop(), x = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh || seen[ny * gw + nx]) continue; if (!free(nx * G4 + 2, ny * G4 + 2)) continue; seen[ny * gw + nx] = 1; q.push(nx, ny); } }
+  const reach = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const gx = Math.floor(x / G4) + dx, gy = Math.floor(y / G4) + dy; if (gx >= 0 && gy >= 0 && gx < gw && gy < gh && seen[gy * gw + gx]) return true; } return false; };
+  const goals = R.doors.filter(d => d.kind === 'exit').map(d => d.side === 'N' ? [d.tx * TILE + 8, 2 * TILE + 6] : d.side === 'W' ? [TILE + 6, d.ty * TILE + 8] : [(R.w - 1) * TILE - 6, d.ty * TILE + 8]);
+  for (const f of R.furn) if (f.type === 'lootchest') goals.push([f.x + 8, f.y + f.d + 4]);
+  return goals.every(([x, y]) => reach(x, y));
+}
+
 function buildBossRoom(R, r, add, placeDecor, placeFree) {
   placeDecor('portrait', 5); placeDecor('curtain', 3);
   for (const [x, y] of [[3, 4], [18, 4], [3, 13], [18, 13]]) add('candelabra', x * TILE, y * TILE, { keep: true });
@@ -592,6 +718,13 @@ function drawFloorTile(x, kind, X, Y, tx, ty, seed) {
     x.fillStyle = 'rgba(0,0,0,0.4)';
     if (kind === 'stone') { x.fillRect(X, Y + 15, 16, 1); x.fillRect(X + ((ty % 2) ? 7 : 15), Y, 1, 16); }
     else { x.fillRect(X, Y + 15, 16, 1); x.fillRect(X + 15, Y, 1, 16); if (n(3, 3) > 0.5) x.fillRect(X, Y + 7, 9, 1); }
+  } else if (kind === 'earth') {
+    // packed black earth: cold and damp, pebbles, the odd pale root and a slick of wet
+    x.fillStyle = n(0, 0) > 0.5 ? '#141c1c' : '#11191a'; x.fillRect(X, Y, 16, 16);
+    for (let i = 0; i < 18; i++) { const v = n(i, 9); x.fillStyle = v > 0.66 ? '#1c2626' : v > 0.33 ? '#0c1213' : '#182020'; x.fillRect(X + Math.floor(n(i, 10) * 15), Y + Math.floor(n(i, 11) * 15), v > 0.8 ? 2 : 1, 1); }
+    if (n(4, 4) > 0.72) { x.fillStyle = '#2a3434'; x.fillRect(X + Math.floor(n(5, 5) * 12), Y + Math.floor(n(6, 6) * 12), 3, 2); x.fillStyle = '#384444'; x.fillRect(X + Math.floor(n(5, 5) * 12), Y + Math.floor(n(6, 6) * 12), 2, 1); } // a pebble
+    if (n(7, 7) > 0.86) { x.fillStyle = '#3a3428'; const ry = Y + Math.floor(n(8, 8) * 14); for (let i = 0; i < 9; i++) x.fillRect(X + 3 + i, ry + Math.round(Math.sin(i * 0.9 + tx) * 1.2), 1, 1); } // a root
+    if (n(9, 9) > 0.9) { x.fillStyle = 'rgba(110,170,170,0.08)'; x.fillRect(X + 2, Y + 6, 9, 3); } // damp
   } else if (kind === 'tile') {
     for (let by = 0; by < 16; by += 8) for (let bx = 0; bx < 16; bx += 8) {
       const v = n(bx, by);
@@ -612,11 +745,34 @@ function drawDecal(x, d, floor) {
   else if (d.k === 4) { x.fillStyle = 'rgba(232,220,188,0.25)'; x.fillRect(X, Y, 1, 1); x.fillRect(X + 3, Y + 2, 1, 1); } // grit
 }
 
+// underground: a face of rough slate-teal rock, stacked in uneven courses, roots hanging from the top
+function drawRockFace(x, R, X, Y, tx, ty, seed) {
+  const n = (a, b) => hash2(tx * 16 + a, ty * 16 + b, seed);
+  const [w1, w2] = R.wall;
+  x.fillStyle = w1; x.fillRect(X, Y, 16, 16);
+  for (let row = 0; row < 4; row++) {
+    const y0 = Y + row * 4, off = Math.floor(n(row, 1) * 8);
+    for (let bx = -off; bx < 16; bx += 6 + Math.floor(n(bx + 20, row) * 4)) {
+      const w = 5 + Math.floor(n(bx + 30, row) * 3);
+      x.fillStyle = n(bx + 40, row) > 0.5 ? w2 : shade(w2, -0.12);
+      x.fillRect(X + Math.max(0, bx), y0, Math.min(w, 16 - Math.max(0, bx)), 3);
+      x.fillStyle = 'rgba(150,200,200,0.06)'; x.fillRect(X + Math.max(0, bx), y0, Math.min(w, 16 - Math.max(0, bx)), 1);
+    }
+    x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(X, y0 + 3, 16, 1);
+  }
+  if (n(3, 3) > 0.7) { x.fillStyle = '#3a3428'; const rx = X + Math.floor(n(4, 4) * 13); for (let i = 0; i < 6 + Math.floor(n(5, 5) * 5); i++) x.fillRect(rx + Math.round(Math.sin(i * 0.8) * 0.7), Y + i, 1, 1); } // a hanging root
+  if (n(6, 6) > 0.82) { x.fillStyle = 'rgba(120,190,190,0.12)'; x.fillRect(X + Math.floor(n(7, 7) * 14), Y + 4, 1, 9); } // a seep of water
+  x.fillStyle = '#060a0b'; x.fillRect(X, Y + 15, 16, 1);
+  if (R.at(tx - 1, ty + 1)) { x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(X, Y, 2, 16); }
+  if (R.at(tx + 1, ty + 1)) { x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(X + 14, Y, 2, 16); }
+}
+
 function drawWallTop(x, R, X, Y, tx, ty) {
   // the dark top of a wall: the ceiling line of the house
-  x.fillStyle = '#0b0c16'; x.fillRect(X, Y, 16, 16);
+  const ug = R.type === 'under';
+  x.fillStyle = ug ? '#070c0d' : '#0b0c16'; x.fillRect(X, Y, 16, 16);
   const at = R.at;
-  x.fillStyle = '#16182a';
+  x.fillStyle = ug ? '#101a1c' : '#16182a';
   if (!at(tx - 1, ty)) x.fillRect(X, Y, 2, 16);
   if (!at(tx + 1, ty)) x.fillRect(X + 14, Y, 2, 16);
   if (!at(tx, ty + 1)) x.fillRect(X, Y + 14, 16, 2);
@@ -629,6 +785,7 @@ function drawWallTop(x, R, X, Y, tx, ty) {
 }
 
 function drawWallFace(x, R, X, Y, tx, ty, seed) {
+  if (R.type === 'under') return drawRockFace(x, R, X, Y, tx, ty, seed);
   // wallpaper above, wainscot panel below, crown moulding and skirting
   const [w1, w2] = R.wall;
   x.fillStyle = w1; x.fillRect(X, Y, 16, 16);

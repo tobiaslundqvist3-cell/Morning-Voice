@@ -105,6 +105,7 @@ function choiceProps(c) {
   if (c.type === 'puzzle') return [['Creatures', 'None', 0], ['Test', PUZZLE_RULES[c.puzzle].short || 'Light', 1], ['Chest', 'Sealed', 1]];
   if (c.type === 'boss') return [['Creatures', 'Guardian', 2], ['Light', 'Shrouded', 2], ['Exit', 'Bell-Cage', 0]];
   if (c.type === 'final') return [['Creatures', 'Unknown', 2], ['Light', 'His', 2], ['Exit', 'None', 2]];
+  if (c.type === 'under') return UNDER_FORMS[c.form].props(c);
   if (c.type === 'passage') return [['Length', PASSAGE_FORMS[c.form].len, 0], ['Creatures', c.danger > 1 ? 'Maybe one' : 'Rarely', c.danger > 1 ? 1 : 0], ['Finds', 'Seldom', 1]];
   if (c.type === 'vault') return [['Chests', 'Three', 0], ['Creatures', c.danger > 1 ? 'A few' : 'Hardly any', c.danger > 1 ? 1 : 0], ['Light', ARCH_TRAITS[c.arch].light[0], ARCH_TRAITS[c.arch].light[1]]];
   const T = ARCH_TRAITS[c.arch];
@@ -123,6 +124,29 @@ const PASSAGE_FORMS = {
   turn: { len: 'A bend', names: ['The Crooked Turn', 'The Elbow', 'The Blind Corner', 'The Dog-Leg'],
           desc: ['The floor runs in and turns sharply, so you cannot see where it goes.', 'A corner you have to walk around before you see what is past it.', 'A bend in the hall. The light does not go round corners.'] }
 };
+// Underground: reached by a trapdoor or a crawl-hole. One easy way through, two hard ones.
+const UNDER_FORMS = {
+  tunnel: { names: ['The Root Tunnel', 'The Drain', 'The Old Culvert', 'The Smugglers\' Run'], danger: d => 1, reward: 'Torches · flint',
+            desc: ['A low tunnel dug through the clay, propped with old timber. Cold, quiet, and quick.', 'A brick drain under the house. Dry now, mostly. It goes somewhere.'],
+            props: c => [['Light', 'Dark', 1], ['Creatures', 'Few', 0], ['Traps', 'Some', 1]] },
+  traps: { names: ['The Pit of Jaws', 'The Trapper\'s Gallery', 'The Black Cellar', 'The Snare Room'], danger: d => Math.min(5, 3 + Math.floor(d / 6)), reward: 'A chest at the far end',
+           desc: ['Pitch black. Somewhere in the dirt, iron jaws wait. Light the floor before you step on it.', 'The keeper of this room set traps for something. Nobody came back to empty them.'],
+           props: c => [['Light', 'Pitch black', 2], ['Traps', 'Everywhere', 2], ['Chest', 'Waiting', 0]] },
+  warren: { names: ['The Warren', 'The Burrow', 'The Nest Under the Floor', 'The Undercroft'], danger: d => Math.min(5, 3 + Math.floor(d / 4)), reward: 'Curios · rare finds',
+            desc: ['Scratched-out hollows in the earth, and the smell of something that lives here.', 'The house\'s creatures go to ground here. They hoard what they find.'],
+            props: c => [['Light', 'Dark', 1], ['Creatures', 'A nest', 2], ['Traps', 'A few', 1]] }
+};
+function makeUnderChoices() {
+  const d = G.run.depth + 1, r = RNG((rnd() * 1e9) | 0);
+  return r.shuffle(['tunnel', 'traps', 'warren']).map(form => {
+    const F = UNDER_FORMS[form];
+    const c = { type: 'under', form, arch: 'cellar', seed: r.int(1, 1e9), depth: d, name: r.pick(F.names), desc: r.pick(F.desc), danger: F.danger(d), reward: F.reward };
+    c.bell = form === 'tunnel' && d >= 2 && r.chance(0.15);
+    c.omen = c.bell ? 'A bell rings, faintly, somewhere beyond this door.' : '';
+    c.props = choiceProps(c);
+    return c;
+  });
+}
 function makePassage(d, r) {
   const form = r.pick(['hall', 'hall', 'nook', 'turn', 'turn']), F = PASSAGE_FORMS[form];
   const c = { type: 'passage', form, arch: r.pick(['parlor', 'library', 'dining', 'study', 'gallery', 'bedroom', 'nursery']), seed: r.int(1, 1e9), depth: d,
@@ -204,6 +228,12 @@ function roomDesc(arch, type, r) {
 function specFromChoice(c) {
   const d = G.run.depth + 1, r = RNG(c.seed ^ 0xabc);
   const spec = { type: c.type, arch: c.arch, name: c.name, depth: d, seed: c.seed, bell: c.bell, puzzle: c.puzzle, form: c.form };
+  if (c.type === 'under') {
+    spec.enemies = c.form === 'warren' ? enemiesFor('risk', d + 1, r).filter(e => e !== 'mimic')
+      : c.form === 'tunnel' && d >= 3 && r.chance(0.35) ? ['hollowling'] : [];
+    if (c.form === 'warren') while (spec.enemies.length < (d >= 6 ? 3 : 2)) spec.enemies.push('hollowling'); // a nest is never one creature
+    if (r.chance(c.form === 'warren' ? 0.4 : 0.15)) { const pg = nextPage(); if (pg != null) { spec.page = pg; (G.run.pagesQueued = G.run.pagesQueued || []).push(pg); } }
+  }
   if (c.type === 'passage') {
     // mostly empty; rarely a key, more rarely a chest or a page, and at depth perhaps one creature
     if (r.chance(0.1)) spec.key = r.chance(0.5) ? 'crate' : 'rug';
@@ -305,6 +335,17 @@ function useDoor(door) {
   }, () => { G.mode = 'run'; door.target = 0; }), 520);
 }
 
+// the way down: a trapdoor or a crawl-hole, dealing three underground rooms
+function useHatch(h) {
+  const choices = h.choices || (h.choices = makeUnderChoices());
+  G.mode = 'choose'; Audio.door(); Audio.creak && Audio.creak();
+  h.openT = 0.4;
+  setTimeout(() => UI.showChoices(choices, (c) => {
+    G.mode = 'run';
+    startInteract(G.player, 0.6, () => fadeOut(() => { enterRoom(specFromChoice(c), { side: h.kind === 'tunnel' ? 'T' : 'D' }); fadeIn(); }));
+  }, () => { G.mode = 'run'; h.openT = 0; }), 420);
+}
+
 let fadeCb = null;
 function fadeOut(cb) { G.fadeDir = 1; fadeCb = cb; }
 function fadeIn() { G.fadeDir = -1; }
@@ -375,6 +416,7 @@ function findInteract() {
     const lbl = door.kind === 'entrance' ? 'DOOR' : door.locked ? ((G.run.keys || 0) > 0 ? 'UNLOCK' : 'LOCKED') : 'OPEN';
     consider(dx, y, door.kind === 'entrance' ? 10 : 16, lbl, () => useDoor(door));
   }
+  if (R.hatch && !R.hatch.hidden) consider(R.hatch.x, R.hatch.kind === 'tunnel' ? R.hatch.y + 10 : R.hatch.y, 15, R.hatch.kind === 'tunnel' ? 'CRAWL' : 'DESCEND', () => useHatch(R.hatch));
   for (const f of R.furn) if (f.type === 'lootchest' && !f.open) consider(f.x + 8, f.y + 8, 17, 'OPEN', () => startInteract(p, 0.4, () => openChest(f)));
   if (R.bell) {
     const b = R.bell;
@@ -798,7 +840,7 @@ function update(dt) {
   const b = G.room.bell;
   if (b) { b.t += dt; if (b.state === 'descending' && b.t > 1.6) { b.state = 'down'; b.t = 0; Audio.stoneHit(); shake(1); } }
   G.flowT -= dt; if (G.flowT <= 0 || !G.flow) { G.flowT = 0.35; computeFlow(); }
-  updateTorches(dt); updateProjs(dt); updateFire(dt); updateEnemies(dt); updatePuzzle(dt); updateParts(dt);
+  updateTorches(dt); updateProjs(dt); updateFire(dt); updateEnemies(dt); updateTrapsForEnemies(dt); updatePuzzle(dt); updateParts(dt);
   if (G.mode === 'run') updateAmbient(dt);
   collectLights();
   exploreT -= dt; if (exploreT <= 0) { exploreT = 0.2; Light.explore(G.lights); }
@@ -808,7 +850,19 @@ function update(dt) {
     if (!rug || rug.charred || (rug.burning && rug.fuel < rug.fuelMax * 0.45)) { pk.revealed = true; pk.hidden = false; Audio.discover(); part('spark', pk.x, pk.y, { z: 6, life: 0.8, c: P.brass3, add: true }); hint('rugkey', 'The rug burned away. Something was hidden under it.'); }
   }
   for (const pk of G.room.pickups) if (pk.hidden && !pk.under && !pk.revealed && !pk.taken && Light.at(pk.x, pk.y - 2, G.lights) > 0.5) { pk.revealed = true; Audio.discover(); part('spark', pk.x, pk.y, { z: 6, life: 0.6, c: P.amber3, add: true }); }
-  for (const tr of G.room.traps) if (!tr.revealed && Light.at(tr.x, tr.y, G.lights) > 0.55) { tr.revealed = true; hint('trap', 'Rotten boards, revealed by the light. In the dark you would have stepped right onto them.'); }
+  for (const tr of G.room.traps) if (!tr.revealed && Light.at(tr.x, tr.y, G.lights) > (tr.kind === 'bear' ? 0.5 : 0.55)) {
+    tr.revealed = true;
+    if (tr.kind === 'bear') { if (!tr.sprung) { Audio.discover(); part('spark', tr.x, tr.y - 2, { z: 2, life: 0.5, c: '#c8d0d8', add: true }); } hint('bear', 'A bear trap, set in the dirt. Walk around it, or throw a torch onto it to spring it. The jaws will put the torch out.'); }
+    else hint('trap', 'Rotten boards, revealed by the light. In the dark you would have stepped right onto them.');
+  }
+  const hc = G.room.hatch;
+  if (hc && hc.hidden) {
+    if (hc.under) { const rug = G.room.furn.find(f => f.id === hc.under); if (!rug || rug.charred || (rug.burning && rug.fuel < rug.fuelMax * 0.45)) { hc.hidden = false; Audio.discover(); hint('hatchrug', 'The rug burned away. There is a trapdoor beneath it, and cold air coming up.'); } }
+    else if (Light.at(hc.x, hc.y + 8, G.lights) > 0.62) { hc.hidden = false; Audio.discover(); burst(hc.x, hc.y + 8, 6, { kind: 'smoke', c: '#2a3436', speed: 6, up: 6, life: 1.2 }); hint('tunnel', 'A hole low in the wall, behind the torn paper. A draught comes out of it. It leads down.'); }
+  }
+  if (hc && !hc.hidden && !hc.hinted) { hc.hinted = true; if (hc.kind === 'hatch' && !hc.under) hint('hatch', 'A trapdoor in the floor. Below the house there are rooms of a different kind.'); }
+  // a hidden crawl-hole breathes a little dust, for those who watch closely
+  if (hc && hc.hidden && hc.kind === 'tunnel' && rnd() < dt * 0.6) part('smoke', hc.x + (rnd() - 0.5) * 6, hc.y + 10, { z: 2, vz: 2, vx: (rnd() - 0.5) * 6, life: 1.6, c: '#3a3a3e', s: 1 });
   G.interact = G.mode === 'run' ? findInteract() : null;
   // darkness: with no torches left, the house closes in
   if (G.run.darkT) { G.run.darkT += dt; if (G.run.darkT > 7 && !p.dead) killPlayer('The last light went out.'); }
@@ -916,9 +970,11 @@ function render() {
   if (R.puzzle && R.puzzle.painting) drawPaintingWall(R.puzzle, cam, t);
   for (const f of R.furn) if (f.flat) { const [x, y] = S2(f.x, f.y); drawFurn(ctx, f, x, y, t); }
   // traps
+  if (R.hatch && !R.hatch.hidden) { const [x, y] = S2(R.hatch.x, R.hatch.y); drawHatch(ctx, R.hatch, x, y, t); }
   for (const tr of R.traps) {
     const [x, y] = S2(tr.x, tr.y);
-    if (tr.sprung) { rect(ctx, x - 6, y - 3, 12, 6, '#050404'); rect(ctx, x - 6, y - 3, 12, 1, P.woodD); }
+    if (tr.kind === 'bear') { if (tr.revealed || tr.sprung) drawBearTrap(ctx, tr, x, y, t); }
+    else if (tr.sprung) { rect(ctx, x - 6, y - 3, 12, 6, '#050404'); rect(ctx, x - 6, y - 3, 12, 1, P.woodD); }
     else if (tr.revealed) { ctx.fillStyle = 'rgba(10,6,4,0.55)'; ctx.fillRect(x - 6, y - 3, 12, 6); for (let i = -5; i < 6; i += 3) rect(ctx, x + i, y - 3 + (i & 1), 1, 5, '#1a0e08'); }
   }
   // oil slicks and ground fires
@@ -967,7 +1023,7 @@ function render() {
     else { ctx.globalAlpha = Math.min(1, a * 1.5); px(ctx, x, y, p.c); ctx.globalAlpha = 1; }
   }
   // ── lighting
-  const ambient = R.type === 'final' ? '#06040a' : '#05050b';
+  const ambient = R.type === 'final' ? '#06040a' : R.type === 'under' ? (R.dark ? '#000000' : '#030506') : '#05050b';
   Light.render(cam, G.lights, t, ambient);
   ctx.globalCompositeOperation = 'multiply';
   ctx.drawImage(Light.canvas(), 0, 0);

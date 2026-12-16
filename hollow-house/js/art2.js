@@ -234,6 +234,7 @@ function drawCard(ctx, kind, seed, t) {
     puzzle:   { a: '#4a4a55', b: '#6a6a78', c: '#22222a', trim: P.teal4, trimD: P.teal, gem: P.turq },
     boss:     { a: '#141418', b: '#2a2a30', c: '#000', trim: P.bone, trimD: '#6a6050', gem: P.bone2 },
     final:    { a: '#3a2a10', b: P.brass, c: '#1a1208', trim: P.brass3, trimD: P.brassD, gem: P.turq2 },
+    under:    { a: '#13262a', b: '#24414a', c: '#030809', trim: '#5e9a94', trimD: '#1f3a3e', gem: '#a8e8dc' },
     passage:  { a: '#3a3226', b: '#5c5040', c: '#14100a', trim: '#a8946a', trimD: '#4e4230', gem: P.amber },
     vault:    { a: '#173a24', b: '#2e6a40', c: '#06120a', trim: '#6ae08a', trimD: '#22603a', gem: '#c8ffd8' }
   }[kind];
@@ -264,6 +265,7 @@ function drawCard(ctx, kind, seed, t) {
   if (kind === 'risk') { for (let i = 0; i < 3; i++) for (let j = 0; j < 9; j++) px(ctx, W - 12 - i * 3 + (j >> 2), 30 + j * 3 + i, '#0a0a0e'); } // claw marks across the frame
   if (kind === 'puzzle') { for (let i = 0; i < 5; i++) px(ctx, 3, 20 + i * 12, P.turq); for (let i = 0; i < 5; i++) px(ctx, W - 4, 26 + i * 12, P.turq); }
   if (kind === 'resource') { rect(ctx, 2, H / 2 - 6, 2, 12, P.brassD); rect(ctx, W - 4, H / 2 - 6, 2, 12, P.brassD); }
+  if (kind === 'under') { for (let i = 0; i < 6; i++) { px(ctx, 3, 14 + i * 11, '#3a3428'); px(ctx, 4, 15 + i * 11, '#3a3428'); px(ctx, W - 4, 19 + i * 11, '#3a3428'); } } // roots through the frame
   if (kind === 'passage') { for (let y = 12; y < H - 24; y += 8) { px(ctx, 3, y, F.trimD); px(ctx, W - 4, y + 4, F.trimD); } } // plain plaster, a few nail heads
 }
 function drawEmblem(ctx, kind, x, y, F) {
@@ -271,6 +273,7 @@ function drawEmblem(ctx, kind, x, y, F) {
   if (kind === 'resource') { R(3, 0, 2, 2, F.gem); R(2, 2, 4, 1, F.trim); R(3, 3, 2, 6, F.trim); }           // a torch
   else if (kind === 'risk') { R(1, 1, 6, 6, F.trim); R(2, 3, 1, 2, '#111'); R(5, 3, 1, 2, '#111'); R(3, 0, 2, 1, F.gem); R(2, 7, 4, 1, F.trimD); } // cracked mask
   else if (kind === 'puzzle') { R(0, 4, 8, 1, F.trim); R(4, 0, 1, 9, F.trim); R(2, 2, 5, 5, F.trimD); R(3, 3, 3, 3, F.gem); } // glyph
+  else if (kind === 'under') { R(0, 1, 8, 7, F.trimD); R(1, 2, 6, 5, F.trim); R(1, 4, 6, 1, F.trimD); R(3, 3, 2, 2, F.gem); } // a trapdoor with its ring
   else if (kind === 'passage') { R(1, 1, 2, 8, F.trim); R(1, 1, 6, 2, F.trim); R(6, 0, 1, 4, F.gem); } // a corner, turning away
   else if (kind === 'vault') { R(1, 0, 4, 4, F.trim); R(2, 1, 2, 2, F.c); R(3, 4, 1, 5, F.trim); R(4, 6, 2, 1, F.trim); R(4, 8, 2, 1, F.trim); } // a key
   else if (kind === 'boss') { R(1, 0, 6, 9, F.trim); R(2, 1, 4, 7, '#000'); R(3, 3, 1, 1, F.gem); R(5, 3, 1, 1, F.gem); }
@@ -312,6 +315,25 @@ function drawCardScene(ctx, kind, x, y, w, h, r, t) {
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t * 0.1; px(ctx, cx + Math.cos(a) * 18, cy + Math.sin(a) * 8, P.turq2); }
     rect(ctx, cx - 4, cy - 14, 9, 3, P.iron2); rect(ctx, cx - 1, cy - 11, 2, 9, P.iron); drawFlame(ctx, cx, cy - 14, 1, t, 5);
     for (const [sx, sy, s] of [[x + 8, y + 18, 'sun'], [x + w - 13, y + 18, 'moon'], [x + 8, y + h - 12, 'eye'], [x + w - 13, y + h - 12, 'star']]) drawSymbol(ctx, s, sx, sy, P.teal4);
+  } else if (kind === 'under') {
+    // a ladder down into black earth; one patch of floor lit, and iron jaws in it
+    ctx.fillStyle = '#020506'; ctx.fillRect(x, y, w, h);
+    for (let yy = 0; yy < h; yy += 4) for (let xx = (yy / 4) % 2 ? 0 : 4; xx < w; xx += 9) rect(ctx, x + xx, y + yy, 7, 3, (xx + yy) % 3 ? '#0b1518' : '#0e1a1d');
+    const cx = x + w / 2, fy = y + h - 16;
+    const g = ctx.createRadialGradient(cx, fy, 1, cx, fy, 22); g.addColorStop(0, 'rgba(240,168,74,0.42)'); g.addColorStop(1, 'rgba(240,168,74,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    rect(ctx, x, y + h - 10, w, 10, '#0e1414');
+    for (const lx of [x + 6, x + 14]) rect(ctx, lx, y, 1, h - 10, '#5a4028');           // the ladder from above
+    for (let ry = y + 4; ry < y + h - 10; ry += 5) rect(ctx, x + 6, ry, 9, 1, '#6a4c30');
+    // the trap
+    ctx.strokeStyle = '#8a9098'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx + 6, fy + 2, 8, 3.5, 0, 0, TAU); ctx.stroke();
+    for (let i = -6; i <= 6; i += 2) { px(ctx, cx + 6 + i, fy - 1, '#c8d0d8'); px(ctx, cx + 7 + i, fy + 5, '#c8d0d8'); }
+    rect(ctx, cx + 5, fy + 1, 3, 2, '#a89060');
+    if (Math.sin(t * 2) > 0.6) px(ctx, cx + 2, fy - 1, '#ffffff');
+    // a torch lying where it was thrown
+    rect(ctx, cx - 14, fy + 3, 7, 1, P.wood3); drawFlame(ctx, cx - 14, fy + 2, 0.8, t, 4);
+    // roots hanging from the dark
+    for (const [rx, rl] of [[x + w - 10, 14], [x + w - 18, 8], [x + 24, 10]]) for (let i = 0; i < rl; i++) px(ctx, rx + Math.round(Math.sin(i * 0.7) * 0.8), y + i, '#3a3428');
   } else if (kind === 'passage') {
     // a long, dim hall in one-point perspective: a runner down the middle, one sconce, and a turn at the far end
     ctx.fillStyle = '#0c0a08'; ctx.fillRect(x, y, w, h);

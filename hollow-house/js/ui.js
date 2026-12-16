@@ -223,7 +223,7 @@ const UI = (() => {
   // ── door choices: three illustrated artifacts
   function showChoices(choices, onPick, onCancel) {
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const p = h('div', 'choices' + (choices.every(c => c.type === 'vault') ? ' green' : ''), `<div class="ch-glow"></div><div class="ch-head">Beyond this door…</div><div class="cards"></div><button class="brass ghost" id="ch-back">Step back</button>`);
+    const p = h('div', 'choices' + (choices.every(c => c.type === 'vault') ? ' green' : choices.every(c => c.type === 'under') ? ' under' : ''), `<div class="ch-glow"></div><div class="ch-head">Beyond this door…</div><div class="cards"></div><button class="brass ghost" id="ch-back">Step back</button>`);
     let picked = false, anim = 0;
     const wrap = push(p, { cls: 'dim', onClose: () => { clearInterval(anim); if (!picked) onCancel(); } });
     const cards = $('.cards', p), cvs = [], els = [];
@@ -272,6 +272,7 @@ const UI = (() => {
     anim = setInterval(() => { const t = (performance.now() - t0) / 1000; for (const [cx, c] of cvs) drawCard(cx, c.type, c.seed, t); }, 90);
     $('#ch-back', p).onclick = () => closeTop();
     if (!S.hints.choice) { S.hints.choice = 1; save(); hint('Each door can open onto three different rooms. A Resource room is safer, High Risk pays better, and a Puzzle rewards patience. Listen for the bell.'); }
+    else if (!S.hints.under && choices.every(c => c.type === 'under')) { S.hints.under = 1; save(); hint('Below the house: one easy crawl, two hard ones. The ways on lead back up into the house.'); }
     else if (!S.hints.passage && choices.some(c => c.type === 'passage')) { S.hints.passage = 1; save(); hint('Sometimes a door opens only onto a passage: a hall, a nook, a turn. Quick and quiet, and usually empty. Usually.'); }
   }
 
@@ -469,7 +470,7 @@ const UI = (() => {
     const all = ['Society Camp', ...names];
     for (const n of all) {
       const P0 = pos[n], node = S.map.nodes[n] || { type: 'camp' };
-      x.fillStyle = node.type === 'boss' ? 'rgba(30,20,20,0.85)' : node.type === 'puzzle' ? 'rgba(40,110,100,0.25)' : node.type === 'risk' ? 'rgba(150,40,40,0.18)' : node.type === 'passage' ? 'rgba(90,80,60,0.08)' : 'rgba(120,90,40,0.18)';
+      x.fillStyle = node.type === 'boss' ? 'rgba(30,20,20,0.85)' : node.type === 'puzzle' ? 'rgba(40,110,100,0.25)' : node.type === 'risk' ? 'rgba(150,40,40,0.18)' : node.type === 'passage' ? 'rgba(90,80,60,0.08)' : node.type === 'under' ? 'rgba(20,50,55,0.35)' : 'rgba(120,90,40,0.18)';
       x.strokeStyle = 'rgba(60,40,25,0.8)'; x.lineWidth = 1.2;
       const w = 10 + Math.min(10, (node.visits || 1) * 1.5);
       x.beginPath(); x.rect(P0.x - w / 2 + wob(n) * 2, P0.y - w / 2, w, w); x.fill(); x.stroke();

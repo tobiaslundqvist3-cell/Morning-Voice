@@ -112,7 +112,7 @@ const Light = (() => {
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = ambient || '#05050b'; ctx.fillRect(0, 0, w, h);
     // remembered geometry: what has been seen stays faintly mapped in the mind's eye
-    if (room && memC) {
+    if (room && memC && !room.dark) {
       const img = memX.createImageData(room.w, room.h), d = img.data;
       for (let i = 0; i < room.w * room.h; i++) { const e = room.explored[i]; d[i * 4] = 22 * e; d[i * 4 + 1] = 26 * e; d[i * 4 + 2] = 48 * e; d[i * 4 + 3] = 255; }
       memX.putImageData(img, 0, 0);

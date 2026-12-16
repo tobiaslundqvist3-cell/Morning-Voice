@@ -92,6 +92,7 @@ function updatePlayer(p, dt, inp) {
   // traps: rotten boards give way if not seen
   for (const tr of G.room.traps) {
     if (tr.sprung) continue;
+    if (tr.kind === 'bear') { if (dist(p.x, p.y, tr.x, tr.y) < 6.5) snapOnPlayer(tr, p); continue; }
     if (dist(p.x, p.y, tr.x, tr.y) < 7) {
       if (!tr.revealed || rnd() < 0.02) { tr.sprung = true; Audio.creak(0, 0.08); Audio.hit(1); burst(tr.x, tr.y, 14, { c: P.wood2, speed: 40, life: 0.6 }); hurtPlayer(1, tr.x, tr.y - 10, 'The boards gave way.'); noise(tr.x, tr.y, 140); }
     }
@@ -99,6 +100,44 @@ function updatePlayer(p, dt, inp) {
   // standing in fire hurts
   if (p.inv <= 0) for (const f of G.room.furn) if (f.burning && p.x > f.x - 4 && p.x < f.x + f.w + 4 && p.y > f.y - 3 && p.y < f.y + f.d + 5) { hurtPlayer(0.5, f.x + f.w / 2, f.y + f.d / 2, 'Burned.'); break; }
   if (p.inv <= 0) for (const gf of G.fires) if (gf.burning && dist(p.x, p.y, gf.x, gf.y) < gf.r * 0.8) { hurtPlayer(0.5, gf.x, gf.y, 'Burned.'); break; }
+}
+
+// ── bear traps: iron jaws in the dirt. They take whoever steps in, and they snuff whatever flame they bite.
+function snapTrap(tr) { tr.sprung = true; tr.revealed = true; tr.snapT = G.t; Audio.hit(1); Audio.locked(); shake(2); noise(tr.x, tr.y, 160); burst(tr.x, tr.y - 2, 8, { c: '#c8d0d8', speed: 40, life: 0.25, add: true }); }
+function snapOnPlayer(tr, p) {
+  snapTrap(tr); tr.caught = 'player';
+  const inv = p.inv; p.inv = 0; hurtPlayer(0.5, tr.x, tr.y, 'Caught in a bear trap, in the dark.'); if (p.dead) return;
+  p.inv = Math.max(inv, 1.1);
+  p.kx = p.ky = 0; p.x = tr.x; p.y = tr.y + 1;
+  p.action = { kind: 'hurt', t: 0, dur: 1.5 }; // held fast while he works the jaws open
+  if (p.held > 0) { p.held = 0; Audio.snuff(); burst(p.x, p.y - 14, 6, { kind: 'smoke', c: '#3a3640', speed: 6, up: 12, life: 1.2 }); floatText(p.x, p.y - 30, 'TORCH OUT', P.paper); } // the jolt knocks the flame out
+  hint('beartrap', 'The jaws bit, and the torch went out with the jolt. Light the floor before you walk it.');
+}
+// a torch thrown onto a set trap springs it, and the jaws close on the flame
+function torchOnTrap(o) {
+  for (const tr of G.room.traps) {
+    if (tr.kind !== 'bear' || tr.sprung || dist(o.x, o.y, tr.x, tr.y) > 8) continue;
+    snapTrap(tr); tr.caught = 'torch';
+    o.x = tr.x; o.y = tr.y; o.z = 0; o.on = null;
+    o.state = 'out'; o.outT = 0; o.life = 0; Audio.snuff();
+    burst(o.x, o.y - 3, 6, { kind: 'smoke', c: '#3a3640', speed: 6, up: 12, life: 1.4 });
+    return true;
+  }
+  return false;
+}
+function updateTrapsForEnemies(dt) {
+  // a creature caught in the jaws is held where it stands for a while
+  for (const e of G.enemies) if (e.trapT > 0 && !e.dead) { e.trapT -= dt; e.x = e.trapX; e.y = e.trapY; e.kx = e.ky = 0; }
+  for (const tr of G.room.traps) {
+    if (tr.kind !== 'bear' || tr.sprung) continue;
+    for (const e of G.enemies) {
+      if (e.dead || e.flying || e.untargetable || e.boss || dist(e.x, e.y, tr.x, tr.y) > 6 + (e.r || 4) * 0.5) continue;
+      snapTrap(tr); tr.caught = 'enemy';
+      damageEnemy(e, 2, tr.x, tr.y, { knock: 0 });
+      e.trapT = 1.6; e.trapX = tr.x; e.trapY = tr.y + 1;
+      break;
+    }
+  }
 }
 
 function updateAction(p, a, dt) {
@@ -262,6 +301,7 @@ function updateTorches(dt) {
     if (o.state === 'fly') {
       flyArc(o, dt, (t) => {
         t.state = 'lit'; Audio.land();
+        if (torchOnTrap(t)) return;
         burst(t.x, t.y - t.z, 6, { c: P.amber, speed: 25, life: 0.5, add: true });
         noise(t.x, t.y, 50);
         // a torch landing on a creature can hurt it

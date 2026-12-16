@@ -42,6 +42,10 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
   high-risk room, or a puzzle room. Each card shows its danger, reward and a description.
   Now and then one of the three is only a passage: a hallway, a nook or a turn. Passages are
   quick and mostly empty, but some hide a few supplies or a key, and very rarely a Bell-Cage.
+- **Underground.** Some rooms hide a way down: a trapdoor (sometimes under a rug that has to
+  burn), or a crawl-hole in the wall that only shows in strong light. Below the house is an
+  easy tunnel, a creature warren, or a pitch-black room seeded with bear traps. Light the floor
+  to find them; a torch thrown onto a trap springs it, and the jaws put the torch out.
 - **Puzzles.** Small rooms where light is the solution: braziers lit in an order, sun and
   moon plates, an ash altar. Whatever you work out goes into the journal and stays there for later runs.
 - **Extraction.** Some rooms hold a Bell-Cage. Pull the cord, wait while it descends, then
