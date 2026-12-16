@@ -362,7 +362,15 @@ function findInteract() {
     consider(pk.x, pk.y, 14, 'TAKE', () => startInteract(p, 0.25, () => takePickup(pk), 'pickup'));
   }
   for (const t of G.torches) if (t.state === 'lit' && t.owner === 'player' && t.z < 14) consider(t.x, t.y, 12, t.life > t.max * 0.6 ? 'RETRIEVE' : 'SPENT', () => retrieveTorch(t));
-  for (const f of R.furn) if (f.lightable && !f.lit) consider(f.x + f.w / 2, f.y + f.d + 2, 14, 'LIGHT', () => startInteract(p, 0.45, () => lightFurn(f)));
+  // anything the torch in hand could light: braziers and candles, portraits, shelves, furniture
+  if (p.held > 0) for (const f of R.furn) {
+    if (f.charred || f.burning || f.mimic) continue;
+    if (f.lightable) { if (!f.lit) consider(f.x + f.w / 2, f.y + f.d + 2, 22, 'LIGHT', () => lightWithTorch(f)); continue; }
+    if (!(MAT[f.mat] && MAT[f.mat].burns) || f.flat) continue;
+    if (f.decor) { consider(f.x + 8, 2 * TILE + 4, 14, 'LIGHT', () => lightWithTorch(f)); continue; }
+    const ex = clamp(p.x, f.x, f.x + f.w), ey = clamp(p.y, f.y, f.y + f.d + 2);
+    consider(ex, ey, R.puzzle || f.hidesDoor ? 14 : 9, 'LIGHT', () => lightWithTorch(f));
+  }
   if (R.puzzle) {
     const pz = R.puzzle;
     if (pz.painting) consider(pz.painting.x + 20, 2 * TILE + 2, 22, 'STUDY', () => study('painting'));
@@ -650,12 +658,12 @@ function pressButton(b, id, pt) {
   else if (b === 'torch' || b === 'sling' || b === 'flask') beginAim(b, 'touch', id, pt);
 }
 function beginAim(kind, src, id, pt) {
-  if (kind === 'torch' && G.run.torches <= 0) { floatText(G.player.x, G.player.y - 30, 'NO TORCHES', P.red3); Audio.locked(); return; }
+  if (kind === 'torch' && G.run.torches <= 0 && !(G.player.held > 0)) { floatText(G.player.x, G.player.y - 30, 'NO TORCHES', P.red3); Audio.locked(); return; }
   if (kind === 'sling' && G.run.stones <= 0) { floatText(G.player.x, G.player.y - 30, 'NO FLINT', P.red3); Audio.locked(); return; }
   IN.aim = { kind, src, id, ox: pt ? pt.x : 0, oy: pt ? pt.y : 0, x: pt ? pt.x : 0, y: pt ? pt.y : 0, t: 0 };
   G.run.aiming = true;
   if (kind === 'sling') { Audio.pull(); }
-  if (kind === 'torch') hint('throw', 'Drag to aim, release to throw. Torches land on tables and shelves, stop at walls, and light whatever they reach.');
+  if (kind === 'torch') hint('throw', 'Tap to swing your torch. Drag to aim, release to throw: torches land on tables and shelves, stop at walls, and light whatever they reach.');
 }
 // the throw target in world space, from whatever is aiming
 function aimTarget() {
@@ -681,9 +689,24 @@ function releaseAim() {
   const a = IN.aim; if (!a) return;
   const t = aimTarget(); IN.aim = null; G.run.aiming = false;
   const p = G.player; if (!p || p.dead || !t) return;
-  if (a.kind === 'torch') startThrow(p, t.x, t.y, 'torch');
+  // a quick tap of the torch button swings the burning torch; a drag (or a held key) throws one
+  const tap = a.kind === 'torch' && a.t < 0.3 && (a.src !== 'touch' || Math.hypot(a.x - a.ox, a.y - a.oy) < 6);
+  if (tap) { torchStrike(p, a.src === 'touch' ? (autoTarget(40) ? Math.atan2(autoTarget(40).y - p.y, autoTarget(40).x - p.x) : p.aim) : t.ang); return; }
+  if (a.kind === 'torch') { if (G.run.torches <= 0) { floatText(p.x, p.y - 30, 'NO TORCHES', P.red3); Audio.locked(); return; } startThrow(p, t.x, t.y, 'torch'); }
   else if (a.kind === 'flask') startThrow(p, t.x, t.y, 'oil');
   else if (a.kind === 'sling') { p.aim = t.ang; fireStone(p, Math.atan2(t.y - (p.y - 9), t.x - p.x), clamp(a.t / 0.5, 0.2, 1)); p.action = { kind: 'sling', t: 0, dur: 0.18 }; }
+}
+function torchStrike(p, ang) {
+  if (p.held <= 0) { floatText(p.x, p.y - 30, 'NO TORCH LIT', P.red3); Audio.locked(); return; }
+  startMelee(p, ang, 'torch');
+  hint('torchstrike', 'A tap swings the torch you hold: it burns what it hits and lights what it touches. Drag to throw one instead.');
+}
+// light something with the torch in hand, from the interact button
+function lightWithTorch(f) {
+  const p = G.player;
+  if (p.held <= 0) { floatText(p.x, p.y - 30, 'NO TORCH LIT', P.red3); Audio.locked(); return; }
+  p.aim = Math.atan2(f.y + f.d / 2 - p.y, f.x + f.w / 2 - p.x);
+  startInteract(p, 0.4, () => { if (f.lightable) lightFurn(f); else igniteFurn(f); burst(f.x + f.w / 2, f.decor ? 2 * TILE : f.y + f.d / 2, 8, { c: P.amber, speed: 30, life: 0.4, z: 6, add: true }); });
 }
 function autoTarget(range) {
   const p = G.player; let best = null, bd = range;
@@ -984,7 +1007,8 @@ function drawPlayerFull(p, S2, t) {
     const ox = x + sh.x, oy = y + sh.y + bob;
     const reachHand = ss.ph === 'wind' ? 4 : 5.5;
     const hx = ox + Math.cos(ss.b) * reachHand, hy = oy + Math.sin(ss.b) * reachHand * 0.75;
-    const len = a.weapon === 'knife' ? 11 : a.weapon === 'sabre' ? 19 : 18;
+    const len = a.weapon === 'knife' ? 11 : a.weapon === 'sabre' ? 19 : a.weapon === 'torch' ? 10 : 18;
+    if (a.weapon === 'torch') var torchHead = { x: Math.round(ox + Math.cos(ss.b) * (reachHand + 10)), y: Math.round(oy + Math.sin(ss.b) * (reachHand + 10) * 0.75) };
     const fade = ss.ph === 'recover' && ss.k > 0.7 ? 1 - (ss.k - 0.7) / 0.3 : 1;
     arm = () => {
       ctx.globalAlpha = fade;
@@ -995,7 +1019,7 @@ function drawPlayerFull(p, S2, t) {
       ctx.globalAlpha = 1;
     };
     const r1 = 5 + len * 0.3, r2 = 5.5 + len;
-    const rgb = a.weapon === 'poker' && p.heat > 0 ? '255,176,96' : '224,236,255';
+    const rgb = (a.weapon === 'poker' && p.heat > 0) || a.weapon === 'torch' ? '255,176,96' : '224,236,255';
     if (ss.ph === 'active') slash = () => drawSlash(ctx, ox, oy, ss.start - 0.6 + (ss.b - ss.start + 0.6) * 0.15, ss.b, r1, r2, 0.75, rgb);
     else if (ss.ph === 'recover' && ss.k < 0.4) slash = () => drawSlash(ctx, ox, oy, ss.start + (ss.end - ss.start) * (ss.k / 0.4) * 0.9, ss.b, r1, r2, 0.75 * (1 - ss.k / 0.4), rgb);
     var behind = Math.sin(ss.b) < -0.35;
@@ -1003,7 +1027,8 @@ function drawPlayerFull(p, S2, t) {
   if (arm && behind) arm();
   drawPlayer(ctx, x, y, { dir: p.dir, phase: p.phase, moving: p.moving, run: p.running, pose, crouch, flash }, t);
   let fl = null;
-  if (p.held > 0) {
+  if (torchHead) fl = { x: torchHead.x, y: torchHead.y };
+  else if (p.held > 0) {
     const pos = drawHeldTorch(ctx, x, y + (crouch ? 2 : 0), p.dir, pose === 'swing' ? null : pose, t, Math.min(1, p.held * 2), flash);
     if (pos) fl = { x: pos.x, y: pos.y };
   }

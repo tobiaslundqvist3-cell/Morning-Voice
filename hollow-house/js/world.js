@@ -119,12 +119,26 @@ function updateAction(p, a, dt) {
         a.hit.add(e);
         let dmg = w.dmg, burn = false;
         if (a.weapon === 'poker' && p.heat > 0) { burn = true; dmg += 1; }
+        if (a.weapon === 'torch') burn = true;
         damageEnemy(e, dmg, p.x, p.y, { knock: w.knock, burn, melee: true, heavy: a.weapon === 'poker' });
         burst(e.x, e.y - (e.hgt || 6), 6, { c: burn ? P.amber2 : '#eef4ff', speed: 55, life: 0.22, z: 6, add: true });
       }
+      // the torch head sets alight what it sweeps across: furniture, braziers and candles, oil on the floor
+      if (a.weapon === 'torch') {
+        const tx = p.x + Math.cos(ss.b) * reach * 0.85, ty = p.y - 4 + Math.sin(ss.b) * reach * 0.7;
+        if (rnd() < 0.6) part('ember', tx, ty, { z: 6, vz: 20, vx: (rnd() - 0.5) * 20, life: 0.5, c: rnd() < 0.5 ? P.amber : P.orange2, add: true });
+        for (const f of G.room.furn) {
+          if (f.charred || f.burning || a.hit.has(f)) continue;
+          const near = f.decor ? Math.abs(tx - (f.x + 8)) < 12 && ty < 3 * TILE + 4 : tx > f.x - 5 && tx < f.x + f.w + 5 && ty > f.y - f.h * 0.6 - 6 && ty < f.y + f.d + 5;
+          if (!near) continue;
+          if (f.lightable && !f.lit) { a.hit.add(f); lightFurn(f); }
+          else if (MAT[f.mat] && MAT[f.mat].burns && !f.lightable) { a.hit.add(f); igniteFurn(f); }
+        }
+        for (const g of G.fires) if (!g.burning && dist(tx, ty + 4, g.x, g.y) < g.r + 4) igniteGround(g);
+      }
       // wooden crates splinter under the blade
       for (const f of G.room.furn) {
-        if (!FURN[f.type].breakable || f.broken || f.charred || a.hit.has(f)) continue;
+        if (a.weapon === 'torch' || !FURN[f.type].breakable || f.broken || f.charred || a.hit.has(f)) continue;
         const cx = f.x + f.w / 2, cy = f.y + f.d / 2, dd = dist(p.x, p.y, cx, cy);
         if (dd > reach + 7) continue;
         const rel = angDiff(ss.start, Math.atan2(cy - p.y, cx - p.x));
@@ -162,9 +176,11 @@ function swingState(a) {
   const k = Math.min(1, (a.t - w.wind - w.active) / w.recover);
   return { ph: 'recover', k, b: end + 0.32 * (1 - Math.pow(1 - Math.min(1, k / 0.4), 2)), start, end };
 }
-function startMelee(p, ang) {
+// a swing of the burning torch in hand: light damage, but it sets alight whatever it touches
+const TORCH_STRIKE = { name: 'Torch', dmg: 1, range: 18, arc: 2.4, wind: 0.08, active: 0.11, recover: 0.2, knock: 35 };
+function startMelee(p, ang, wkOverride) {
   if (p.action && p.action.kind !== 'sling') return;
-  const wk = G.run.weapon, w = WEAPONS[wk];
+  const wk = wkOverride || G.run.weapon, w = wk === 'torch' ? TORCH_STRIKE : WEAPONS[wk];
   p.aim = ang;
   p.action = { kind: 'melee', t: 0, dur: w.wind + w.active + w.recover, w, ang, hit: new Set(), weapon: wk, id: G.swingId++ };
 }
