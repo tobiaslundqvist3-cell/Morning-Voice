@@ -810,7 +810,7 @@ function setupInput() {
   canvas.addEventListener('pointerdown', e => {
     Audio.init();
     const pt = toInternal(e.clientX, e.clientY);
-    if (G.mode === 'title' || G.mode === 'camp') { UI.canvasClick(pt.x, pt.y); return; }
+    if (G.mode === 'title') return;
     if (G.mode !== 'run') return;
     canvas.setPointerCapture(e.pointerId);
     if (e.pointerType === 'mouse') {
@@ -1096,7 +1096,6 @@ function render() {
   const W = VIEW.w, H = VIEW.h;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  if (G.mode === 'camp') { ctx.clearRect(0, 0, W, H); Camp.render(G.t, campState()); if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade})`; ctx.fillRect(0, 0, W, H); } return; }
   if (G.mode === 'title') { Front.render(ctx, G.t); return; }
   if (!G.room) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
   const t = G.t, R = G.room;
@@ -1428,7 +1427,6 @@ function drawHUD(t) {
   if (IN.aim && IN.aim.src === 'touch') { ctx.strokeStyle = 'rgba(240,168,74,0.5)'; ctx.beginPath(); ctx.moveTo(IN.aim.ox, IN.aim.oy); ctx.lineTo(IN.aim.x, IN.aim.y); ctx.stroke(); }
 }
 
-function campState() { return { crates: S.upgrades.crates || 0, medic: !!S.upgrades.surgeon }; }
 // ── title and camp scenes on canvas ─────────────────────────────────────────────
 // ── boot ────────────────────────────────────────────────────────────────────────
 let lastT = 0;
@@ -1437,10 +1435,9 @@ function frame(ts) {
   let sdt = dt;
   if (G.hitstop > 0) { G.hitstop -= dt; sdt = dt * 0.05; }
   if (UI.open() && (G.mode === 'run')) sdt = 0;
-  if (G.mode === 'title' || G.mode === 'camp') G.t += dt;
-  if (G.mode === 'camp') Audio.update(dt, 0.9);
+  if (G.mode === 'title') G.t += dt;
   if (G.mode === 'title') Front.update(dt);
-  if (G.mode === 'title' || G.mode === 'camp') { if (G.fadeDir) { G.fade = clamp(G.fade + G.fadeDir * dt * 2.2, 0, 1); if (G.fade >= 1 && G.fadeDir > 0) { G.fadeDir = 0; const cb = fadeCb; fadeCb = null; cb && cb(); } if (G.fade <= 0 && G.fadeDir < 0) G.fadeDir = 0; } }
+  if (G.mode === 'title') { if (G.fadeDir) { G.fade = clamp(G.fade + G.fadeDir * dt * 2.2, 0, 1); if (G.fade >= 1 && G.fadeDir > 0) { G.fadeDir = 0; const cb = fadeCb; fadeCb = null; cb && cb(); } if (G.fade <= 0 && G.fadeDir < 0) G.fadeDir = 0; } }
   else update(sdt);
   render();
   requestAnimationFrame(frame);
@@ -1455,16 +1452,19 @@ function boot() {
   UI.title();
   requestAnimationFrame(frame);
 }
+// back to camp: the front of the house, Elias by his fire again (the windows show what you have beaten)
 function goCamp() {
-  G.mode = 'camp'; G.room = null; G.run = null; G.player = null; G.boss = null;
+  G.mode = 'title'; G.room = null; G.run = null; G.player = null; G.boss = null;
   IN.aim = null; IN.stick = null;
+  Front.reset(); Audio.setAmbience(0.7);
   G.fade = 1; fadeIn();
   UI.camp();
 }
 function beginExpedition() {
   Audio.init(); Audio.door();
-  // from the front of the house: he walks up the steps and the red door opens for him
-  if (G.mode === 'title') { UI.frontBusy(); Front.enter(() => fadeOut(() => { UI.hideTitle(); startRun(); G.fade = 1; fadeIn(); })); return; }
-  fadeOut(() => { UI.hideCamp(); startRun(); G.fade = 1; fadeIn(); });
+  // he gets up, takes a brand from the fire, walks to the red door; it opens for him and he goes in
+  UI.hideCamp(); UI.hideTitle();
+  if (G.mode !== 'title') { G.mode = 'title'; Front.reset(); }
+  Front.enter(() => fadeOut(() => { startRun(); G.fade = 1; fadeIn(); }));
 }
 window.addEventListener('load', boot);

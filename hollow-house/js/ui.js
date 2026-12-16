@@ -55,8 +55,10 @@ const UI = (() => {
 
   // ── title
   function title() {
-    // the front of the house (js/front.js) is the title screen: Elias by his fire, the red door, tap to begin
-    G.mode = 'title'; Front.reset();
+    // the front of the house (js/front.js) is both the title screen and the camp. At launch the title floats over
+    // the night sky; a tap fades it and the camp's stations appear (UI.camp). Coming back from the house goes
+    // straight to the camp.
+    G.mode = 'title'; Front.reset(); hideCamp();
     if (titleEl) titleEl.remove();
     titleEl = h('div', 'title-screen front', `
       <div class="t-wrap">
@@ -64,30 +66,22 @@ const UI = (() => {
         <h1>The Hollow House</h1>
         <div class="t-line"></div>
         <div class="t-tap">Tap anywhere to begin</div>
-      </div>
-      <button class="brass ghost small" id="t-menu">Menu</button>
-      <button class="brass big" id="t-enter">Enter the House</button>`);
+      </div>`);
     root.appendChild(titleEl);
     let started = false;
-    titleEl.onclick = (e) => {
-      if (e.target.closest('button')) return;
-      Audio.init();
-      if (started) { Front.skip(); return; }
-      started = true; titleEl.classList.add('started'); Audio.setAmbience(0.7);
-      if (S.runs === 0 && !S.journal.pages.includes(0)) intro(); else Front.rise();
+    titleEl.onclick = () => {
+      if (started) return;
+      started = true; Audio.init(); Audio.setAmbience(0.7);
+      titleEl.classList.add('started');
+      setTimeout(() => { hideTitle(); if (S.runs === 0 && !S.journal.pages.includes(0)) intro(); else camp(); }, 700);
     };
-    $('#t-enter', titleEl).onclick = () => { Audio.init(); prepare(true); };
-    $('#t-menu', titleEl).onclick = () => { Audio.init(); frontMenu(); };
   }
-  function frontReady() { if (titleEl) titleEl.classList.add('ready'); }
-  function frontBusy() { if (titleEl) titleEl.classList.remove('ready'); }
+  function hideTitle() { if (titleEl) { titleEl.remove(); titleEl = null; } }
   function frontMenu() {
     const p = h('div', 'panel wood narrow', `<h2>The Hollow House</h2>
-      <div class="col"><button class="brass" id="fm-camp">Camp</button><button class="brass ghost" id="fm-trials">Boss Trials</button><button class="brass ghost" id="fm-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button>${S.runs ? '<button class="brass ghost" id="fm-reset">Burn the Notes</button>' : ''}<button class="brass ghost" id="fm-close">Close</button></div>`);
+      <div class="col"><button class="brass ghost" id="fm-sound">Sound: ${S.sound !== false ? 'On' : 'Off'}</button>${S.runs ? '<button class="brass ghost" id="fm-reset">Burn the Notes</button>' : ''}<button class="brass" id="fm-close">Close</button></div>`);
     push(p);
     $('#fm-close', p).onclick = closeTop;
-    $('#fm-camp', p).onclick = () => { closeAll(); hideTitle(); goCamp(); };
-    $('#fm-trials', p).onclick = () => { closeAll(); openTrials('title'); };
     $('#fm-sound', p).onclick = (e) => { S.sound = S.sound === false; save(); Audio.setEnabled(S.sound); e.target.textContent = 'Sound: ' + (S.sound ? 'On' : 'Off'); };
     const rs = $('#fm-reset', p); if (rs) rs.onclick = () => confirm('Burn every note?', 'Your journal, map, camp and progress will be erased. The house will not remember you either.', 'Burn them', 'Keep them', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); });
   }
@@ -102,30 +96,30 @@ const UI = (() => {
       </div>`);
     if (!S.journal.pages.includes(0)) { S.journal.pages.push(0); save(); }
     push(p, { noClose: true });
-    $('#i-go').onclick = () => { closeTop(); if (G.mode === 'title') Front.rise(); else goCamp(); };
+    $('#i-go').onclick = () => { closeTop(); camp(); };
   }
 
-  // ── camp
+  // ── camp: Elias by his fire at the front of the house; the stations are things in the scene
   function camp() {
+    G.mode = 'title'; hideTitle();
     if (campEl) campEl.remove();
     campEl = h('div', 'camp', `
       <div class="camp-top">
         <div class="plate funds">${img('astrolabe', 2)}<span>${S.funding}</span><small>Society funding</small></div>
         <div class="plate stats"><span>Expeditions ${S.runs}</span><span>Deepest room ${S.deepest}</span><span>Extractions ${S.extractions}</span></div>
-        <button class="brass ghost small" id="c-trials">Boss Trials</button><button class="brass ghost small" id="c-menu">Title</button>
+        <button class="brass ghost small" id="c-trials">Boss Trials</button><button class="brass ghost small" id="c-menu">Menu</button>
       </div>
       <div class="spots"></div>
       <div class="camp-bottom"><button class="brass big" id="c-go">Enter the House</button></div>`);
     root.appendChild(campEl);
     const spots = $('.spots', campEl);
-    Camp.show(true);
-    for (const [k, sp] of Object.entries(Camp.spots())) {
+    for (const [k, sp] of Object.entries(Front.spots())) {
       const b = h('button', 'spot' + (k === 'descend' ? ' far' : ''), `<span>${sp.label}</span>`);
       b.dataset.k = k; b.onclick = () => openStation(k);
       spots.appendChild(b);
     }
     $('#c-go').onclick = () => prepare(true);
-    $('#c-menu').onclick = () => { hideCamp(); title(); };
+    $('#c-menu').onclick = () => frontMenu();
     $('#c-trials').onclick = () => openTrials('camp');
     placeSpots(); requestAnimationFrame(placeSpots); document.fonts && document.fonts.ready.then(placeSpots);
     if (!S.hints.camp) { S.hints.camp = 1; save(); setTimeout(() => hint('This is camp. Pack from the expedition chest, read your journal, study the map. Then enter the house.'), 700); }
@@ -133,10 +127,12 @@ const UI = (() => {
   }
   function placeSpots() {
     if (!campEl) return;
-    Camp.ensure();
-    const all = Camp.spots();
+    const all = Front.spots();
     for (const b of campEl.querySelectorAll('.spot')) {
-      const r = Camp.cssRect(all[b.dataset.k]);
+      const r = Front.cssRect(all[b.dataset.k]);
+      const off = r.left + r.width < 4 || r.left > innerWidth - 4;
+      b.style.display = off ? 'none' : '';
+      if (off) continue;
       Object.assign(b.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
       const sp = b.firstChild; sp.style.marginLeft = '0px';
       const lr = sp.getBoundingClientRect();
@@ -144,12 +140,8 @@ const UI = (() => {
       sp.style.marginLeft = shift + 'px';
     }
   }
-  window.addEventListener('resize', () => setTimeout(placeSpots, 50));
-  function hideCamp() { Camp.show(false); if (campEl) { campEl.remove(); campEl = null; } }
-  function canvasClick(x, y) {
-    if (G.mode !== 'camp' || open()) return;
-
-  }
+  window.addEventListener('resize', () => setTimeout(placeSpots, 80));
+  function hideCamp() { if (campEl) { campEl.remove(); campEl = null; } }
   function refreshCamp() { if (campEl) { const fu = $('.funds span', campEl); fu.textContent = S.funding; } }
   function openStation(k) {
     Audio.ui();
@@ -158,6 +150,7 @@ const UI = (() => {
     else if (k === 'storage') storage();
     else if (k === 'supply') supplies();
     else if (k === 'prepare') prepare(false);
+    else if (k === 'descend') prepare(true);
     else if (k === 'descend') prepare(true);
   }
 
@@ -665,5 +658,5 @@ const UI = (() => {
     $('#end-go', p).onclick = () => { closeAll(); afterEnding(); toast('The survey continues. The house is endless.'); };
   }
 
-  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, canvasClick, showChoices, confirm, satchel, merchant, puzzle, note, inspect, page, journal, pause, summary, ending, trialEnd, hideTitle, frontReady, frontBusy };
+  return { init, open, closeTop, toast, hint, banner, title, camp, hideCamp, showChoices, confirm, satchel, merchant, puzzle, note, inspect, page, journal, pause, summary, ending, trialEnd, hideTitle };
 })();

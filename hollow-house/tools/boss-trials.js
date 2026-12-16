@@ -11,7 +11,7 @@ const S = (process.env.SHOTS || require('path').join(__dirname, 'shots') + '/');
   await p.reload(); await p.waitForTimeout(700);
   const before = await p.evaluate(() => localStorage.getItem(SAVE_KEY));
   const res = {};
-  await p.click('#t-menu'); await p.waitForTimeout(300); await p.click('#fm-trials'); await p.waitForTimeout(1600);
+  await p.mouse.click(400, 200); await p.waitForTimeout(1200); await p.click('#c-trials'); await p.waitForTimeout(1600);
   await p.screenshot({ path: S + 'trials-picker.png' });
   res.cards = await p.$$eval('.cards .card', els => els.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
   p.setDefaultTimeout(8000);
@@ -40,7 +40,7 @@ const S = (process.env.SHOTS || require('path').join(__dirname, 'shots') + '/');
   res.pauseLabel = await p.textContent('#pa-quit');
   await p.click('#pa-quit'); await p.waitForTimeout(400);
   await p.click('#tr-leave'); await p.waitForTimeout(1800);
-  res.left = await p.evaluate(() => ({ mode: G.mode, run: !!G.run, title: !!document.querySelector('.title-screen'), trialSave: !!G.trialSave }));
+  res.left = await p.evaluate(() => ({ mode: G.mode, run: !!G.run, title: !!document.querySelector('.title-screen'), camp: !!document.querySelector('.camp'), trialSave: !!G.trialSave }));
   const after = await p.evaluate(() => localStorage.getItem(SAVE_KEY));
   res.saveUnchanged = before === after; if (before !== after) { const A = JSON.parse(before), B = JSON.parse(after); res.diff = Object.keys(B).filter(k => JSON.stringify(A[k]) !== JSON.stringify(B[k])).map(k => k + ': ' + JSON.stringify(A[k]).slice(0, 80) + ' -> ' + JSON.stringify(B[k]).slice(0, 80)); }
   res.memUnchanged = await p.evaluate(() => S.bossDown === 0 && S.deaths === 2 && S.runs === 3 && S.funding === 77 && !S.mothDown && !S.vaneDown);

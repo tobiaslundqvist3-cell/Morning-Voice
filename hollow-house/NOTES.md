@@ -24,9 +24,8 @@ These notes help a fresh session pick up the work. Read this file first, then th
 | `js/art2.js` | creatures, bosses, icons (`drawIcon`), card emblems (`drawEmblem`), title |
 | `js/cards.js` | door card pictures (`drawCard`, 96×128): frame, then a scene of the room behind the door |
 | `js/landmarks.js` | landmark rooms: `LANDMARKS` data, their furniture (`FURN` additions, `LM_DRAW`), floors (`LM_FLOORS`), walls (`LM_WALLS`), wall overlays (`LM_OVERLAY`), stocking, card pictures, dealing (`maybeLandmark`) |
-| `js/camp.js` | camp close-up on its own `#scene` canvas: Elias on a log, fire, tent, chest, tree, house, night sky. Per-pixel Bayer-dithered lighting (`lev=14`) |
 | `js/world.js` | player, melee (`swingState` timeline, shared by hits and render), torch strike, torches, fire, projectiles, crate breaking, charring |
-| `js/front.js` | the front of the house, which is the title screen: the house at night with the red door, Elias's camp under the tree, the tap-to-start walk to the door, the door opening into a run |
+| `js/front.js` | the front of the house, which is the title screen AND the camp (the old js/camp.js is deleted): the house at night with the red door, Elias's camp under the tree, the tap-to-start walk to the door, the door opening into a run |
 | `js/mothlord.js` | the Moth Lord boss: his wing art (cached per flap frame), AI, mothlings, the Drowned Chapel (fire pillars, pews, font, `wetstone` floor, damp walls, puddles, drips, gusts), its card picture |
 | `js/enemies.js` | creature and boss AI (the Curator early, Theodric Vane final) |
 | `js/game.js` | save (`hollowhouse.save.v1`), run flow, input, `useDoor`, `findInteract`, pickups and chests, lights (`collectLights`), y-sorted render, HUD |
@@ -95,13 +94,18 @@ These notes help a fresh session pick up the work. Read this file first, then th
   unlockable buildings. "As polished as the detailed rooms; this is the first impression."
   - Agreed plan, three passes. **Pass 1 (done):** the scene, the title overlay, tap → he takes a brand from the fire and
     walks to the door (tap again skips), the Enter button → the Expedition Chest → the door swings open, he climbs the
-    steps and the run starts. **Pass 2:** walk left/right (thumb stick and tap-to-walk), the camp's stations in the scene
-    (journal in the tent, chest, map), replace the old camp screen entirely (after a run you come back here, he sits by
-    the fire again). **Pass 3:** the grounds to the right: one building per camp upgrade, growing with each level, empty
+    steps and the run starts. **Done next, at the user's request:** the old camp screen deleted; the front of the house
+    is the camp. **Pass 2 (still to do):** walk left/right (thumb stick and tap-to-walk). **Pass 3:** the grounds to the right: one building per camp upgrade, growing with each level, empty
     plots with signs before purchase, BUY/UPGRADE prompts (replaces Society Supplies): Torch Crates → torch shed,
     Flint Pouch → flint quarry (the slingshot's flint stones), Oil Works → barrels and a still, Surgeon's Kit → surgeon's
     tent, Apothecary → a cart. Boss Trials could live out there too.
-  - Until pass 2 the old camp still exists: Menu → Camp, and a finished run still returns to it.
+  - The camp is this scene. Launch: the title over the sky, tap → it fades → the camp HUD (`UI.camp`): funding and
+    stats plates, Boss Trials, Menu (Sound, Burn the Notes), Enter the House, and station labels placed over things in
+    the scene (`Front.spots()` in world pixels → `Front.cssRect`; a spot off-screen on a narrow screen is hidden):
+    Journal = the tent, Expedition Chest, Survey Map = the stump by the log, Society Supplies = the crates against the
+    wall, The Hollow House = the door. He stays seated. Enter the House → the chest → Go → `Front.enter`: he takes a
+    brand from the fire, walks to the door, it opens, he climbs in, the run starts. `goCamp()` (after a run, a death, a
+    trial) comes back here with him by the fire again, the windows showing what has been beaten.
   - Mode stays `'title'`. Drawn on the game canvas at VIEW scale: a world strip (X0..X1) painted once in night colours
     (`statCv`), lit per frame per pixel and dithered like the camp: moonlight with a vertical falloff, fire, lanterns,
     the tent lamp, lit windows (`winF`), his torch and the open door. Unlit parallax layers: sky, stars, clouds, moon,
@@ -109,8 +113,8 @@ These notes help a fresh session pick up the work. Read this file first, then th
     sparks, chimney smoke, moths at the lanterns, fireflies, fog.
   - Progress shows on the house: 3 windows lit, +3 per boss beaten (Curator, Moth Lord, Vane), every window lit and
     the door standing ajar once Vane is beaten (`applyLit`, `ajar`). Someone crosses two of the lit windows now and then.
-  - Elias is the in-game sprite: `drawPlayer` walking, the seated pose from the old camp drawn at scale 1, mirrored.
-  - Corner Menu: Camp (interim), Boss Trials, Sound, Burn the Notes. First launch: tap → the Society's letter → he rises.
+  - Elias is the in-game sprite: `drawPlayer` walking, the seated pose (blink, coffee sip) at scale 1, mirrored.
+  - First launch: tap → the Society's letter → the camp.
 - **The Moth Lord** (js/mothlord.js). The user asked for a scary, detailed boss who sends moth swarms, uses his
   wings as weapons and blows gusts; a dark, damp room with big pillars of fire to light.
   - Dealt as the only card at room 9 (`d === 9` in `makeChoices`, where `d` is depth+1) once the Curator has been
@@ -193,9 +197,8 @@ These notes help a fresh session pick up the work. Read this file first, then th
   rooms used to set `lit: true`, and a lit one offers no LIGHT, so those could never be lit. Never pre-light one.
 - **`lightable` is now copied onto furniture** (`makeFurn`). Before, no candelabra or brazier ever had it, so none could
   be lit, give light, or be snuffed, and rooms built with `lit: true` (the merchant's) stayed dark.
-- **Camp.** A close-up scene. Elias is the in-game sprite at 3× scale, sitting on a log by the fire next to his tent.
-  His ONLY animation is blinking and an occasional coffee sip from an enamel cup. Don't add other animations.
-  A big chest is used for prepare/inventory. Spots: prepare (chest), supply, journal, map, descend (house). Labels are small pills.
+- **Camp.** Now the front of the house (see above). While seated, Elias only blinks and sips coffee; he moves when he
+  goes to the door. Spots: prepare (chest), supply, journal, map, descend (house). Labels are small pills.
 - **Core features.** About 60 torches per run, light blocked by walls, extraction via the Bell-Cage, the journal, and an impossible map.
   The True North compass is needed to reach Vane.
 
@@ -229,14 +232,14 @@ The plan agreed in conversation, to pick up when the user says so:
     (`lm-*-whole.png`) and card rows. `ONLY=chandlery` limits the shots.
   - `mothlord.js`: chapel layout over 60 seeds, when he is dealt, every mechanic live (height, lure, swarm, gust,
     burn, phase 2, death and drops), shots `ml-*.png`
-  - `front.js`: the front at four screen sizes, a frame's render time, tap → walk → Enter → chest → door → run, every
-    window lit after all bosses. `SIZES=844x390` limits it. Shots `front-*.png`
+  - `front.js`: the front at four screen sizes, a frame's render time, tap → camp, every station shown, Enter → chest → walk →
+    door → run, a death → back to camp by the fire, every window lit after all bosses. `SIZES=844x390` limits it. Shots `front-*.png`
   - `boss-trials.js`: the title and camp buttons, every boss's trial room, a win and a fall, fight again, leaving,
     and the save byte-for-byte unchanged afterwards
   - `candelabras.js`: every candelabra in every room kind (incl. landmarks) starts unlit, offers LIGHT, and lights
   - `no-spread.js`: lights a sofa beside an armchair, chair, rug, shelf and barrel; none may catch
   - `fire-damage.js`, `fire-wave.js`, `torch-strike.js`, `rug-ignition.js`, `swing-hits.js`
-  - `camp-render.js WxH dpr t1,t2` (e.g. `844x390 2 1.5,12`), `camp-stations.js`, `sprite-sheet.js`
+  - `camp-stations.js` (every station opens its panel, then into the house), `sprite-sheet.js`
 - `tools/crop.py in out x y w h [scale]` zooms into a screenshot for pixel-level checks.
 - The tests reach into globals (`G`, `R`, `makeFurn`, ...). Set `G.fade = 0` before screenshots, or you'll capture mid-fade.
 

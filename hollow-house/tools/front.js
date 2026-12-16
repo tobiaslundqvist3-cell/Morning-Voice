@@ -17,20 +17,26 @@ const S = (process.env.SHOTS || require('path').join(__dirname, 'shots') + '/');
       res.view = await p.evaluate(() => [VIEW.w, VIEW.h, VIEW.scale]);
       // time a frame of rendering
       res.msPerFrame = await p.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 30; i++) { Front.update(1 / 60); Front.render(ctx, G.t + i / 60); } return +((performance.now() - t0) / 30).toFixed(2); });
-      await p.mouse.click(w / 2, h / 2); await p.waitForTimeout(250);
+      await p.mouse.click(w / 2, h / 2); await p.waitForTimeout(1300);
+      res.camp = await p.evaluate(() => ({ title: !!document.querySelector('.title-screen'), camp: !!document.querySelector('.camp'), spots: [...document.querySelectorAll('.spot')].filter(b => b.style.display !== 'none').map(b => b.dataset.k) }));
+      await p.screenshot({ path: S + 'front-camp.png' });
+      await p.click('#c-go'); await p.waitForTimeout(500);
+      await p.click('#p-go'); await p.waitForTimeout(250);
       await p.screenshot({ path: S + 'front-reach.png' });
       await p.waitForTimeout(1300);
       await p.screenshot({ path: S + 'front-walk.png' });
-      await p.waitForTimeout(2200);
-      res.ready = await p.evaluate(() => ({ mode: Front.state().mode, ready: document.querySelector('.title-screen').classList.contains('ready') }));
-      await p.screenshot({ path: S + 'front-door.png' });
-      await p.click('#t-enter'); await p.waitForTimeout(500);
-      await p.click('#p-go'); await p.waitForTimeout(1100);
+      await p.waitForTimeout(1500);
       await p.screenshot({ path: S + 'front-opening.png' });
-      await p.waitForTimeout(2600);
+      await p.waitForTimeout(3000);
       res.afterEnter = await p.evaluate(() => ({ mode: G.mode, room: G.room && G.room.spec.name }));
+      // back from the house: abandon, the summary, back to camp → the front of the house, by the fire
+      await p.evaluate(() => { G.fade = 0; killPlayer('test'); }); await p.waitForTimeout(3600);
+      await p.click('#sum-go'); await p.waitForTimeout(1500);
+      res.backToCamp = await p.evaluate(() => ({ mode: G.mode, sitting: Front.state().mode, camp: !!document.querySelector('.camp'), title: !!document.querySelector('.title-screen') }));
+      await p.evaluate(() => { G.fade = 0; });
+      await p.screenshot({ path: S + 'front-back.png' });
       // progress: every boss beaten
-      await p.evaluate(() => { S.bossDown = 1; S.mothDown = 1; S.vaneDown = true; UI.closeAll && 0; G.room = null; G.run = null; G.player = null; UI.title(); G.fade = 0; });
+      await p.evaluate(() => { S.bossDown = 1; S.mothDown = 1; S.vaneDown = true; G.room = null; G.run = null; G.player = null; goCamp(); G.fade = 0; });
       await p.waitForTimeout(900);
       await p.screenshot({ path: S + 'front-alllit.png' });
     }

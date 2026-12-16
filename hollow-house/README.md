@@ -73,10 +73,11 @@ On a phone, hold it sideways (landscape). Progress is saved in `localStorage`.
     your own torches and fire against you. Reaching him needs True North, a key forged from three shards.
 
 **The front of the house.** The game opens on the Quill house at night, Elias by his fire under
-an old tree. Tap, and he takes a brand from the fire and walks to the red door. More windows light up
+an old tree. Camp is right there: the tent, the chest, the map and the Society's supplies. Enter, and he takes
+a brand from the fire and walks to the red door. More windows light up
 as you beat its guardians.
 
-**Boss Trials.** The title screen (Menu) and camp have a Boss Trials button: pick any boss and fight it
+**Boss Trials.** Camp has a Boss Trials button: pick any boss and fight it
 straight away with a full kit. Nothing from a trial is saved.
 
 ## Code layout
@@ -91,7 +92,7 @@ js/art.js      player, furniture, props, bell-cage (pixel art in code)
 js/art2.js     creatures, bosses, icons, card emblems, camp, title
 js/cards.js    door card pictures
 js/landmarks.js the fixed, hand-made landmark rooms
-js/front.js    the front of the house: the title screen, the camp, the walk to the door
+js/front.js    the front of the house: the title screen and the camp, the walk to the door
 js/world.js    player, torches, fire, projectiles
 js/enemies.js  creature and boss AI
 js/mothlord.js the Moth Lord and his chapel

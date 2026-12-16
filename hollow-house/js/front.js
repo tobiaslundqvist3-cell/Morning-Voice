@@ -422,7 +422,23 @@ const Front = (() => {
     R(cx0 + 8, GY - 9, 4, 3, K.brass); Px(cx0 + 9, GY - 8, K.iron); R(cx0, GY - 1, 20, 1, '#1c120a');
     // a lamp-oil crate behind the tent, a stack of cut wood by the log
     R(84, GY - 9, 12, 9, K.wdL); R(84, GY - 9, 12, 1, K.wdH); R(84, GY - 5, 12, 1, K.wdD);
-    for (let i = 0; i < 5; i++) { const y = GY - 3 - (i > 2 ? 3 : 0), x = 262 + (i % 3) * 5 + (i > 2 ? 3 : 0); ell(x, y, 2, 2, K.barkD); Px(x, y, '#8a6a48'); Px(x - 1, y, '#6a4a30'); }
+    for (let i = 0; i < 5; i++) { const y = GY - 3 - (i > 2 ? 3 : 0), x = 64 + (i % 3) * 5 + (i > 2 ? 3 : 0); ell(x, y, 2, 2, K.barkD); Px(x, y, '#8a6a48'); Px(x - 1, y, '#6a4a30'); }
+    // the survey map: spread on a stump by the log, weighted with a stone, its case leaning beside
+    const sx = 268;
+    for (let y = GY - 9; y < GY; y++) for (let x = sx - 6; x <= sx + 6; x++) Px(x, y, x < sx - 3 ? K.barkL : x > sx + 3 ? K.barkD : K.bark);
+    ell(sx, GY - 9, 7, 2, '#8a6a48'); ell(sx, GY - 9, 5, 1, '#a4845c'); Px(sx, GY - 9, '#6a4a30');
+    poly([[sx - 9, GY - 10], [sx + 6, GY - 12], [sx + 9, GY - 9], [sx - 6, GY - 7]], '#d8c8a0');
+    for (let i = 0; i < 6; i++) Px(sx - 6 + i * 2, GY - 9 - (i & 1), '#8a6a48');
+    Px(sx - 2, GY - 10, '#9a3434'); Px(sx + 2, GY - 9, '#3a6a6a'); R(sx + 3, GY - 11, 3, 2, K.stD);
+    R(sx + 8, GY - 12, 2, 12, EL.tube); R(sx + 8, GY - 13, 2, 1, EL.cap);
+    // the Society's supplies, delivered to the wall: crates with the Society's stamp, a barrel, a coil of rope
+    const ux = 296;
+    const crate = (x, y, w, h) => { R(x, y, w, h, K.wdL); R(x, y, w, 1, K.wdH); R(x, y + h - 1, w, 1, K.wdD); R(x + w - 1, y, 1, h, K.wdD); R(x, y, 1, h, K.wdD); for (let k = 0; k < w - 2; k++) Px(x + 1 + k, y + 1 + Math.round(k * (h - 3) / (w - 2)), K.wd); };
+    crate(ux, GY - 11, 13, 11); crate(ux + 13, GY - 9, 11, 9); crate(ux + 3, GY - 21, 11, 10);
+    ell(ux + 8, GY - 16, 2, 2, '#2a5a58'); Px(ux + 8, GY - 16, '#6ac0b0');                      // the Society's stamp
+    for (let y = GY - 14; y < GY; y++) for (let x = ux + 25; x < ux + 33; x++) Px(x, y, (y - (GY - 14)) % 5 === 0 ? K.iron : x === ux + 25 ? K.wdD : x < ux + 28 ? K.wdL : K.wd);
+    ell(ux + 29, GY - 14, 4, 1, K.wdD);
+    ell(ux + 18, GY - 11, 3, 2, '#8a7a5e'); ell(ux + 18, GY - 11, 1, 1, K.wdD);
     // the hanging lantern, roped from the long limb
     const lx = 190, ly = GY - 72;
     R(lx, Math.round(GY - 104), 1, ly - Math.round(GY - 104), '#6a5a44'); R(lx - 2, ly, 5, 1, K.iron); R(lx - 2, ly + 1, 5, 7, K.ironL); R(lx - 1, ly + 2, 3, 5, '#3a2a14'); R(lx - 2, ly + 8, 5, 1, K.iron);
@@ -497,7 +513,8 @@ const Front = (() => {
     buildSky(); buildLight(); applyLit(); vig = null;
     st.y = GY; if (st.mode === 'sit') st.cam = camHome();
   }
-  function camHome() { return Math.round((FX - 44 + DX + 26) / 2 - W / 2); }
+  // home: the camp and the door both in view if they fit; on narrow screens, the whole camp (the door is a button anyway)
+  function camHome() { return Math.round(Math.min(258 - W / 2, 106)); }
   const camMin = () => X0 + 4, camMax = () => X1 - W - 4;
 
   // ── Elias seated on the log, facing the fire to his left: the in-game sprite, sitting (as at the old camp)
@@ -553,7 +570,7 @@ const Front = (() => {
     else if (s.mode === 'turn') { if (s.t > 0.25) { s.mode = 'walk'; s.t = 0; } }
     else if (s.mode === 'walk') {
       s.x += 62 * dt; s.ph += dt * 62 / 7;
-      if (s.x >= DOOR_STOP) { s.x = DOOR_STOP; s.mode = 'wait'; s.t = 0; s.ready = true; UI.frontReady && UI.frontReady(); }
+      if (s.x >= DOOR_STOP) { s.x = DOOR_STOP; s.t = 0; if (s.entering) { s.mode = 'enter'; s.et = 0; } else { s.mode = 'wait'; s.ready = true; } }
     } else if (s.mode === 'enter') {
       // to the middle of the steps, turn to the door, it swings open, up the steps and in
       if (s.x < DX) { s.x = Math.min(DX, s.x + 56 * dt); s.ph += dt * 8; s.dir = 'r'; }
@@ -571,9 +588,9 @@ const Front = (() => {
     if (typeof Audio !== 'undefined' && Audio.update) Audio.update(dt, clamp(1 - Math.abs(s.x - FX) / 170, 0.15, 1) * 0.9);
   }
   function rise() { if (st.mode !== 'sit') return; st.mode = 'reach'; st.t = 0; st.x = SEAT - 4; st.dir = 'l'; }
-  function skip() { if (st.mode === 'reach' || st.mode === 'turn' || st.mode === 'walk') { st.torch = 1; st.dir = 'r'; st.x = DOOR_STOP; st.mode = 'wait'; st.ready = true; UI.frontReady && UI.frontReady(); } }
-  function enter(cb) { if (st.mode !== 'wait' && st.mode !== 'enter') skip(); st.mode = 'enter'; st.et = 0; st.onIn = cb; }
-  function reset() { Object.assign(st, { mode: 'sit', t: 0, x: SEAT, y: GY || 0, dir: 'l', ph: 0, torch: 0, door: 0, onIn: null, ready: false, et: 0 }); st.cam = W ? camHome() : 0; }
+  function skip() { if (st.mode === 'reach' || st.mode === 'turn' || st.mode === 'walk') { st.torch = 1; st.dir = 'r'; st.x = DOOR_STOP; st.t = 0; if (st.entering) { st.mode = 'enter'; st.et = 0; } else { st.mode = 'wait'; st.ready = true; } } }
+  function enter(cb) { st.onIn = cb; st.entering = true; if (st.mode === 'sit') rise(); else if (st.mode === 'wait') { st.mode = 'enter'; st.et = 0; } }
+  function reset() { Object.assign(st, { mode: 'sit', t: 0, x: SEAT, y: GY || 0, dir: 'l', ph: 0, torch: 0, door: 0, onIn: null, ready: false, et: 0, entering: false }); st.cam = W ? camHome() : 0; }
 
   // ── particles: sparks and smoke from the fire, smoke from a chimney, moths at the lanterns, fireflies
   function emit(dt) {
@@ -727,5 +744,17 @@ const Front = (() => {
     if (G.fade > 0) { c.fillStyle = `rgba(0,0,0,${G.fade})`; c.fillRect(0, 0, W, H); }
   }
 
-  return { render, update, rise, skip, enter, reset, ensure, state: () => st };
+  function spots() {
+    ensure();
+    return {
+      journal: { x: 112, y: GY - 36, w: 50, h: 34, label: 'Journal' },
+      prepare: { x: 166, y: GY - 14, w: 24, h: 14, label: 'Expedition Chest' },
+      map: { x: 258, y: GY - 13, w: 22, h: 13, label: 'Survey Map' },
+      supply: { x: 294, y: GY - 22, w: 40, h: 22, label: 'Society Supplies' },
+      descend: { x: DX - 20, y: HB - 58, w: 40, h: 58, label: 'The Hollow House' }
+    };
+  }
+  function cssRect(sp) { const k = VIEW.scale / VIEW.dpr, cam = Math.round(st.cam); return { left: (sp.x - cam) * k, top: sp.y * k, width: sp.w * k, height: sp.h * k }; }
+
+  return { render, update, rise, skip, enter, reset, ensure, spots, cssRect, state: () => st };
 })();

@@ -7,7 +7,7 @@ const S=(process.env.SHOTS || require('path').join(__dirname, 'shots') + '/');
   await p.goto('http://localhost:8765/index.html');
   await p.evaluate(() => { localStorage.clear(); S.runs = 3; S.hints = { camp: 1 }; save(); });
   await p.reload(); await p.waitForTimeout(300);
-  await p.evaluate(() => { document.querySelector('.title-screen') && document.querySelector('.title-screen').remove(); goCamp(); });
+  await p.evaluate(() => { UI.hideTitle(); goCamp(); });
   await p.waitForTimeout(900);
   for (const k of ['prepare', 'supply', 'journal', 'map', 'descend']) {
     await p.click(`.spot[data-k="${k}"]`); await p.waitForTimeout(350);
@@ -18,7 +18,7 @@ const S=(process.env.SHOTS || require('path').join(__dirname, 'shots') + '/');
     await p.evaluate(() => {}); await p.waitForTimeout(250);
   }
   await p.click('#c-go'); await p.waitForTimeout(300); await p.click('#p-go'); await p.waitForTimeout(1800);
-  console.log('mode', await p.evaluate(() => G.mode), 'scene', await p.evaluate(() => document.getElementById('scene').style.display));
+  await p.waitForTimeout(3500); console.log('mode', await p.evaluate(() => G.mode), 'room', await p.evaluate(() => G.room && G.room.spec.name));
   await p.screenshot({ path: S + '72-run.png' });
   console.log(errs.length ? errs.join('\n') : 'no errors');
   await b.close();
