@@ -532,6 +532,25 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .paylinks .linkbtn{font-size:14px;color:var(--mute);padding:10px 6px}
 @media (max-height:700px){.paysun{width:84px;height:84px;margin-bottom:16px}.payl{margin-top:18px;gap:9px}}
 #scrim{z-index:90}
+.tuner{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
+.tsun{position:relative;width:132px;height:132px;display:grid;place-items:center;border:0;background:none;padding:0}
+.tsun i{position:absolute;inset:18px;border-radius:50%;filter:blur(2px);background:radial-gradient(circle at 40% 34%,#f7a14c 0%,var(--o1) 26%,var(--o2) 48%,var(--o3) 68%,var(--o4) 86%,var(--o5) 100%);transition:transform .3s,filter .3s;transform:scale(.86)}
+.tsun svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.tsun circle{fill:none;stroke-width:3;stroke-linecap:round}
+.tsun .tr0{stroke:var(--line)}.tsun .tr1{stroke:var(--amber);stroke-dasharray:1;stroke-dashoffset:1}
+.tnote{font-size:26px;font-weight:600;letter-spacing:-.01em;min-height:32px;font-variant-numeric:tabular-nums}
+.tmeter{position:relative;width:200px;height:18px}
+.tmeter span{position:absolute;left:0;right:0;top:8px;height:2px;border-radius:2px;background:var(--line)}
+.tmeter span::after{content:"";position:absolute;left:50%;top:-6px;width:2px;height:14px;margin-left:-1px;background:var(--faint);border-radius:1px}
+.tmeter i{position:absolute;left:50%;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--amber);opacity:0;transition:opacity .3s}
+.tmsg{font-size:15px;color:var(--mute);text-align:center;min-height:22px;margin:0}
+.tgo{margin-top:4px}
+#tune{position:fixed;inset:0;z-index:72;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;
+ padding:calc(14px + env(safe-area-inset-top)) 28px calc(22px + env(safe-area-inset-bottom));background:var(--bg);opacity:0;transition:opacity .4s}
+#tune.on{opacity:1}
+#tunex{align-self:flex-end;width:44px;height:44px;margin-right:-10px;color:var(--mute)}
+.tunebody{max-width:360px;margin:auto 0}.tunebody h2{font-size:28px;font-weight:600;letter-spacing:-.015em}.tunebody>p{color:var(--mute);margin:10px 0 18px;line-height:1.5}
+#tuneok{width:100%;max-width:380px}
 .paycmp{width:100%;margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px 6px;text-align:left}
 .paycmp b{font-weight:600;font-size:15px}
 .paycmp .recs{margin-top:4px}.paycmp .recs li{padding:8px 0}
@@ -591,7 +610,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 
 <!-- Onboarding -->
 <section class="view" id="v-onb" aria-label="Welcome">
-  <div class="odots" id="odots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="odots" id="odots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="onb" id="onb"></div>
   <div><button class="btn" id="onext">Continue</button></div>
 </section>
@@ -749,6 +768,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     <div class="row" id="pfull"><div>Morning Voice Full<small id="pfulls"></small></div><button class="pill" id="pfullb">Unlock</button></div>
     <div class="row" style="display:block">Voice today<small>Shapes your feedback — never a pitch target.</small>
       <div class="seg" id="plevel"></div></div>
+    <div class="row" id="ptune"><div>Your easy note<small id="ptunes"></small></div><button class="pill" id="ptuneb">Tune</button></div>
     <div class="row" id="pinst" hidden><div>Install as an app<small id="pinsts"></small></div><button class="pill" id="pinstb" hidden>Install</button></div>
     <div class="row" style="border-bottom:0"><div>Morning reminder<small id="prems"></small></div></div>
     <div class="remrow" id="premr"><input type="time" id="premt" value="07:00" aria-label="Reminder time"><button class="btn ghost" id="premb">Add to calendar</button></div>
@@ -773,6 +793,11 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
   <p class="edhint">A pitch, a toast, words for a hard conversation — anything you want to say with calm and confidence. Short sentences read best.</p>
   <textarea id="edta" maxlength="1200" placeholder="Write it the way you’d say it out loud…" aria-label="Your text"></textarea>
   <div class="edfoot"><button class="linkbtn" id="eddel" hidden>Delete text</button><span id="edn"></span></div>
+</div>
+<div id="tune" role="dialog" aria-modal="true" aria-labelledby="tuneh" hidden>
+  <button class="icon" id="tunex" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="tunebody"><h2 id="tuneh">Find your easy note</h2><p>Hum a relaxed “mm” and hold it for a few seconds. No need to go lower — just easy.</p><div id="tunew"></div></div>
+  <button class="btn" id="tuneok">Done</button>
 </div>
 <div id="pay" role="dialog" aria-modal="true" aria-labelledby="payh" hidden>
   <button class="icon" id="payx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -1025,16 +1050,18 @@ const ONB=[
   <ul class="plist"><li><b>Breath</b><span>Low, steady support</span></li><li><b>Resonance</b><span>Fullness through vibration</span></li><li><b>Relaxation</b><span>An open, easy throat</span></li><li><b>Control</b><span>Calm pace and clear delivery</span></li></ul>
   <p style="font-size:15px">Never push into a pitch that feels strained.</p>`,
  ()=>`<h1>How does your voice feel today?</h1><p>This shapes your feedback — not a pitch target.</p>
-  <div class="levels" role="radiogroup" aria-label="Voice level">${LEVELS.map(([id,t,s])=>`<button class="lvl" role="radio" data-l="${id}" aria-checked="${pick===id}"><span class="rad"></span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`
+  <div class="levels" role="radiogroup" aria-label="Voice level">${LEVELS.map(([id,t,s])=>`<button class="lvl" role="radio" data-l="${id}" aria-checked="${pick===id}"><span class="rad"></span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`,
+ ()=>`<h1>Find your easy note.</h1><p>Hum a relaxed “mm”, like agreeing with a friend, and hold it for a few seconds. The glide and humming use it as your home base, and it fine-tunes itself as you train.</p><div id="otune"></div>`
 ];
-function renderOnb(){$('#onb').innerHTML=ONB[ostep]();
+function renderOnb(){TN.stop();$('#onb').innerHTML=ONB[ostep]();
  [...$('#odots').children].forEach((d,i)=>d.classList.toggle('on',i<=ostep));
- const b=$('#onext');b.textContent=ostep<2?'Continue':'Begin your first routine';b.disabled=ostep===2&&!pick;
+ const b=$('#onext');b.textContent=ostep<3?'Continue':S.tune?'Begin your first routine':'Skip for now';b.disabled=ostep===2&&!pick;
+ if(ostep===3)TN.mount($('#otune'),()=>{$('#onext').textContent='Begin your first routine'});
  $('#onb').animate?.([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:isCalm()?1:600,easing:'ease-out'})}
 $('#onb').addEventListener('click',e=>{const l=e.target.closest('.lvl');if(!l)return;pick=l.dataset.l;
  for(const x of document.querySelectorAll('.lvl'))x.setAttribute('aria-checked',x===l);$('#onext').disabled=false});
-$('#onext').addEventListener('click',()=>{if(ostep<2){ostep++;renderOnb();return}
- S.level=pick;S.onboarded=true;save();startSession()});
+$('#onext').addEventListener('click',()=>{if(ostep<3){ostep++;renderOnb();return}
+ TN.stop();micOff();S.level=pick;S.onboarded=true;save();startSession()});
 
 /* home */
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
@@ -1142,7 +1169,7 @@ function startMini(k,arr){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
 function setupStep(seam){const st=STEPS[sess.i];
  $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;
  $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('cv',st.mode==='hum'||st.mode==='final');
- $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':st.mode==='slide'?'Listening · the ring is your voice':st.pat?'Listening · your voice moves the sun':'Listening · your hum moves the sun';
+ $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':st.mode==='slide'?S.tune?'Listening · the ring is your voice · top line is your easy note':'Listening · the ring is your voice':st.pat?'Listening · your voice moves the sun':S.tune&&st.mode==='hum'?'Listening · hum on your easy note':'Listening · your hum moves the sun';
  if(st.mode==='hum'||st.mode==='final'||st.mode==='slide')micOn();else micOff();pfReset();
  $('#stage').hidden=st.mode==='speak';$('#speak').hidden=st.mode!=='speak';
  if(st.mode==='speak')setupSpeak();
@@ -1215,29 +1242,80 @@ function micOff(){if(mic&&mic.st){try{mic.src.disconnect()}catch(e){}mic.st.getT
 function micLevel(active){if(!mic||!mic.an)return null;const dt=fdt||1/60;mic.an.getFloatTimeDomainData(mic.buf);let q=0;for(const v of mic.buf)q+=v*v;const db=10*Math.log10(q/mic.buf.length+1e-10);
  if(hs.fl==null)hs.fl=db;else if(db<hs.fl)hs.fl+=(db-hs.fl)*Math.min(1,dt*5);else hs.fl+=(db-hs.fl)*dt*(active?.02:.4);
  hs.fl=Math.max(-90,hs.fl);return Math.max(0,Math.min(1,(db-hs.fl-8)/22))}
-/* the glide listens: a ring shows where your voice is on the path, measured from where YOU start each glide.
-   The bottom line is your own comfortable low from earlier glides, never a target to push past. */
-const vdot=$('#vdot'),pf={a:null,mx:0,span:6,st:null,lastV:-9,hf:-1,on:0,vis:0,y:null};
-function pfReset(){Object.assign(pf,{a:null,mx:0,st:null,lastV:-9,hf:-1,on:0,vis:0,y:null});vdot.setAttribute('opacity','0')}
-function pitchFollow(ph,t,x,d){const dt=fdt||1/60,run=sess.run&&sess.ph==='act',hf=Math.floor(t/14);
- if(hf!==pf.hf){if(pf.a!=null&&pf.mx>1.5)pf.span=Math.max(3,Math.min(10,.5*pf.span+.5*pf.mx));pf.a=null;pf.mx=0;pf.hf=hf}
- if(mic&&mic.an&&run&&ph.k!=='in'){const lv=micLevel(true);
-  if(lv>.12){const[h,c]=f0(mic.buf,ac.sampleRate);
-   if(h&&c>.8){const s=12*Math.log2(h/100);
-    if(pf.st==null||t-pf.lastV>.4)pf.st=s;else if(Math.abs(s-pf.st)<6)pf.st+=(s-pf.st)*Math.min(1,dt*10);
-    pf.lastV=t;
-    if(pf.a==null)pf.a=pf.st+d*pf.span;else if(d<.08&&pf.st>pf.a)pf.a=pf.st;
-    pf.mx=Math.max(pf.mx,pf.a-pf.st)}}}
- const voiced=run&&t-pf.lastV<.3&&pf.st!=null&&pf.a!=null;
- pf.vis+=((voiced?1:0)-pf.vis)*Math.min(1,dt*(voiced?8:3));
- let tgt=0;if(voiced){const dv=Math.max(-.15,Math.min(1.15,(pf.a-pf.st)/pf.span)),yv=25.3+49.4*dv;
-  pf.y=pf.y==null?yv:pf.y+(yv-pf.y)*Math.min(1,dt*12);tgt=Math.abs(dv-d)<.2?1:0}
- pf.on+=(tgt-pf.on)*Math.min(1,dt*(tgt?5:2.5));
+/* ---------- live pitch: YIN on an ~8 kHz copy, then a median filter and gentle smoothing so the display never jumps ---------- */
+function yin(x,sr,fmin,fmax){const D=Math.max(1,Math.round(sr/8000)),fs=sr/D,n=Math.floor(x.length/D),y=new Float32Array(n);
+ for(let i=0;i<n;i++){let a=0;for(let j=0;j<D;j++)a+=x[i*D+j];y[i]=a/D}
+ const t0=Math.max(2,Math.floor(fs/fmax)),t1=Math.min(Math.ceil(fs/fmin),Math.floor(n/2)-1),W=n-t1-1;if(W<32||t1<=t0)return[0,0];
+ const c=new Float32Array(t1+2);let run=0;c[0]=1;
+ for(let T=1;T<=t1+1;T++){let d=0;for(let i=0;i<W;i++){const v=y[i]-y[i+T];d+=v*v}run+=d;c[T]=run?d*T/run:1}
+ let T=-1;for(let k=t0;k<=t1;k++)if(c[k]<.15){while(k+1<=t1&&c[k+1]<c[k])k++;T=k;break}
+ if(T<0){let b=t0;for(let k=t0;k<=t1;k++)if(c[k]<c[b])b=k;if(c[b]>.3)return[0,1-c[b]];T=b}
+ const a=c[T-1],b=c[T],e=c[T+1],dn=a-2*b+e,sh=dn?Math.max(-1,Math.min(1,(a-e)/(2*dn))):0;return[fs/(T+sh),1-b]}
+const med=a=>pct(a,.5);
+const pt={h:[],st:null,lastT:-9};
+function ptReset(){pt.h=[];pt.st=null;pt.lastT=-9}
+/* returns your current pitch in semitones (re 100 Hz), or null when you're not humming */
+function pitchTrack(l){if(!mic||!mic.an||!ac)return null;const t=performance.now()/1000,dt=Math.min(.1,fdt||1/60),lv=l==null?micLevel(true):l;let s=null;
+ if(lv>.1){const tu=S.tune&&S.tune.st,lo=tu!=null?100*2**((tu-15)/12):55,hi=tu!=null?100*2**((tu+12)/12):500,[h,c]=yin(mic.buf,ac.sampleRate,lo,hi);if(h&&c>.8)s=12*Math.log2(h/100)}
+ if(s!=null){pt.h.push(s);if(pt.h.length>9)pt.h.shift();const m=med(pt.h.slice(-7));
+  if(pt.h.length<3||Math.abs(s-m)<=2.5){const fresh=pt.st==null||t-pt.lastT>.35;pt.st=fresh?m:pt.st+(m-pt.st)*Math.min(1,dt*5);pt.lastT=t}}
+ else if(t-pt.lastT>.35)pt.h.length=0;
+ return t-pt.lastT<.3?pt.st:null}
+const NOTES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const noteName=st=>{const m=Math.round(st+12*Math.log2(100/440)+69);return NOTES[(m%12+12)%12]+(Math.floor(m/12)-1)};
+/* tune as you go: steady stretches of easy humming nudge your easy note */
+const tl={a:[]};
+function tuneLearn(s){if(s==null)return;tl.a.push(s);if(tl.a.length<180)return;const a=tl.a;tl.a=[];
+ if(pct(a,.9)-pct(a,.1)>2)return;const m=med(a);
+ if(!S.tune)S.tune={st:+m.toFixed(2),d:today()};else if(Math.abs(m-S.tune.st)<6){S.tune.st=+(S.tune.st+(m-S.tune.st)*.15).toFixed(2);S.tune.d=today()}saveLocal()}
+
+/* the tuner: hum and hold; a ring fills while your note is steady */
+const TN={on:false,raf:0,
+ mount(root,done){this.stop();this.root=root;this.done=done;
+  root.innerHTML=`<div class="tuner"><button class="tsun" id="tngo" aria-label="Start listening"><svg viewBox="0 0 100 100"><circle class="tr0" cx="50" cy="50" r="46"/><circle class="tr1" id="tnp" cx="50" cy="50" r="46" pathLength="1"/></svg><i id="tnsun"></i></button>
+   <b class="tnote" id="tnnote">${S.tune?noteName(S.tune.st):''}</b><div class="tmeter" aria-hidden="true"><span></span><i id="tnneedle"></i></div>
+   <p class="tmsg" id="tnmsg">${S.tune?'Your easy note. Tap the sun to tune again.':'Tap the sun, then hum.'}</p></div>`;
+  root.querySelector('#tngo').addEventListener('click',()=>this.start())},
+ msg(t){const m=this.root&&this.root.querySelector('#tnmsg');if(m&&m.textContent!==t)m.textContent=t},
+ async start(){if(this.on)return;actx();await micOn();if(!mic||!mic.an){this.msg('Allow the microphone to find your note.');return}
+  this.on=true;this.prog=0;this.samp=[];ptReset();this.msg('Hum a relaxed “mm” and hold it.');const r=this.root;r.querySelector('#tnnote').textContent='';
+  const tick=()=>{if(!this.on)return;this.raf=requestAnimationFrame(tick);const dt=Math.min(.1,fdt||1/60),sv=pitchTrack(),nd=r.querySelector('#tnneedle');
+   if(sv!=null){this.samp.push(sv);if(this.samp.length>90)this.samp.shift();const m=med(this.samp),dev=sv-m,sp=pct(this.samp.slice(-60),.9)-pct(this.samp.slice(-60),.1),ok=this.samp.length>30&&Math.abs(dev)<.6&&sp<1.3;
+    this.prog=Math.max(0,Math.min(1,this.prog+(ok?dt/2.5:-dt*.4)));nd.style.opacity=1;nd.style.transform=`translateX(${(Math.max(-1,Math.min(1,dev/1.5))*94).toFixed(1)}px)`;
+    r.querySelector('#tnnote').textContent=noteName(m);this.msg(ok?'Hold it there…':'Keep it easy and steady…')}
+   else{this.prog=Math.max(0,this.prog-dt*.25);nd.style.opacity=0;if(!this.prog)this.msg('Hum a relaxed “mm” and hold it.')}
+   r.querySelector('#tnp').style.strokeDashoffset=(1-this.prog).toFixed(3);r.querySelector('#tnsun').style.transform=`scale(${(.86+.14*this.prog).toFixed(3)})`;
+   if(this.prog>=1){const m=med(this.samp);S.tune={st:+m.toFixed(2),d:today()};save();this.stop();hap(20);
+    r.querySelector('#tnnote').textContent=noteName(m);r.querySelector('#tnneedle').style.opacity=0;this.msg('Got it — your easy note. Tap the sun to tune again.');this.done&&this.done(m)}};
+  tick()},
+ stop(){this.on=false;cancelAnimationFrame(this.raf)}};
+function openTune(){const el=$('#tune');el.hidden=false;void el.offsetWidth;el.classList.add('on');TN.mount($('#tunew'),()=>{});TN.start()}
+function closeTune(){TN.stop();if(!sess)micOff();const el=$('#tune');el.classList.remove('on');setTimeout(()=>{if(!el.classList.contains('on'))el.hidden=true},400);if(view==='set')renderSet()}
+$('#ptuneb').addEventListener('click',openTune);$('#tunex').addEventListener('click',closeTune);$('#tuneok').addEventListener('click',closeTune);
+
+/* the glide listens: a ring shows where your voice is on the path. With your easy note set, the top line is that note and
+   the bottom line is a gentle few semitones below, adapting to how low you comfortably went before: never a target to push past. */
+const vdot=$('#vdot'),pf={a:null,mx:0,span:5,hf:-1,on:0,vis:0,y:null,vy:0,lastT:-9};
+function pfReset(){Object.assign(pf,{a:null,mx:0,hf:-1,on:0,vis:0,y:null,vy:0,lastT:-9});ptReset();vdot.setAttribute('opacity','0')}
+function pitchFollow(ph,t,x,d){const dt=Math.min(.1,fdt||1/60),run=sess.run&&sess.ph==='act',hf=Math.floor(t/14),tu=S.tune&&S.tune.st;
+ if(hf!==pf.hf){if(pf.mx>1.5)pf.span=Math.max(3,Math.min(8,.6*pf.span+.4*pf.mx));pf.a=null;pf.mx=0;pf.hf=hf}
+ const sv=run&&ph.k!=='in'?pitchTrack():null;
+ if(sv!=null){pf.lastT=t;
+  if(tu!=null)pf.a=tu+.5;else if(pf.a==null)pf.a=sv+d*pf.span;else if(d<.08&&sv>pf.a)pf.a=sv;
+  pf.mx=Math.max(pf.mx,pf.a-sv);if(d<.1)tuneLearn(sv)}
+ const voiced=run&&t-pf.lastT<.35&&pt.st!=null&&pf.a!=null;
+ pf.vis+=((voiced?1:0)-pf.vis)*Math.min(1,dt*(voiced?6:2.5));
+ let tgt=0;if(voiced){const dv=Math.max(-.15,Math.min(1.15,(pf.a-pt.st)/pf.span)),yv=25.3+49.4*dv;
+  /* critically damped follow: smooth, no overshoot */
+  if(pf.y==null)pf.y=yv;else{const w=5.5,acc=w*w*(yv-pf.y)-2*w*pf.vy;pf.vy+=acc*dt;pf.y+=pf.vy*dt}
+  tgt=Math.abs((pf.y-25.3)/49.4-d)<.2?1:0}
+ pf.on+=(tgt-pf.on)*Math.min(1,dt*(tgt?4:2));
  if(pf.y!=null){vdot.setAttribute('cx',x.toFixed(2));vdot.setAttribute('cy',pf.y.toFixed(2))}
  vdot.setAttribute('opacity',(pf.vis*(1-.75*pf.on)).toFixed(3));
  return pf.on}
 function humEnergy(ph,t){const dt=fdt||1/60,hum=ph.k==='hum',run=sess.run&&sess.ph==='act';let L=0;const m=micLevel(hum);
- if(m!=null)L=run?m:0;
+ if(m!=null&&run&&hum&&STEPS[sess.i].mode==='hum'&&!STEPS[sess.i].pat){const sv=pitchTrack(m);tuneLearn(sv);if(sv!=null&&S.tune&&Math.abs(sv-S.tune.st)<1.5)L=.12}
+ if(m!=null)L=run?Math.min(1,m+L):0;
  else if(hum&&run){const h=ph.h||0;L=Math.min(1,h/1.2)*Math.min(1,(8-h)/1.2)*(.72+.28*Math.sin(t*1.9))}
  hs.E+=(L-hs.E)*Math.min(1,dt/(L>hs.E?.12:.7));hcv.dataset.e=hs.E.toFixed(3);return hs.E}
 function hEdge(a){let r=1;for(let m=0;m<HM.length;m++)r+=hs.A[m]*Math.sin(HM[m][0]*a+hs.ph[m]);
@@ -1636,6 +1714,7 @@ function renderSet(){
  $('#pcalm').setAttribute('aria-checked',isCalm());
  const th=S.theme||'light';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
  $('#pthemes').textContent={system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
+ $('#ptunes').textContent=S.tune?noteName(S.tune.st)+' · fine-tunes itself as you hum':'Not set yet · helps the glide follow you';$('#ptuneb').textContent=S.tune?'Retune':'Tune';
  renderInstall();renderRem();renderDay();renderWake();renderFull();chkN()}
 const benches=()=>recs.filter(r=>r.p==='b').sort((a,b)=>a.id-b.id);
 const fdate=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
