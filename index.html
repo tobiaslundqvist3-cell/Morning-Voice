@@ -1165,7 +1165,7 @@ function startMini(k,arr){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
 function setupStep(seam){const st=STEPS[sess.i];
  $('#sname').textContent=st.name;$('#spurpose').textContent=st.purpose;
  $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('cv',st.mode==='hum'||st.mode==='final');
- $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':st.mode==='slide'?'Listening · lower your hum and the sun glows':st.pat?'Listening · your voice moves the sun':S.tune&&st.mode==='hum'?'Listening · hum on your easy note':'Listening · your hum moves the sun';
+ $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':st.mode==='slide'?'Listening · hum to begin':st.pat?'Listening · your voice moves the sun':S.tune&&st.mode==='hum'?'Listening · hum on your easy note':'Listening · your hum moves the sun';
  if(st.mode==='hum'||st.mode==='final'||st.mode==='slide')micOn();else micOff();pfReset();
  $('#stage').hidden=st.mode==='speak';$('#speak').hidden=st.mode!=='speak';
  if(st.mode==='speak')setupSpeak();
@@ -1254,7 +1254,7 @@ const pt={h:[],st:null,lastT:-9};
 function ptReset(){pt.h=[];pt.st=null;pt.lastT=-9}
 /* returns your current pitch in semitones (re 100 Hz), or null when you're not humming */
 function pitchTrack(l){if(!mic||!mic.an||!ac)return null;const t=performance.now()/1000,dt=Math.min(.1,fdt||1/60),lv=l==null?micLevel(true):l;let s=null;
- if(lv>.1){const tu=S.tune&&S.tune.st,lo=tu!=null?100*2**((tu-15)/12):55,hi=tu!=null?100*2**((tu+12)/12):500,[h,c]=yin(mic.buf,ac.sampleRate,lo,hi);if(h&&c>.8)s=12*Math.log2(h/100)}
+ if(lv>.04){const[h,c]=yin(mic.buf,ac.sampleRate,60,600);if(h&&c>.65)s=12*Math.log2(h/100)}
  if(s!=null){pt.h.push(s);if(pt.h.length>9)pt.h.shift();const m=med(pt.h.slice(-7));
   if(pt.h.length<3||Math.abs(s-m)<=2.5){const fresh=pt.st==null||t-pt.lastT>.35;pt.st=fresh?m:pt.st+(m-pt.st)*Math.min(1,dt*5);pt.lastT=t}}
  else if(t-pt.lastT>.35)pt.h.length=0;
@@ -1291,22 +1291,21 @@ function openTune(){const el=$('#tune');el.hidden=false;void el.offsetWidth;el.c
 function closeTune(){TN.stop();if(!sess)micOff();const el=$('#tune');el.classList.remove('on');setTimeout(()=>{if(!el.classList.contains('on'))el.hidden=true},400);if(view==='set')renderSet()}
 $('#ptuneb').addEventListener('click',openTune);$('#tunex').addEventListener('click',closeTune);$('#tuneok').addEventListener('click',closeTune);
 
-/* the glide listens, simply: your comfortable hum at the start of each glide is the top. When you lower your voice from there,
-   the sun glows; if you don't, it stays dull. No target note, no tracking line: just "are you easing down a little?" */
-const pf={ref:null,rs:[],hf:-1,g:0,lastT:-9,live:false};
-function pfReset(){Object.assign(pf,{ref:null,rs:[],hf:-1,g:0,lastT:-9,live:false});ptReset()}
+/* the glide listens, simply: the top is the highest you've hummed in this glide (it eases down slowly, so a stray blip
+   doesn't stick). As soon as you're even a little under it, the sun glows. Holding the same note keeps it dull. */
+const pf={top:null,hf:-1,g:0,lastT:-9,msg:''};
+function pfReset(){Object.assign(pf,{top:null,hf:-1,g:0,lastT:-9,msg:''});ptReset()}
+function pfMsg(m){if(m!==pf.msg){pf.msg=m;$('#micnote').lastChild.textContent=m}}
 function pitchFollow(ph,t){const dt=Math.min(.1,fdt||1/60),run=sess.run&&sess.ph==='act',hf=Math.floor(t/14);
- if(hf!==pf.hf){pf.ref=null;pf.rs=[];pf.hf=hf}
+ if(hf!==pf.hf){pf.top=null;pf.hf=hf}
  const sv=run&&ph.k!=='in'?pitchTrack():null;let tg=0;
- if(sv!=null){pf.lastT=t;pf.live=true;
-  /* the top: what you hum in the first moment of the glide (or your easy note if you came in late) */
-  if(ph.k==='down'&&ph.f<.18){pf.rs.push(sv);tuneLearn(sv)}
-  if(pf.ref==null&&(ph.k!=='down'||ph.f>=.18))pf.ref=pf.rs.length>=6?med(pf.rs):S.tune?S.tune.st:null;
-  const ref=pf.ref!=null?pf.ref:pf.rs.length?med(pf.rs):null;
-  /* glow once you're about half a semitone under your top, full glow around two and a half */
-  if(ref!=null)tg=Math.max(0,Math.min(1,(ref-sv-.5)/2))}
+ if(sv!=null){pf.lastT=t;if(ph.k==='down'&&ph.f<.2)tuneLearn(sv);
+  pf.top=pf.top==null?sv:Math.max(sv,pf.top-dt*(ph.k==='up'?.6:.04));
+  /* a quarter of a semitone under your top starts the glow; about one and a half is full glow */
+  tg=Math.max(0,Math.min(1,(pf.top-sv-.25)/1.25))}
  else if(t-pf.lastT<.4)tg=pf.g;
- pf.g+=(tg-pf.g)*Math.min(1,dt*(tg>pf.g?3:1.6));
+ pf.g+=(tg-pf.g)*Math.min(1,dt*(tg>pf.g?6:1.8));
+ if(mic&&mic.an)pfMsg(ph.k==='in'?'Listening · breathe in':t-pf.lastT>.6?'Listening · hum to begin':pf.g>.15?'That’s it · the sun glows':'Hearing you · ease it down');
  return pf.g}
 function humEnergy(ph,t){const dt=fdt||1/60,hum=ph.k==='hum',run=sess.run&&sess.ph==='act';let L=0;const m=micLevel(hum);
  if(m!=null&&run&&hum&&STEPS[sess.i].mode==='hum'&&!STEPS[sess.i].pat){const sv=pitchTrack(m);tuneLearn(sv);if(sv!=null&&S.tune&&Math.abs(sv-S.tune.st)<1.5)L=.12}
