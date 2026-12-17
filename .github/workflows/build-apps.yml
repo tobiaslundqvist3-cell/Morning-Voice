@@ -2,16 +2,19 @@ name: Build apps
 
 # Builds the iOS and Android apps from the same index.html that GitHub Pages serves.
 # Android: an installable debug APK is attached to each run (Actions -> run -> Artifacts).
+# Push a tag like v1.0.0-beta.1 and the APK is also published as a GitHub release (Releases on the repo page).
 # iOS: a simulator build, to prove the Xcode project compiles (signing comes later).
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v*']
     paths: ['index.html', 'fonts/**', 'package*.json', 'capacitor.config.json', 'android/**', 'ios/**', 'scripts/**', '.github/workflows/build-apps.yml']
 
 jobs:
   android:
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -26,6 +29,12 @@ jobs:
         with:
           name: morning-voice-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish release with the APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "morning-voice-$TAG.apk"
+          gh release create "$TAG" "morning-voice-$TAG.apk" --title "Morning Voice $TAG" --prerelease --notes-file .github/release-notes.md
 
   android-release:
     # Manual: Actions -> Build apps -> Run workflow. Produces the signed .aab to upload to Google Play.
