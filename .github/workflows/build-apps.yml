@@ -34,7 +34,8 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk "morning-voice-$TAG.apk"
-          gh release create "$TAG" "morning-voice-$TAG.apk" --title "Morning Voice $TAG" --prerelease --notes-file .github/release-notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then gh release upload "$TAG" "morning-voice-$TAG.apk" --clobber
+          else gh release create "$TAG" "morning-voice-$TAG.apk" --title "Morning Voice $TAG" --prerelease --notes-file .github/release-notes.md; fi
 
   android-release:
     # Manual: Actions -> Build apps -> Run workflow. Produces the signed .aab to upload to Google Play.
