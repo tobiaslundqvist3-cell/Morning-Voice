@@ -180,18 +180,6 @@ body.home #sky{opacity:1}
 .dot.f{opacity:.45}
 .dot.r{border-style:dashed;border-color:var(--sage)}
 .lens{max-width:320px;margin:16px auto 0}
-.hprog{display:inline-flex;align-items:center;gap:7px;margin:0 auto;padding:6px 14px;min-height:34px;border-radius:999px;font-size:14px;color:var(--mute);letter-spacing:.01em}
-.hprog b{font-weight:700;color:light-dark(#b8571d,#f0954a)}
-.hprog .lk{width:13px;height:13px}
-.hprog em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:light-dark(#c8642a,#d9763a);border-radius:999px;padding:2px 7px}
-.pweeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
-@media (max-width:380px){.pweeks{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pweeks div{border:1px solid var(--line);border-radius:16px;padding:10px 7px 12px 9px;background:var(--card);font-size:13px;font-weight:600;min-width:0}
-.pweeks small{display:block;font-size:12px;color:var(--mute);font-weight:500;margin-top:2px}
-.pweeks i{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:10px;overflow:hidden}
-.pweeks i b{display:block;height:100%;background:var(--amber);border-radius:2px}
-.pweeks .cur{border-color:var(--amber)}
-.pweeks .fut{opacity:.6}
 .lens button{min-height:44px}
 #hmeta{margin-top:8px}
 .sname{font:inherit;display:inline-flex;align-items:center;gap:8px;border-radius:10px}
@@ -503,7 +491,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 @media (max-height:720px){.passage{font-size:clamp(20px,5.4vw,22px);line-height:1.45;padding:18px 20px}}
 /* counter sits above the command, a little larger */
 .cue{flex-direction:column;align-items:center;gap:4px}
-/* ---------- free week paywall ---------- */
+/* ---------- paywall ---------- */
 #hlen .lk,.reclbl .lk{width:12px;height:12px;margin-left:5px;vertical-align:-1px;opacity:.55}
 #pfull small{color:var(--mute)}
 #pay{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;
@@ -620,7 +608,6 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
   <div class="hero">
     <div class="sun lv0" id="hsun" aria-hidden="true"><i class="hit"></i><svg class="rays" viewBox="0 0 100 100"><line x1="77.00" y1="50.00" x2="85.50" y2="50.00"/><line x1="76.08" y1="56.99" x2="80.91" y2="58.28"/><line x1="73.38" y1="63.50" x2="80.74" y2="67.75"/><line x1="69.09" y1="69.09" x2="72.63" y2="72.63"/><line x1="63.50" y1="73.38" x2="67.75" y2="80.74"/><line x1="56.99" y1="76.08" x2="58.28" y2="80.91"/><line x1="50.00" y1="77.00" x2="50.00" y2="85.50"/><line x1="43.01" y1="76.08" x2="41.72" y2="80.91"/><line x1="36.50" y1="73.38" x2="32.25" y2="80.74"/><line x1="30.91" y1="69.09" x2="27.37" y2="72.63"/><line x1="26.62" y1="63.50" x2="19.26" y2="67.75"/><line x1="23.92" y1="56.99" x2="19.09" y2="58.28"/><line x1="23.00" y1="50.00" x2="14.50" y2="50.00"/><line x1="23.92" y1="43.01" x2="19.09" y2="41.72"/><line x1="26.62" y1="36.50" x2="19.26" y2="32.25"/><line x1="30.91" y1="30.91" x2="27.37" y2="27.37"/><line x1="36.50" y1="26.62" x2="32.25" y2="19.26"/><line x1="43.01" y1="23.92" x2="41.72" y2="19.09"/><line x1="50.00" y1="23.00" x2="50.00" y2="14.50"/><line x1="56.99" y1="23.92" x2="58.28" y2="19.09"/><line x1="63.50" y1="26.62" x2="67.75" y2="19.26"/><line x1="69.09" y1="30.91" x2="72.63" y2="27.37"/><line x1="73.38" y1="36.50" x2="80.74" y2="32.25"/><line x1="76.08" y1="43.01" x2="80.91" y2="41.72"/></svg><div class="corona"></div><div class="rglow"></div><div class="orbwrap idle"><div class="halo"></div><div class="orb"></div></div><canvas id="scv"></canvas></div>
     <div class="hcopy">
-      <button class="hprog" id="hprog"></button>
       <div class="seg lens" id="hlen" role="group" aria-label="Routine length"></div>
       <p id="hmeta"></p>
     </div>
@@ -733,11 +720,6 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
   <p class="enc" id="penc"></p>
   <div class="stats" id="pstats"></div>
   <div class="sec">
-    <h3>4-week program <small id="ppw"></small></h3>
-    <div class="pweeks" id="pweeks"></div>
-    <p class="note" id="ppn" style="margin-top:10px"></p>
-  </div>
-  <div class="sec">
     <h3>Weekly consistency <small id="pweek"></small></h3>
     <div class="grid4" id="pgrid"></div>
     <p class="note" style="margin-top:14px">Dashed ring: a rest day. One rest day a week keeps your streak alive — recovery is part of training.</p>
@@ -804,17 +786,17 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     <p class="payp" id="payp"></p>
     <div class="paycmp" id="paycmp" hidden></div>
     <ul class="payl">
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Standard and Deep routines</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Quick, Standard and Deep routines</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Every reading and real-life line</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Write and practise your own texts</li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>4-week program and live pitch glide</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Record and hear your progress</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Weekly voice report and benchmark</li>
     </ul>
   </div>
   <div class="payfoot">
     <button class="btn" id="paybuy"></button>
     <p class="payfine" id="payfine">One payment. Yours forever. No subscription.</p>
-    <div class="paylinks"><button class="linkbtn" id="payno">Continue with Quick</button><span aria-hidden="true">·</span><button class="linkbtn" id="payres">Restore purchase</button></div>
+    <div class="paylinks"><button class="linkbtn" id="payno">Not now</button><span aria-hidden="true">·</span><button class="linkbtn" id="payres">Restore purchase</button></div>
   </div>
 </div>
 
@@ -883,15 +865,6 @@ const MINI={
 /* Deep adds lip trills after the breathing, as a warm-up; the routine list follows the chosen length (see applyLen) */
 const TRILL={...MINI.trill,purpose:'A loose, easy warm-up for lips and breath.',cyc:10,n:[0,0,8]};
 const ROUTINE_ALL=[ROUTINE[0],TRILL,...ROUTINE.slice(1)];
-/* 4-week program: one theme a week, each adds one new exercise. Weeks move on with trained mornings (6 = a week), not the calendar. */
-const PMM={...MINI.mmhm,purpose:'Carry your easy hum into words.',cyc:11,n:[3,4,6]};
-const PROG=[
- {t:'Breath',f:'Low, slow breath under every sound. Learn the routine and record your Day 1 benchmark.',nw:'The core routine'},
- {t:'Resonance',f:'Feel the buzz of your hum, then carry it straight into words.',nw:'Hum into speech'},
- {t:'Range',f:'Easy movement through your whole range. Flexibility, never force.',nw:'Lip trills'},
- {t:'Delivery',f:'Pace, pauses and real-life lines. The pace guide listens while you record.',nw:'Real-life lines every morning'}];
-const PW=6,progN=()=>Object.keys(S.days).filter(k=>k>=(S.trial0||'')&&S.days[k].done).length;
-const progWk=()=>Math.min(4,Math.floor(progN()/PW)+1),progDone=()=>progN()>=PW*4;
 const speakStep=()=>ROUTINE.find(st=>st.mode==='speak');
 const CALL=[{...ROUTINE[0],name:'Low breathing',purpose:'Settle your breath before you speak.',dur:40},{...MINI.hum,dur:55},{...MINI.trill,dur:50},{...MINI.mmhm,dur:66}];
 const MMHM=['Good morning.','That works for me.','Let me explain.','Thanks for waiting.','Here’s what I think.','Nice to meet you.','Let’s get started.','I’ll take it from here.'];
@@ -932,8 +905,8 @@ const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Str
 const today=()=>dkey(new Date());
 let S={v:1,level:null,onboarded:false,sound:true,calm:false,len:'std',theme:'light',days:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)S=Object.assign(S,r)}catch(e){}
-/* ---------- free week + one-time unlock ---------- */
-const TRIAL_DAYS=7;
+/* ---------- 3-day free trial + one-time unlock. The only gate: once the trial is over, starting anything opens the paywall ---------- */
+const TRIAL_DAYS=3;
 if(!S.trial0){S.trial0=today();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const trialUsed=()=>Math.max(0,Math.round((new Date(today()+'T12:00')-new Date(S.trial0+'T12:00'))/864e5));
 const trialLeft=()=>Math.max(0,TRIAL_DAYS-trialUsed());
@@ -1013,13 +986,7 @@ function encourage(){const s=stats();
  return base}
 
 const lenIdx=()=>Math.max(0,LENS.findIndex(x=>x[0]===S.len));
-function applyLen(){const L=lenIdx(),w=locked()?1:progWk();
- const list=ROUTINE_ALL.filter(st=>!st.cyc||st.n[L]>0||(st===TRILL&&w>=3));
- if(w>=2)list.splice(list.indexOf(ROUTINE_ALL.find(st=>st.mode==='hum'&&!st.pat))+1,0,PMM);
- ROUTINE.splice(0,ROUTINE.length,...list);if(STEPS===ROUTINE&&!sess)setSegs();
- /* new exercises take their time from the others, in whole cycles, so the routine stays about the same length */
- const cut=st=>w>=2&&st.mode==='hum'&&!st.pat?(L?2:1):w>=3&&(st.mode==='breath'||st.mode==='yawn')?(L?2:1):0;
- for(const st of ROUTINE)st.dur=st.mode==='final'?84.52:st===TRILL&&!st.n[L]?10*[3,5][L]:st.cyc?st.cyc*(st.n[L]-cut(st)):st.tgt[L]}
+function applyLen(){const L=lenIdx();ROUTINE.splice(0,ROUTINE.length,...ROUTINE_ALL.filter(st=>!st.cyc||st.n[L]>0));if(STEPS===ROUTINE&&!sess)setSegs();for(const st of ROUTINE)st.dur=st.mode==='final'?84.52:st.cyc?st.cyc*st.n[L]:st.tgt[L]}
 function finMarks(){return{A:36,R:44,B:74,H:78}}
 const totalMin=()=>Math.round(ROUTINE.reduce((a,st)=>a+st.dur,0)/60);
 
@@ -1062,11 +1029,10 @@ $('#onext').addEventListener('click',()=>{if(ostep<3){ostep++;renderOnb();return
 /* home */
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 function renderHome(){
- const s=stats();if(!sess)applyLen();renderProgLine();
+ const s=stats();if(!sess)applyLen();
  const done=!!S.days[today()]?.done;$('#start').textContent='Start routine';
  setH($('#hweek'),weekHTML());
- if(locked()&&S.len!=='quick'){S.len='quick';applyLen();saveLocal()}
- setH($('#hlen'),LENS.map(([id,t])=>`<button data-len="${id}" aria-pressed="${S.len===id}">${t}${locked()&&id!=='quick'?IC.lock:''}</button>`).join(''));
+ setH($('#hlen'),LENS.map(([id,t])=>`<button data-len="${id}" aria-pressed="${S.len===id}">${t}</button>`).join(''));
  $('#hmeta').textContent='About '+totalMin()+' minutes · '+(['','one','two','three','four','five','six','seven','eight'][ROUTINE.length]||ROUTINE.length)+' guided steps';
  /* growing sun: fuller glow at 7 days, corona at 21, rays at 60 */
  const lv=s.streak>=60?3:s.streak>=21?2:s.streak>=7?1:0,sun=$('#hsun'),sky=$('#sky');
@@ -1079,15 +1045,7 @@ function renderHome(){
   setTimeout(()=>{sun.classList.remove('dawn');sky.classList.add('up')},350)}
  else{sun.classList.toggle('dawn',!done);sky.classList.toggle('up',done)}}
 let rising=false;
-function renderProgLine(){const w=progWk(),lk=locked()&&w>1,b=$('#hprog'),nw=!lk&&!progDone()&&w>1&&(S.pw||1)<w;
- setH(b,progDone()?'4-week program complete':`<b>Week ${w} of 4</b> · ${PROG[w-1].t}${lk?IC.lock:''}${nw?'<em>New</em>':''}`);
- b.setAttribute('aria-label',progDone()?'Four-week program complete':'Program: week '+w+' of 4, '+PROG[w-1].t)}
-$('#hprog').addEventListener('click',async()=>{const w=progWk();if(locked()&&w>1){openPay('lock');return}
- if((S.pw||1)<w){S.pw=w;save();renderProgLine()}
- if(progDone()){if(await ask('Program complete','Four weeks of breath, resonance, range and delivery. Keep your routine going, and compare your first and latest benchmark in your voice report.','See your voice report','Close'))show('prog');return}
- const left=PW-progN()%PW;
- ask('Week '+w+' · '+PROG[w-1].t,PROG[w-1].f+(w>1?' New this week: '+PROG[w-1].nw+'.':'')+(w<4?' '+left+(left===1?' more morning':' more mornings')+' until week '+(w+1)+' · '+PROG[w].t+'.':' The last morning ends with a final benchmark to compare with Day 1.'),'Got it',null)});
-$('#hlen').addEventListener('click',e=>{const b=e.target.closest('[data-len]');if(!b)return;if(locked()&&b.dataset.len!=='quick'){openPay('lock');return}S.len=b.dataset.len;applyLen();save();renderHome()});
+$('#hlen').addEventListener('click',e=>{const b=e.target.closest('[data-len]');if(!b)return;S.len=b.dataset.len;applyLen();save();renderHome()});
 
 /* ---------- session ---------- */
 const orb=$('#orb'),halo=$('#halo'),rings=[...document.querySelectorAll('#fx .ring')],track=$('#track'),trail=$('#trail'),sdot=$('#sdot'),sdotg=$('#sdotg');
@@ -1124,7 +1082,7 @@ function phaseOf(m,t){let p;
  default:return{c:sess&&sess.sk==='lines'?'Say each line twice':'Read aloud, slowly',k:'speak',f:0}}}
 
 function startSession(arr){actx();
- applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:locked()?'read':wantBench()?'bench':progWk()===4||dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
+ applyLen();sess={ok:new Set(),i:0,t:0,run:true,ph:'tr',trT:0,trDur:4.5,prac:0,lc:'',ti:-1,si:-1,sk:wantBench()?'bench':dayOfYear()%2?'lines':'read'};if(sess.sk==='bench'){S.bo=today();saveLocal()}
  show('sess');setupStep();if(arr)arrived();wake()}
 /* the first step skips its title card: the sun has just glided into place and the exercise simply begins */
 function arrived(){sess.ph='act';sess.arr=true;const tr=$('#trans');tr.style.transition='none';tr.classList.remove('on');void tr.offsetWidth;tr.style.transition='';$('#sbody').classList.remove('swap');$('#v-sess').style.animation='none'}
@@ -1156,7 +1114,7 @@ function travel(go){const hs=$('#hsun'),o=hs&&hs.querySelector('.orb'),r=o&&o.ge
    m.onfinish=()=>{document.body.classList.remove('arrive');if(sess)sess.arr=false;
     g.animate([{opacity:1},{opacity:0}],{duration:900,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>g.remove()}}))},700)}
 function endIntro(){const de=document.documentElement;if(de.classList.contains('intro')){de.classList.remove('intro','live');document.querySelectorAll('.iu,.iw,.il').forEach(e=>e.classList.remove('iu','iw','il'));$('#v-home').style.animation='none'}}
-function startMini(k,arr){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;
+function startMini(k,arr){if(!(MINI[k]||k==='call')||!S.onboarded||sess)return;if(locked()){openPay('end');return}
  if(!$('#pay').hidden)closePay();if($('#scrim').classList.contains('on'))closeSheet(false);
  endIntro();
  actx();STEPS=k==='call'?CALL:[MINI[k]];setSegs();
@@ -1523,11 +1481,9 @@ function dayOfYear(){const d=new Date();return Math.floor((d-new Date(d.getFullY
 function setupSpeak(){const d=dayOfYear();pIdx=d%PASSAGES.length;lIdx=Math.floor(d/2)%LINES.length;loadPassage();recUI(lastToday()?'done':'idle')}
 const daysAgo=k=>Math.round((new Date(today()+'T12:00')-new Date(k+'T12:00'))/864e5);
 function wantBench(){if(S.bo===today())return true;
- /* the last morning of the 4-week program: a final take to compare with Day 1 */
- if(!locked()&&progN()===PW*4-1&&!recs.some(r=>r.p==='b'&&daysAgo(r.date)<3))return true;
- /* last day of the free week: a Day 7 take to set beside Day 1 */
+ /* last day of the trial: a second take to set beside Day 1 */
  if(!S.pro&&trialLeft()===1&&recs.some(r=>r.p==='b')&&!recs.some(r=>r.p==='b'&&daysAgo(r.date)<3))return true;if(recs.some(r=>r.p==='b'&&daysAgo(r.date)<7))return false;return!S.bo||daysAgo(S.bo)>=7}
-function loadPassage(){if(sess.sk==='own'&&(!S.own||!S.own.length||locked()))sess.sk='read';
+function loadPassage(){if(sess.sk==='own'&&(!S.own||!S.own.length))sess.sk='read';
  const ln=sess.sk==='lines',bn=sess.sk==='bench',ow=sess.sk==='own',oi=ow?Math.min(S.oi||0,S.own.length-1):0;
  sents=ln?LINES[lIdx].l.slice():ow?splitSents(S.own[oi].t):(bn?BENCH:PASSAGES[pIdx]).match(/[^.!?]+[.!?]+/g).map(s=>s.trim());
  if(!sents.length)sents=['…'];
@@ -1539,7 +1495,7 @@ function loadPassage(){if(sess.sk==='own'&&(!S.own||!S.own.length||locked()))ses
  $('#passage').innerHTML=ln?sents.map((s,i)=>`<s class="ln" data-i="${i}">${s}</s>`).join(''):(ow?sents.map((s,i)=>`<s data-i="${i}">${esc(s)}</s>`+(i<sents.length-1?(sents.brk&&sents.brk.has(i)?'<br>':' '):'')).join(''):sents.map((s,i)=>`<s data-i="${i}">${s}</s>`).join(' '))
   +(ow?`<span class="ownbar"><button class="linkbtn" data-own="edit">Edit</button><button class="linkbtn" data-own="new">New text</button>${S.own.length>1?`<button class="linkbtn" data-own="next">Next · ${oi+1}/${S.own.length}</button>`:''}</span>`:'');
  if(view==='sess'&&sess.ph==='act')sess.lc='';requestAnimationFrame(fitPassage)}
-$('#phd').addEventListener('click',e=>{if(!sess)return;if(locked()&&(e.target.closest('[data-k=lines]')||e.target.closest('[data-k=own]')||e.target.closest('#pswap'))){openPay('lock');return}const k=e.target.closest('[data-k]');
+$('#phd').addEventListener('click',e=>{if(!sess)return;const k=e.target.closest('[data-k]');
  if(k){if(k.dataset.k===sess.sk)return;if(k.dataset.k==='own'&&!(S.own&&S.own.length)){openEd(null,true);return}sess.sk=k.dataset.k}
  else if(e.target.closest('#pswap')){if(sess.sk==='lines')lIdx=(lIdx+1)%LINES.length;else pIdx=(pIdx+1)%PASSAGES.length}
  else return;
@@ -1597,12 +1553,12 @@ const lastToday=()=>recs.find(r=>r.date===today());
 
 let mr=null,mstream=null,an=null,abuf=null,recT0=0,hist=new Array(20).fill(0),recMode='idle';
 function recUI(m){recMode=m;const row=$('#recrow');
- if(m==='idle')row.innerHTML=`<button class="recbtn" id="rgo" aria-label="Record">${IC.mic}</button><div class="reclbl">Record your reading${locked()?IC.lock:''}</div>`;
+ if(m==='idle')row.innerHTML=`<button class="recbtn" id="rgo" aria-label="Record">${IC.mic}</button><div class="reclbl">Record your reading</div>`;
  else if(m==='rec')row.innerHTML=`<button class="recbtn live" id="rstop" aria-label="Stop recording">${IC.stop}</button><div class="meter" id="meter">${'<i></i>'.repeat(20)}</div><span class="rectime" id="rtime">0:00</span>`;
  else if(m==='done'){const r=lastToday();row.innerHTML=`<button class="recbtn" id="rplay" aria-label="Play recording">${IC.play}</button><div class="reclbl">Today’s reading<small>${r?fmt(r.dur):''} recorded</small></div><button class="linkbtn" id="rgo">Record again</button>`}
  else if(m==='file')row.innerHTML=`<label class="recbtn" for="filein" aria-label="Record with your device">${IC.mic}</label><div class="reclbl"><label for="filein" style="cursor:pointer">Record with your device</label><small>Live recording isn’t available here</small></div>`}
 $('#recrow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='rgo'){if(locked()){openPay('lock');return}startRec()}else if(b.id==='rstop')stopRec();else if(b.id==='rplay'){const r=lastToday();if(r)playRec(r,b)}});
+ if(b.id==='rgo')startRec();else if(b.id==='rstop')stopRec();else if(b.id==='rplay'){const r=lastToday();if(r)playRec(r,b)}});
 async function startRec(){actx();
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){recUI('file');return}
  try{mstream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){recUI('file');return}
@@ -1698,10 +1654,6 @@ function renderProg(){const s=stats();
  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,r7=fv.slice(-7),p7=fv.slice(-14,-7);
  $('#pfeels').textContent=r7.length&&p7.length?(avg(r7)-avg(p7)>.25?'Opening up':avg(r7)-avg(p7)<-.25?'A little tighter lately':'Holding steady'):'';
  $('#pfeeln').textContent=fk.length?'Your last '+last.length+' check-ins. Taller bars mean your voice felt more open and resonant; amber marks open or resonant days.':'After each routine, tap how your voice feels. Over a few weeks you’ll see how it is changing.';
- {const n=progN(),w=progWk(),lk=locked();
-  $('#ppw').textContent=progDone()?'Complete':'Week '+w+' of 4';
-  $('#pweeks').innerHTML=PROG.map((p,i)=>{const f=Math.max(0,Math.min(1,(n-i*PW)/PW));return`<div class="${i===w-1&&!progDone()?'cur':i>=w?'fut':''}">${p.t}<small>${['Core routine','Hum to speech','Lip trills','Real life'][i]}</small><i><b style="width:${(f*100).toFixed(0)}%"></b></i></div>`}).join('');
-  $('#ppn').textContent=progDone()?'All four weeks done. Your voice report compares your first and latest benchmark.':lk&&w>1?'Weeks 2–4 are part of Morning Voice Full.':'Each week moves on after '+PW+' trained mornings. '+PROG[w-1].f}
  renderRecs()}
 function renderSet(){
  $('#plevel').innerHTML=LEVELS.map(([id,t])=>`<button data-l="${id}" aria-pressed="${S.level===id}">${{high:'Higher',avg:'Average',deep:'Deeper'}[id]}</button>`).join('');
@@ -1986,23 +1938,23 @@ function openPay(why){payWhy=why;
  if(sess&&sess.run){payWas=true;sess.run=false;setPlay()}else payWas=null;
  const s=stats(),k=Object.keys(S.days).filter(d=>d>=S.trial0),n=k.filter(d=>S.days[d].done).length,m=Math.round(k.reduce((a,d)=>a+(S.days[d].sec||0),0)/60);
  const end=why==='end';
- $('#payk').textContent=end?'Your free week is complete':'Morning Voice Full';
+ $('#payk').textContent=end?'Your 3-day trial is complete':'Morning Voice Full';
  $('#payh').textContent=end?'Keep your morning routine':'Unlock the full routine';
- $('#payp').textContent=end&&n?'You trained '+n+(n===1?' morning':' mornings')+' and '+m+' minutes this week. Keep the full routine going.':
-  end?'Your free week has ended. Unlock the full routine to keep going.':'The Quick routine stays free. Unlock everything else, once.';
+ $('#payp').textContent=end&&n?'You trained '+n+(n===1?' morning':' mornings')+' and '+m+' minutes in your trial. Unlock to keep your routine going.':
+  end?'Your trial has ended. Unlock to keep your routine going.':'Keep every routine after your 3-day trial. Unlock once, yours for good.';
  $('#paybuy').textContent='Unlock for '+STORE.price;
  $('#payfine').innerHTML='One payment. Yours forever. No subscription.'+(STORE.test?'<b>Test mode · no real payment</b>':'');
- $('#payno').textContent=end?'Continue with Quick':'Not now';
+ $('#payno').textContent='Not now';
  payCmp(end);
  const el=$('#pay');el.hidden=false;void el.offsetWidth;el.classList.add('on');setTimeout(()=>$('#paybuy').focus(),60)}
-/* end of the free week: hear Day 1 next to Day 7 */
+/* end of the trial: hear Day 1 next to your latest take */
 const dayN=k=>Math.round((new Date(k+'T12:00')-new Date(S.trial0+'T12:00'))/864e5)+1;
 function payCmp(end){const el=$('#paycmp'),B=benches().filter(r=>r.date>=S.trial0),P=$('#pay');
  if(!end||!B.length){el.hidden=true;el.innerHTML='';P.classList.remove('hascmp');return}
  const f=B[0],l=B[B.length-1],two=f!==l;P.classList.add('hascmp');el.hidden=false;
  const row=r=>`<li><button class="pb" data-p="${r.id}" aria-label="Play Day ${dayN(r.date)} recording">${IC.play}</button><div>Day ${dayN(r.date)}<small>${fmt(r.dur)} · benchmark</small></div></li>`;
  el.innerHTML=`<b>${two?'Day '+dayN(f.date)+' vs Day '+dayN(l.date):'Where you started'}</b><ul class="recs">${row(f)}${two?row(l):''}</ul><p class="vin" id="payvin">${two?'Same words, one week apart. Listen for pace and ease.':'Your Day 1 benchmark. Keep going and hear what a few weeks change.'}</p>`;
- $('#payp').textContent=$('#payp').textContent.replace(/ (Keep the full routine going|Unlock the full routine to keep going)\./,'')+' Full keeps every routine, the 4-week program and your voice report.';
+ 
  if(two)Promise.all([va(f),va(l)]).then(([a,b])=>{const v=$('#payvin');if(!v||!a||!b||a.err||b.err)return;v.textContent=insights(a,b)[0]}).catch(()=>{})}
 $('#paycmp').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(!p)return;const r=recs.find(x=>x.id===+p.dataset.p);if(r)playRec(r,p)});
 function closePay(){const el=$('#pay');if(playing){player.pause();playing=null;resetPB()}el.classList.remove('on');setTimeout(()=>{if(!el.classList.contains('on'))el.hidden=true},450);
@@ -2012,10 +1964,10 @@ function unlocked(){S.pro=today();save();hap(20);
  setTimeout(closePay,1600)}
 $('#paybuy').addEventListener('click',async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{if(await STORE.buy())unlocked()}finally{b.disabled=false}});
 $('#payres').addEventListener('click',async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;let ok=false;try{ok=await STORE.restore()}finally{b.disabled=false}if(ok)unlocked();else ask('No purchase found','We couldn’t find an earlier purchase for this account. If you bought Morning Voice Full on another phone, sign in with the same Apple or Google account.','OK',null)});
-$('#payno').addEventListener('click',()=>{const go=payWhy==='end'&&!sess&&view==='home';closePay();if(go)startSession()});$('#payx').addEventListener('click',closePay);
+$('#payno').addEventListener('click',closePay);$('#payx').addEventListener('click',closePay);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ed').hidden&&!$('#scrim').classList.contains('on')){closeEd();return}if(e.key==='Escape'&&!$('#pay').hidden&&!$('#scrim').classList.contains('on'))closePay()});
 function renderFull(){const l=trialLeft();
- $('#pfulls').textContent=S.pro?'Unlocked — thank you':l?'Free week · '+l+(l===1?' day':' days')+' left':'Free week ended · Quick routine stays free';
+ $('#pfulls').textContent=S.pro?'Unlocked — thank you':l?'Free trial · '+l+(l===1?' day':' days')+' left':'Trial ended · unlock to keep training';
  $('#pfullb').hidden=!!S.pro}
 $('#pfullb').addEventListener('click',()=>openPay('lock'));
 
@@ -2032,13 +1984,13 @@ if(NATIVE&&NP.App)NP.App.addListener('backButton',()=>{
 
 /* ---------- boot ---------- */
 $('#start').addEventListener('click',async()=>{
- if(locked()&&!S.payShown){S.payShown=today();saveLocal();openPay('end');return}
+ if(locked()){openPay('end');return}
  if((S.days[today()]?.done||0)>=2){actx();
   const rest=await ask('Time for a vocal rest','You have already trained twice today. Your voice recovers while it rests, not while it works, much like any muscle. Extra rounds today won’t speed up progress, and too much use can leave your voice tired or hoarse. Come back tomorrow morning, fresh.','Rest until tomorrow','Train gently anyway');
   if(rest)return}
  travel(startSession)});
 $('#t-home').addEventListener('click',()=>show('home'));
-$('#hcall').addEventListener('click',()=>travel(a=>startMini('call',a)));
+$('#hcall').addEventListener('click',()=>{if(locked()){openPay('end');return}travel(a=>startMini('call',a))});
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
 applyLen();applyCalm();applyTheme();
@@ -2046,7 +1998,7 @@ applyLen();applyCalm();applyTheme();
 if(NATIVE)NP.SplashScreen?.hide({fadeOutDuration:200}).catch(()=>{});
 if(S.onboarded){show('home');if(!isCalm()){const de=document.documentElement;
   /* from the title down, every piece fades in, one after another, like light coming up with the sun */
-  const tb=$('#tabs'),pcs=[$('#htitle'),$('#hprog'),...$('#hlen').children,$('#hmeta'),$('#start'),$('#hcall'),...$('#hweek').children,$('#hsunnote')].filter(e=>e);
+  const tb=$('#tabs'),pcs=[$('#htitle'),...$('#hlen').children,$('#hmeta'),$('#start'),$('#hcall'),...$('#hweek').children,$('#hsunnote')].filter(e=>e);
   let at=.85;/* the sun is halfway up at .85s: .25s delay + 4.2s rise, eased .19,.72,.24,1 */pcs.forEach(e=>{e.classList.add('iw');e.style.setProperty('--dl',at.toFixed(3)+'s');at+=.12});
   tb.classList.add('il');tb.style.setProperty('--dl',(at+1.2).toFixed(3)+'s');at+=4.8;
   de.classList.add('intro');setTimeout(()=>de.classList.add('live'),3600);

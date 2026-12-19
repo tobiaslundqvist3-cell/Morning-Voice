@@ -8,7 +8,7 @@ What's ready in this repo, what needs your accounts, and how to test before subm
 - Native reminders, haptics, keep-awake, saved progress, recordings as files, Android back button
 - Apple privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`) and "no encryption" flag (skips the export question)
 - Store rating prompt after the 5th finished routine (native only; the store decides whether it appears)
-- Free week + paywall with real purchases through RevenueCat (test mode until the keys are filled in)
+- 3-day free trial + paywall with real purchases through RevenueCat (test mode until the keys are filled in)
 - Privacy policy and support pages: `privacy.html`, `support.html` (linked from Settings)
 - Store text: `docs/store-listing.md`; screenshots: `store/`
 
@@ -154,8 +154,8 @@ Do each on one iPhone and one Android phone.
 - [ ] Airplane mode: everything works
 
 **Purchase (sandbox / license-test accounts)**
-- [ ] Free week shows days left in Settings
-- [ ] After the free week: paywall on Start, locks on Standard/Deep/Real life/Yours/record
+- [ ] Free trial shows days left in Settings
+- [ ] After the 3-day trial: paywall on Start, on the before-call warm-up and on mini exercises from notifications; nothing else is locked
 - [ ] The price shows in your local currency on the paywall
 - [ ] Cancel the store sheet → nothing happens, no error
 - [ ] Buy → "Thank you", everything unlocked

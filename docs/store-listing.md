@@ -43,7 +43,7 @@ PRIVATE BY DESIGN
 No account. No ads. No tracking. Your progress, recordings and texts stay on your phone.
 
 ONE PRICE, NO SUBSCRIPTION
-Try everything free for 7 days. After that, the Quick routine stays free forever, and you can unlock the full routine with a single one-time purchase.
+Try everything free for 3 days. After that, unlock Morning Voice with a single one-time purchase to keep your routine going.
 
 Morning Voice is a gentle warm-up and wellness routine, not medical advice. If your throat feels sore or voice problems last, please rest and see a professional.
 
@@ -107,5 +107,5 @@ violence, fear, sexuality, language, controlled substances, crude humour, gambli
 ## App Review notes (Apple, "Notes" field)
 Morning Voice is a guided 10-minute morning voice warm-up (breathing, humming, pitch slides, slow reading). No account is needed.
 Microphone: used only while the app is open, to make the sun react to humming and to record the user's own reading; audio never leaves the device.
-The first 7 days are fully unlocked; after that the Quick routine stays free and "Morning Voice Full" is a one-time non-consumable purchase. "Restore purchase" is on the paywall (Settings → Morning Voice Full → Unlock).
+The first 3 days are fully unlocked; after that, starting a routine shows the paywall, and "Morning Voice Full" is a one-time non-consumable purchase that unlocks the app. "Restore purchase" is on the paywall (Settings → Morning Voice Full → Unlock).
 This is a wellness routine, not a medical app; the app reminds users to rest if their throat feels tight or sore.
