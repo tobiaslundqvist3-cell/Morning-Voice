@@ -159,6 +159,11 @@ html.intro .il{animation:lastin 3.4s cubic-bezier(.37,0,.25,1) both;animation-de
 body.home #sky{opacity:1}
 #sky i{position:absolute;inset:0;transition:opacity 2.8s var(--ease)}
 #sky .sd{background:linear-gradient(180deg,light-dark(#f0e6d6,#0a1020) 0%,light-dark(#f6ecdf,#131b30) 42%,transparent 78%)}
+#sky .sb{background:linear-gradient(180deg,light-dark(rgba(164,196,226,.62),rgba(74,104,170,.22)) 0%,light-dark(rgba(190,212,232,.34),rgba(60,86,150,.12)) 22%,light-dark(rgba(214,226,236,.12),rgba(40,60,120,.05)) 38%,transparent 52%)}
+#sky .sc{position:absolute;left:0;top:0;opacity:0;transition:opacity 2.4s var(--ease);animation:cdrift 240s ease-in-out infinite alternate;will-change:transform}
+#sky .sc.on{opacity:1}
+@keyframes cdrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(-1 * var(--cd,0px)),0,0)}}
+.calm #sky .sc{animation:none}
 #sky .sy{background:radial-gradient(ellipse 85% 50% at 50% 36%,var(--glow) 0%,transparent 70%);opacity:0}
 #sky.up .sd{opacity:0}
 #sky.up .sy{opacity:.6}
@@ -590,7 +595,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 </head>
 <body>
 <canvas id="burst" aria-hidden="true"></canvas>
-<div id="sky" aria-hidden="true"><i class="sd"></i><i class="sy"></i></div>
+<div id="sky" aria-hidden="true"><i class="sd"></i><i class="sb"></i><canvas class="sc" id="clouds"></canvas><i class="sy"></i></div>
 <div id="app">
 
 <!-- Onboarding -->
@@ -972,7 +977,8 @@ function applyTheme(){const t=S.theme,m=t==='system'?null:t,de=document.document
  if(m){if(de.dataset.theme!==m)de.dataset.theme=m}else delete de.dataset.theme;
  const sys=matchMedia('(prefers-color-scheme: dark)').matches,dark=m?m==='dark':sys;
  document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.setAttribute('content',m?(dark?'#0d1322':'#f8efe2'):(e.media.includes('dark')?'#0d1322':'#f8efe2')));
- if(NATIVE&&NP.StatusBar)NP.StatusBar.setStyle({style:dark?'DARK':'LIGHT'}).catch(()=>{})}
+ if(NATIVE&&NP.StatusBar)NP.StatusBar.setStyle({style:dark?'DARK':'LIGHT'}).catch(()=>{});
+ if(cloudDk!==null&&cloudDk!==dark)drawClouds()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});
 mq.addEventListener?.('change',applyCalm);
 
@@ -1310,6 +1316,44 @@ function humDraw(sc,E,calm){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr,S=hW*
 
 /* ---------- Breath work: blowing on the sun ---------- */
 const bw={E:0,sp:[],air:[],ss:0,as:0,T:0,rt:null};
+/* ---------- morning clouds (home only): soft, layered noise, lit warm from the sun below. Drawn once, they drift very slowly ---------- */
+let cloudDk=null;
+function drawClouds(){const c=document.getElementById('clouds');if(!c)return;const W=innerWidth,H=innerHeight;if(!W||!H)return;
+ const dk=isDark();cloudDk=dk;const cw=Math.round(W*1.45),ch=Math.round(H*.5),Q=2,gw=Math.round(cw/Q),gh=Math.round(ch/Q);
+ c.style.width=cw+'px';c.style.height=ch+'px';c.style.setProperty('--cd',(cw-W)+'px');
+ const dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(cw*dpr*.8);c.height=Math.round(ch*dpr*.8);
+ /* seeded gradient noise (smooth, no grid blocks) */
+ let sd=((S.trial0||'mv')+'c').split('').reduce((a,k)=>a*31+k.charCodeAt(0)|0,7)>>>0;const rnd=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296;
+ const P=new Uint16Array(512),p=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(rnd()*(i+1));[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)P[i]=p[i&255];
+ const GX=new Float32Array(256),GY=new Float32Array(256);for(let i=0;i<256;i++){const a=i/256*Math.PI*2;GX[i]=Math.cos(a);GY[i]=Math.sin(a)}
+ const fd=t=>t*t*t*(t*(t*6-15)+10);
+ const pn=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,X=xi&255,Y=yi&255,
+  g=(h,dx,dy)=>GX[h]*dx+GY[h]*dy,a=g(P[P[X]+Y],xf,yf),b=g(P[P[X+1]+Y],xf-1,yf),c2=g(P[P[X]+Y+1],xf,yf-1),d=g(P[P[X+1]+Y+1],xf-1,yf-1),u=fd(xf),v=fd(yf);
+  return(a+(b-a)*u+(c2-a)*v+(a-b-c2+d)*u*v)*1.41};
+ const fbm=(x,y,o,g=.5)=>{let v=0,a=1,n=0,f=1;for(let i=0;i<o;i++){v+=a*pn(x*f+i*17.3,y*f-i*9.1);n+=a;a*=g;f*=2.02}return v/n};
+ const ox0=rnd()*100,oy0=rnd()*100,D=new Float32Array(gw*gh),Wd=new Float32Array(gw*gh);
+ for(let y=0;y<gh;y++){const yn=y/gh,band=Math.min(1,yn/.08)*(1-fd(Math.min(1,Math.max(0,(yn-.2)/.46))));
+  for(let x=0;x<gw;x++){const u=x/gw*2.6+ox0,v=y/gh*2.2+oy0;
+   /* large soft masses, edges broken up by finer detail: puffy and natural, never a clean outline */
+   const wx=fbm(u*.5,v*.8,3),wy=fbm(u*.5+5.2,v*.8+1.3,3),m=fbm(u+.6*wx,v*1.6+.35*wy,3,.55),dt=fbm(u*2.6+.8*wx,v*4.2+.8*wy,5,.52);
+   let d=(m*1.2+dt*.4+.24)*band;d=Math.max(0,Math.min(1,(d-.12)/.42));D[y*gw+x]=d*d*(3-2*d);
+   /* a faint high wispy layer, stretched sideways */
+   const w=fbm(u*.9+3,v*7.5,4,.55),wb=Math.min(1,yn/.06)*(1-fd(Math.min(1,yn/.55)));Wd[y*gw+x]=Math.max(0,(w-.12)/.5)*wb*.5}}
+ const o=document.createElement('canvas');o.width=gw;o.height=gh;const ox=o.getContext('2d'),img=ox.createImageData(gw,gh),px=img.data;
+ /* light comes from the sun below: march a few steps toward it; thick cloud in the way = shade. Undersides glow warm. */
+ const lit=dk?[150,164,204]:[255,254,252],warm=dk?[190,150,150]:[255,210,176],shd=dk?[58,70,108]:[176,190,214],amax=dk?.34:.95,wA=dk?.16:.55;
+ const sx=gw/2,sy=gh*1.25;
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const i=y*gw+x,d=D[i],w=Wd[i],q=i*4;if(d<.003&&w<.003){px[q+3]=0;continue}
+  let ddx=sx-x,ddy=sy-y;const L=Math.hypot(ddx,ddy)||1;ddx/=L;ddy/=L;let acc=0;
+  for(let k=1;k<=7;k++){const X=Math.round(x+ddx*k*4.5),Y=Math.round(y+ddy*k*4.5);if(Y>=gh||X<0||X>=gw)break;acc+=D[Y*gw+X]*(1-k/9)}
+  const T=Math.exp(-acc*.55),tw=.35+.65*(y/gh),A=Math.min(1,d+w*.6);
+  for(let j=0;j<3;j++){let col=shd[j]+(lit[j]-shd[j])*(.25+.75*T);col+=(warm[j]-col)*T*tw*.6*(d>.02?1:.3);
+   const wc=lit[j]+(warm[j]-lit[j])*.25;px[q+j]=Math.round(d>w?col:col+(wc-col)*Math.min(1,w/(d+w)))}
+  px[q+3]=Math.round(255*Math.min(1,d*amax+w*wA))}
+ ox.putImageData(img,0,0);const cx=c.getContext('2d');cx.clearRect(0,0,c.width,c.height);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+ if('filter' in cx)cx.filter='blur('+(c.width/gw*.6).toFixed(2)+'px)';cx.drawImage(o,0,0,c.width,c.height);c.classList.add('on')}
+let cloudT=0;addEventListener('resize',()=>{clearTimeout(cloudT);cloudT=setTimeout(drawClouds,250)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>setTimeout(drawClouds,50));
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 function blowEnergy(ph){const dt=fdt||1/60,run=sess.run&&sess.ph==='act';let env=0;
  if(ph.k==='blow'){const q=ph.bq;env=Math.min(1,q/.2)*(1-.3*q/4)*Math.min(1,(4-q)/.7)}
@@ -1993,7 +2037,7 @@ $('#t-home').addEventListener('click',()=>show('home'));
 $('#hcall').addEventListener('click',()=>{if(locked()){openPay('end');return}travel(a=>startMini('call',a))});
 $('#t-prog').addEventListener('click',()=>show('prog'));
 $('#play').innerHTML=IC.pause;
-applyLen();applyCalm();applyTheme();
+applyLen();applyCalm();applyTheme();requestAnimationFrame(()=>setTimeout(drawClouds,0));
 /* the launch screen is the same plain sky as the app: drop it at once so the whole sunrise plays in view */
 if(NATIVE)NP.SplashScreen?.hide({fadeOutDuration:200}).catch(()=>{});
 if(S.onboarded){show('home');if(!isCalm()){const de=document.documentElement;
