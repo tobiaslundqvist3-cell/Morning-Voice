@@ -164,12 +164,13 @@ h1,h2,h3,p{margin:0}
 .sun.dim #scv{filter:brightness(.9) saturate(.82)}
 .sun.dawn{transform:translateY(9%) scale(.84)}
 .sun.dim .orb{filter:brightness(.9) saturate(.82)}
-.sun.lv1 .halo,.sun.lv2 .halo,.sun.lv3 .halo{inset:-26%}
-.corona{position:absolute;inset:-32%;border-radius:50%;background:radial-gradient(circle,transparent 40%,color-mix(in srgb,var(--halo) 20%,transparent) 46%,color-mix(in srgb,var(--halo) 6%,transparent) 58%,transparent 70%);opacity:0;transition:opacity 1.6s}
+.sun.lv1 .halo{inset:-32%}.sun.lv2 .halo,.sun.lv3 .halo{inset:-38%}
+.sun.lv1 .orb,.sun.lv2 .orb,.sun.lv3 .orb{filter:saturate(1.1) brightness(1.05);box-shadow:0 0 34px 4px color-mix(in srgb,var(--halo) 38%,transparent)}
+.corona{position:absolute;inset:-32%;border-radius:50%;background:radial-gradient(circle,transparent 40%,color-mix(in srgb,var(--halo) 34%,transparent) 46%,color-mix(in srgb,var(--halo) 10%,transparent) 58%,transparent 70%);opacity:0;transition:opacity 1.6s}
 .sun.lv2 .corona,.sun.lv3 .corona{opacity:1;animation:cor 12s ease-in-out infinite}
 @keyframes cor{50%{transform:scale(1.05)}}
-.rays{position:absolute;inset:-34%;width:168%;height:168%;opacity:0;transition:opacity 1.6s;stroke:var(--amber);stroke-width:.7;stroke-linecap:round}
-.sun.lv3 .rays{opacity:.75;animation:spin 160s linear infinite}
+.rays{position:absolute;inset:-34%;width:168%;height:168%;opacity:0;transition:opacity 1.6s;stroke:var(--amber);stroke-width:.7;stroke-linecap:round;-webkit-mask-image:radial-gradient(circle,#000 30%,rgba(0,0,0,.35) 42%,transparent 52%);mask-image:radial-gradient(circle,#000 30%,rgba(0,0,0,.35) 42%,transparent 52%)}
+.sun.lv3 .rays{opacity:.42;animation:spin 160s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .calm .corona,.calm .rays{animation:none!important}
 .sunnote{font-size:13px;color:var(--mute);text-align:center;margin-top:14px}
@@ -319,13 +320,6 @@ html.calm .wkorb{animation:none}
 .stage:not(.cv):not(.slide) .orb{transition:opacity .12s}
 .micnote{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);white-space:nowrap;font-size:12.5px;letter-spacing:.01em;color:var(--mute);display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .6s}
 .micnote.on{opacity:1}
-#rmtr{position:absolute;inset:13%;width:74%;height:74%;pointer-events:none;transform:rotate(-90deg);opacity:0;transition:opacity .8s}
-.stage.res.rl #rmtr{opacity:1}
-#rmtr circle{fill:none;stroke-width:.9;stroke-linecap:round}
-#rmtr .rt{stroke:color-mix(in srgb,var(--accent) 14%,transparent)}
-#rmtr .rf{stroke:color-mix(in srgb,var(--accent) 80%,transparent);transition:stroke-dashoffset .25s linear;stroke-dasharray:1 1;stroke-dashoffset:1;filter:drop-shadow(0 0 1.6px color-mix(in srgb,var(--halo) 70%,transparent))}
-.dres{margin:14px auto 0;font-size:14px;color:var(--mute)}.dres b{color:var(--accent-text);font-weight:600;font-variant-numeric:tabular-nums}
-.feelbars.resb i.hi{background:var(--accent)}
 .micnote i{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 0 var(--glow);animation:mpulse 1.8s ease-in-out infinite}
 @keyframes mpulse{50%{box-shadow:0 0 0 4px transparent;opacity:.55}}
 .stage:not(.slide) .sl{opacity:0}
@@ -689,7 +683,6 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
         <div class="orb" id="orb"></div>
         <canvas id="hcv"></canvas>
         <div class="micnote" id="micnote"><i></i>Listening · your hum moves the sun</div>
-        <svg id="rmtr" viewBox="0 0 100 100"><circle class="rt" cx="50" cy="50" r="46" pathLength="1"/><circle class="rf" id="rmf" cx="50" cy="50" r="46" pathLength="1"/></svg>
         <svg id="fx" viewBox="0 0 100 100">
           <circle class="ring" cx="50" cy="50" r="38" opacity="0"/>
           <circle class="ring" cx="50" cy="50" r="38" opacity="0"/>
@@ -759,7 +752,6 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     </div>
     <h1>Your voice is ready.<span>Make today count.</span></h1>
     <p id="denc"></p>
-    <p class="dres" id="dres" hidden></p>
     <div class="feel"><div class="lab" id="dfeell">How does your voice feel?</div><div class="chips" id="dfeel" role="radiogroup" aria-label="How your voice feels"></div></div>
     <div class="dweek" id="dweek"><div class="lab" id="dstreak"></div><div class="week" id="dweekd"></div></div>
     <div class="dask" id="dask" hidden><div class="lab" id="daskl">Same time tomorrow?</div>
@@ -786,11 +778,6 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
     <h3>How your voice feels <small id="pfeels"></small></h3>
     <div class="feelbars" id="pfeel"></div>
     <p class="note" id="pfeeln" style="margin-top:10px"></p>
-  </div>
-  <div class="sec" id="presec" hidden>
-    <h3>Resonance <small id="pres"></small></h3>
-    <div class="feelbars resb" id="presb"></div>
-    <p class="note" id="presn" style="margin-top:10px"></p>
   </div>
   <div class="sec" id="pvsec" hidden>
     <h3>Your voice report <small id="pvs"></small></h3>
@@ -1000,8 +987,8 @@ const sync={ref:null,busy:false,again:false,
 };
 function merge(r){let ch=false;
  if(r.days&&typeof r.days==='object')for(const k in r.days){const a=S.days[k]||{done:0,sec:0},b=r.days[k]||{};
-  const n={done:Math.max(a.done||0,+b.done||0),sec:Math.max(a.sec||0,+b.sec||0)},f=a.feel||(+b.feel>0&&+b.feel<5?+b.feel:0);if(f)n.feel=f;const rr=a.res||(+b.res>0&&+b.res<=100?Math.round(+b.res):0);if(rr)n.res=rr;
-  if(n.done!==(a.done||0)||n.sec!==(a.sec||0)||(n.feel||0)!==(a.feel||0)||(n.res||0)!==(a.res||0)||!S.days[k]){S.days[k]=n;ch=true}}
+  const n={done:Math.max(a.done||0,+b.done||0),sec:Math.max(a.sec||0,+b.sec||0)},f=a.feel||(+b.feel>0&&+b.feel<5?+b.feel:0);if(f)n.feel=f;
+  if(n.done!==(a.done||0)||n.sec!==(a.sec||0)||(n.feel||0)!==(a.feel||0)||!S.days[k]){S.days[k]=n;ch=true}}
  if(!S.level&&['high','avg','deep'].includes(r.level)){S.level=r.level;ch=true}
  if(!S.onboarded&&r.onboarded){S.onboarded=true;ch=true}
  return ch}
@@ -1192,7 +1179,6 @@ function setupStep(seam){const st=STEPS[sess.i];
  $('#stage').classList.toggle('slide',st.mode==='slide');$('#stage').classList.toggle('cv',st.mode==='hum'||st.mode==='final');
  $('#micnote').lastChild.textContent=st.mode==='final'?'Listening · blow on the sun':st.mode==='slide'?'Listening · hum to begin':st.pat?'Listening · your voice moves the sun':S.tune&&st.mode==='hum'?'Listening · hum on your easy note':'Listening · your hum moves the sun';
  if(st.mode==='hum'||st.mode==='final'||st.mode==='slide')micOn();else micOff();pfReset();
- $('#stage').classList.toggle('res',st.mode==='hum'&&!st.pat);resReset();
  $('#stage').hidden=st.mode==='speak';$('#speak').hidden=st.mode!=='speak';
  if(st.mode==='speak')setupSpeak();
  $('#trstep').textContent=sess.mini==='call'?'Before a call · '+(sess.i+1)+' of '+STEPS.length:sess.mini?'A minute for your voice':sess.i===0?'Step 1 of '+STEPS.length:'Next · '+(sess.i+1)+' of '+STEPS.length;
@@ -1261,7 +1247,7 @@ async function micOn(){if(mic||framed||!navigator.mediaDevices?.getUserMedia)ret
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   if(!mic||!mic.pending){st.getTracks().forEach(k=>k.stop());return}
   const a=actx();if(!a)throw 0;const src=a.createMediaStreamSource(st),an=a.createAnalyser();an.fftSize=2048;src.connect(an);
-  mic={st,src,an,buf:new Float32Array(an.fftSize),fbuf:new Float32Array(an.frequencyBinCount)};hs.fl=null;$('#micnote').classList.add('on')}catch(e){mic=null}}
+  mic={st,src,an,buf:new Float32Array(an.fftSize)};hs.fl=null;$('#micnote').classList.add('on')}catch(e){mic=null}}
 function micOff(){if(mic&&mic.st){try{mic.src.disconnect()}catch(e){}mic.st.getTracks().forEach(k=>k.stop())}mic=null;$('#micnote').classList.remove('on')}
 function micLevel(active){if(!mic||!mic.an)return null;const dt=fdt||1/60;mic.an.getFloatTimeDomainData(mic.buf);let q=0;for(const v of mic.buf)q+=v*v;const db=10*Math.log10(q/mic.buf.length+1e-10);
  if(hs.fl==null)hs.fl=db;else if(db<hs.fl)hs.fl+=(db-hs.fl)*Math.min(1,dt*5);else hs.fl+=(db-hs.fl)*dt*(active?.02:.4);
@@ -1276,11 +1262,11 @@ function yin(x,sr,fmin,fmax){const D=Math.max(1,Math.round(sr/8000)),fs=sr/D,n=M
  if(T<0){let b=t0;for(let k=t0;k<=t1;k++)if(c[k]<c[b])b=k;if(c[b]>.3)return[0,1-c[b]];T=b}
  const a=c[T-1],b=c[T],e=c[T+1],dn=a-2*b+e,sh=dn?Math.max(-1,Math.min(1,(a-e)/(2*dn))):0;return[fs/(T+sh),1-b]}
 const med=a=>pct(a,.5);
-const pt={h:[],st:null,lastT:-9,c:0,hz:0,vt:-9};
+const pt={h:[],st:null,lastT:-9};
 function ptReset(){pt.h=[];pt.st=null;pt.lastT=-9}
 /* returns your current pitch in semitones (re 100 Hz), or null when you're not humming */
 function pitchTrack(l){if(!mic||!mic.an||!ac)return null;const t=performance.now()/1000,dt=Math.min(.1,fdt||1/60),lv=l==null?micLevel(true):l;let s=null;
- if(lv>.04){const[h,c]=yin(mic.buf,ac.sampleRate,60,600);if(h&&c>.65){s=12*Math.log2(h/100);pt.c=c;pt.hz=h;pt.vt=t}}
+ if(lv>.04){const[h,c]=yin(mic.buf,ac.sampleRate,60,600);if(h&&c>.65)s=12*Math.log2(h/100)}
  if(s!=null){pt.h.push(s);if(pt.h.length>9)pt.h.shift();const m=med(pt.h.slice(-7));
   if(pt.h.length<3||Math.abs(s-m)<=2.5){const fresh=pt.st==null||t-pt.lastT>.35;pt.st=fresh?m:pt.st+(m-pt.st)*Math.min(1,dt*5);pt.lastT=t}}
  else if(t-pt.lastT>.35)pt.h.length=0;
@@ -1333,25 +1319,8 @@ function pitchFollow(ph,t){const dt=Math.min(.1,fdt||1/60),run=sess.run&&sess.ph
  pf.g+=(tg-pf.g)*Math.min(1,dt*(tg>pf.g?6:1.8));
  if(mic&&mic.an)pfMsg(ph.k==='in'?'Listening · breathe in':t-pf.lastT>.6?'Listening · hum to begin':pf.g>.15?'That’s it · the sun glows':'Hearing you · ease it down');
  return pf.g}
-/* ---------- resonance: how clear, rich and steady your hum rings. Pitch-independent: going lower never scores higher ---------- */
-const rs={v:0,lv:[],lastT:-9};
-function resReset(){rs.v=0;rs.lv=[];rs.lastT=-9;resShow()}
-const clamp01=x=>Math.max(0,Math.min(1,x));
-function resScore(lv){const t=performance.now()/1000;if(t-pt.vt>.05||!mic.fbuf)return null;
- mic.an.getFloatFrequencyData(mic.fbuf);const bw=ac.sampleRate/mic.an.fftSize,F=pt.hz,P=[];
- for(let h=1;h<=8&&h*F<1600;h++){const b=Math.round(h*F/bw);let m=-200;for(let k=Math.max(1,b-1);k<=b+1&&k<mic.fbuf.length;k++)m=Math.max(m,mic.fbuf[k]);P.push(m)}
- if(P.length<3)return null;const mx=Math.max(...P);let rich=0;for(let i=1;i<P.length;i++)rich+=clamp01((P[i]-mx+30)/24);rich/=P.length-1;
- const clar=clamp01((pt.c-.85)/.12);
- rs.lv.push(lv);if(rs.lv.length>60)rs.lv.shift();const mu=rs.lv.reduce((a,b)=>a+b,0)/rs.lv.length,sd=Math.sqrt(rs.lv.reduce((a,b)=>a+(b-mu)*(b-mu),0)/rs.lv.length);
- const stdy=clamp01(1-sd/.18);return .4*clar+.4*rich+.2*stdy}
-function resTick(lv){const t=performance.now()/1000,dt=Math.min(.1,fdt||1/60),r=resScore(lv);
- if(r!=null){rs.lastT=t;rs.v+=(r-rs.v)*Math.min(1,dt/.6);if(sess&&sess.run){const a=sess.rs||(sess.rs={s:0,n:0});a.s+=rs.v;a.n++}}
- else if(t-rs.lastT>1.2)rs.v+=(0-rs.v)*Math.min(1,dt/3);
- resShow(t-rs.lastT<1.2)}
-function resShow(on){const f=$('#rmf');f.style.strokeDashoffset=(1-rs.v).toFixed(4);$('#stage').dataset.res=Math.round(rs.v*100);$('#stage').classList.toggle('rl',!!(mic&&mic.an));
- if(mic&&mic.an&&$('#stage').classList.contains('res'))$('#micnote').lastChild.textContent=!on?(S.tune?'Resonance · hum on your easy note':'Resonance · hum to begin'):rs.v<.4?'Resonance · find the buzz':rs.v<.7?'Resonance · warming up':'Resonance · full and ringing'}
 function humEnergy(ph,t){const dt=fdt||1/60,hum=ph.k==='hum',run=sess.run&&sess.ph==='act';let L=0;const m=micLevel(hum);
- if(m!=null&&run&&hum&&STEPS[sess.i].mode==='hum'&&!STEPS[sess.i].pat){const sv=pitchTrack(m);tuneLearn(sv);resTick(m);if(sv!=null&&S.tune&&Math.abs(sv-S.tune.st)<1.5)L=.12}
+ if(m!=null&&run&&hum&&STEPS[sess.i].mode==='hum'&&!STEPS[sess.i].pat){const sv=pitchTrack(m);tuneLearn(sv);if(sv!=null&&S.tune&&Math.abs(sv-S.tune.st)<1.5)L=.12}
  if(m!=null)L=run?Math.min(1,m+L):0;
  else if(hum&&run){const h=ph.h||0;L=Math.min(1,h/1.2)*Math.min(1,(8-h)/1.2)*(.72+.28*Math.sin(t*1.9))}
  hs.E+=(L-hs.E)*Math.min(1,dt/(L>hs.E?.12:.7));hcv.dataset.e=hs.E.toFixed(3);return hs.E}
@@ -1595,11 +1564,11 @@ function back(){if(!sess||view!=='sess')return;wake();const m=STEPS[sess.i].mode
 document.addEventListener('visibilitychange',()=>{if(document.hidden)away();else back()});
 if(NATIVE&&NP.App){NP.App.addListener('pause',away);NP.App.addListener('resume',back)}
 
-function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,rsc=sess.rs&&sess.rs.n>=180?Math.round(100*sess.rs.s/sess.rs.n):0,okSteps=[...sess.ok],mini=sess.mini,from=sess.from,fin=okSteps.includes(STEPS.length-1);sess=null;try{wl?.release()}catch(e){}wl=null;if(NATIVE)NP.KeepAwake?.allowSleep().catch(()=>{});
+function endSession(done){stopRec();micOff();const fromBurst=burstOut();hcv.style.filter='';const p=sess.prac,okSteps=[...sess.ok],mini=sess.mini,from=sess.from,fin=okSteps.includes(STEPS.length-1);sess=null;try{wl?.release()}catch(e){}wl=null;if(NATIVE)NP.KeepAwake?.allowSleep().catch(()=>{});
  if(mini){STEPS=ROUTINE;setSegs();
   if(p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);d.mini=(d.mini||0)+1;save()}
   show(from||'home');if(fin){hap(20);if(mini==='call')ask('You’re warmed up','Take one low breath before your first word, and let it come slowly.','Done',null);else ask('Nicely done','Carry that easy voice into your next conversation.','Done',null)}return}
- if(done||p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);if(done)d.done++;if(done&&rsc)d.res=rsc;save()}
+ if(done||p>=5){const k=today(),d=S.days[k]||(S.days[k]={done:0,sec:0});d.sec=Math.round(d.sec+p);if(done)d.done++;save()}
  /* ask for a store rating once, on the done screen after the 5th finished routine (native app only; the store decides whether to show it) */
  if(done&&NATIVE&&NP.InAppReview&&!S.rv&&stats().routines>=5){S.rv=today();saveLocal();setTimeout(()=>NP.InAppReview.requestReview().catch(()=>{}),4200)}
  if(done)finish(okSteps,fromBurst);else show('home')}
@@ -1738,7 +1707,7 @@ function renderDone(okSteps,late){const s=stats();
  $('#dweekd').innerHTML=weekHTML();
  const lt=lastToday(),cmp=!!lt&&lt.p==='b'&&benches().length>=2;
  $('#dlisten').hidden=!lt||cmp;$('#dcmp').hidden=!cmp;
- renderFeel();renderDres();
+ renderFeel();
  if(!okSteps)return;
  remOffer();
  /* finish rings: one arc per exercise, filling in order; skipped exercises stay as a faint track */
@@ -1757,10 +1726,6 @@ $('#daskyes').addEventListener('click',async()=>{const t=$('#dasktime').value||'
  if(NATIVE){if(!S.rset)await nativeRem()}else $('#premb').click();
  $('#daskrow').hidden=!!S.rset;$('#daskl').textContent=S.rset?'Done. See you tomorrow at '+fmtT(t)+'.':(S.remErr||'The reminder couldn’t be set. You can add it later in Settings.')});
 $('#daskno').addEventListener('click',()=>{$('#dask').hidden=true;$('#dweek').hidden=false});
-function resKeys(){return Object.keys(S.days).filter(k=>S.days[k].res).sort()}
-function renderDres(){const k=today(),v=S.days[k]?.res,el=$('#dres');el.hidden=!v;if(!v)return;
- const prev=resKeys().filter(x=>x<k).slice(-7).map(x=>S.days[x].res),av=prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:0;
- el.innerHTML='Resonance <b>'+v+'</b>'+(prev.length>=2?(v-av>=4?' · fuller than your recent average':v-av<=-6?' · a quieter day, and that’s fine':' · right in your range'):' · your first reading')}
 function renderFeel(){const f=S.days[today()]?.feel||0;
  $('#dfeel').innerHTML=FEELS.map((t,i)=>`<button class="chip" role="radio" data-f="${i+1}" aria-checked="${f===i+1}">${t}</button>`).join('');
  $('#dfeell').textContent=f?'Noted. Watch the trend in Progress.':'How does your voice feel?'}
@@ -1787,13 +1752,7 @@ function renderProg(){const s=stats();
  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,r7=fv.slice(-7),p7=fv.slice(-14,-7);
  $('#pfeels').textContent=r7.length&&p7.length?(avg(r7)-avg(p7)>.25?'Opening up':avg(r7)-avg(p7)<-.25?'A little tighter lately':'Holding steady'):'';
  $('#pfeeln').textContent=fk.length?'Your last '+last.length+' check-ins. Taller bars mean your voice felt more open and resonant; amber marks open or resonant days.':'After each routine, tap how your voice feels. Over a few weeks you’ll see how it is changing.';
- renderRes();renderRecs()}
-function renderRes(){const rk=resKeys(),last=rk.slice(-14),rv=rk.map(k=>S.days[k].res);$('#presec').hidden=!rk.length;if(!rk.length)return;
- const lo=Math.max(0,Math.min(...last.map(k=>S.days[k].res))-15);
- $('#presb').innerHTML=last.map(k=>{const v=S.days[k].res,[a,b,c]=k.split('-').map(Number);return`<i class="${v>=70?'hi':''}" style="height:${Math.max(6,(v-lo)/(100-lo)*100).toFixed(0)}%" title="${new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric'})}: ${v}"></i>`}).join('');
- const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,r7=rv.slice(-7),p7=rv.slice(-14,-7);
- $('#pres').textContent='Latest '+rv[rv.length-1]+(r7.length&&p7.length?' · '+(avg(r7)-avg(p7)>=3?'growing':avg(r7)-avg(p7)<=-3?'a little lower':'steady'):'');
- $('#presn').textContent='How clearly and fully your hum rang in each routine, out of 100. It’s about ring and buzz, not about pitch. Going lower never scores higher.'}
+ renderRecs()}
 function renderSet(){
  $('#plevel').innerHTML=LEVELS.map(([id,t])=>`<button data-l="${id}" aria-pressed="${S.level===id}">${{high:'Higher',avg:'Average',deep:'Deeper'}[id]}</button>`).join('');
  $('#pcalm').setAttribute('aria-checked',isCalm());
