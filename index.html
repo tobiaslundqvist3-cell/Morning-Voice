@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>try{var t=(JSON.parse(localStorage.getItem('mvr.v1'))||{}).theme||'light';if(t==='time')t='light';if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=(JSON.parse(localStorage.getItem('mvr.v1'))||{}).theme||'light';if(t==='time')t='light';if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if((JSON.parse(localStorage.getItem('mvr.v1'))||{}).pal==='blue')document.documentElement.dataset.pal='blue'}catch(e){}</script>
 <title>Morning Voice</title>
 <meta name="claude:search" content="A mobile-first morning voice training app with a guided ten-minute routine: diaphragmatic breathing, humming, pitch slides, yawn-sighs and slow reading practice, finished with a calm breathing session. A glowing sphere expands and contracts to guide each breath, with timers, pause and skip controls, voice recording, streaks and a simple progress view. Similar to a meditation or breathing app, applied to vocal warm-ups and speaking practice.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8efe2">
@@ -41,7 +41,18 @@
 --tint:light-dark(#ffdcb4,#5a82e6);--tint-soft:light-dark(#fff6e6,#8ca0f0);
 --sky:light-dark(#a4c4e2,#4a68aa);--cloud-lit:light-dark(#fffefc,#96a4cc);--cloud-warm:light-dark(#ffd2b0,#be9696);--cloud-shade:light-dark(#b0bed6,#3a466c);
 --oshadow:light-dark(rgba(150,30,5,.42),rgba(200,60,10,.3));
+--sky-top:light-dark(#f0e6d6,#0a1020);--sky-mid:light-dark(#f6ecdf,#131b30);
 --ease:cubic-bezier(.4,0,.2,1)}
+:root[data-pal=blue]{
+--bg:light-dark(#eef2f7,#0d1322);--card:light-dark(#f6f8fb,#151d30);--line:light-dark(#dde3ec,#222c42);
+--amber:light-dark(#3f78c4,#7fb0f0);--glow:light-dark(rgba(50,110,215,.45),rgba(70,130,230,.42));
+--o1:#5b9be8;--o2:#4a86dc;--o3:#3c73cf;--o4:#3162bf;--o5:#2852a8;
+--sun-core:#5f9ff0;--sun-hi:#78b2ff;--sun-mid:#4d8ce6;--sun-warm:#8cbcf6;--sun-pale:#a9cdf8;--sun-cream:#d8e8fc;--sun-spark:#b4d6ff;
+--sun-ember:#1f4fa8;--sun-shadow:#0e2a66;--ripple:#3d7ad8;--halo:#4a8ae6;
+--accent:light-dark(#2f6fd0,#5c9cf0);--accent-btn:light-dark(#2f64b8,#6aa2ec);--accent-play:light-dark(#3570cc,#5f9aec);
+--accent-text:light-dark(#2a63bb,#7fb0f4);--trail-end:light-dark(#2a6ee8,#4a90ff);--len-std:light-dark(#2456a8,#6ea4ee);
+--tint:light-dark(#d6e6fb,#5a82e6);--tint-soft:light-dark(#f0f6ff,#8ca0f0);--cloud-warm:light-dark(#e4ecf8,#9aa6cc);
+--oshadow:light-dark(rgba(20,50,140,.4),rgba(40,80,190,.3));--sky-top:light-dark(#e4ebf4,#0a1020);--sky-mid:light-dark(#edf1f7,#131b30)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -169,7 +180,7 @@ html.intro .il{animation:lastin 3.4s cubic-bezier(.37,0,.25,1) both;animation-de
 #sky{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s}
 body.home #sky{opacity:1}
 #sky i{position:absolute;inset:0;transition:opacity 2.8s var(--ease)}
-#sky .sd{background:linear-gradient(180deg,light-dark(#f0e6d6,#0a1020) 0%,light-dark(#f6ecdf,#131b30) 42%,transparent 78%)}
+#sky .sd{background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 42%,transparent 78%)}
 #sky .sb{background:linear-gradient(180deg,light-dark(color-mix(in srgb,var(--sky) 62%,transparent),color-mix(in srgb,var(--sky) 22%,transparent)) 0%,light-dark(color-mix(in srgb,var(--sky) 30%,transparent),color-mix(in srgb,var(--sky) 11%,transparent)) 22%,light-dark(color-mix(in srgb,var(--sky) 10%,transparent),color-mix(in srgb,var(--sky) 4%,transparent)) 38%,transparent 52%)}
 #sky .sc{position:absolute;left:0;top:0;opacity:0;transition:opacity 2.4s var(--ease);animation:cdrift 240s ease-in-out infinite alternate;will-change:transform}
 #sky .sc.on{opacity:1}
@@ -789,6 +800,8 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
       <div class="wkfix" id="pwakefix"></div></div>
     <div class="row" style="display:block">Appearance<small id="pthemes"></small>
       <div class="seg" id="ptheme" role="group" aria-label="Appearance"></div></div>
+    <div class="row" style="display:block">Colour<small id="ppals"></small>
+      <div class="seg" id="ppal" role="group" aria-label="Colour"></div></div>
     <div class="row"><div>Reduce motion<small>Calmer, still visuals</small></div><button class="sw" role="switch" id="pcalm" aria-label="Reduce motion"></button></div>
     <button class="danger" id="preset">Reset all progress</button>
     <p class="note">Train gently. If your throat feels tight, sore or hoarse, stop and rest. Persistent voice problems deserve a visit to a voice professional.</p>
@@ -996,14 +1009,15 @@ const fmtDur=s=>s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+'h '+Math.roun
 const mq=matchMedia('(prefers-reduced-motion: reduce)');
 const isCalm=()=>S.calm||mq.matches;
 function applyCalm(){document.documentElement.classList.toggle('calm',isCalm())}
-const THEMES=[['light','Light'],['dark','Dark'],['system','Phone']];
+const THEMES=[['light','Light'],['dark','Dark'],['system','Phone']],PALS=[['sun','Sunrise'],['blue','Blue']];
 if(S.theme==='time'||!S.theme)S.theme='light';
 function applyTheme(){const t=S.theme,m=t==='system'?null:t,de=document.documentElement;
  if(m){if(de.dataset.theme!==m)de.dataset.theme=m}else delete de.dataset.theme;
+ const blue=S.pal==='blue',lbg=blue?'#eef2f7':'#f8efe2';if(blue)de.dataset.pal='blue';else delete de.dataset.pal;
  const sys=matchMedia('(prefers-color-scheme: dark)').matches,dark=m?m==='dark':sys;
- document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.setAttribute('content',m?(dark?'#0d1322':'#f8efe2'):(e.media.includes('dark')?'#0d1322':'#f8efe2')));
+ document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.setAttribute('content',m?(dark?'#0d1322':lbg):(e.media.includes('dark')?'#0d1322':lbg)));
  if(NATIVE&&NP.StatusBar)NP.StatusBar.setStyle({style:dark?'DARK':'LIGHT'}).catch(()=>{});
- palRead();if(cloudDk!==null&&cloudDk!==dark)drawClouds()}
+ palRead();if(cloudDk!==null&&(cloudDk!==dark||cloudPal!==S.pal))drawClouds()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});
 mq.addEventListener?.('change',applyCalm);
 
@@ -1360,9 +1374,9 @@ function humDraw(sc,E,calm){if(!hW)return;const dt=fdt||1/60,c=hctx,D=hDpr,S=hW*
 /* ---------- Breath work: blowing on the sun ---------- */
 const bw={E:0,sp:[],air:[],ss:0,as:0,T:0,rt:null};
 /* ---------- morning clouds (home only): soft, layered noise, lit warm from the sun below. Drawn once, they drift very slowly ---------- */
-let cloudDk=null;
+let cloudDk=null,cloudPal;
 function drawClouds(){const c=document.getElementById('clouds');if(!c)return;const W=innerWidth,H=innerHeight;if(!W||!H)return;
- const dk=isDark();cloudDk=dk;const cw=Math.round(W*1.45),ch=Math.round(H*.5),Q=2,gw=Math.round(cw/Q),gh=Math.round(ch/Q);
+ const dk=isDark();cloudDk=dk;cloudPal=S.pal;const cw=Math.round(W*1.45),ch=Math.round(H*.5),Q=2,gw=Math.round(cw/Q),gh=Math.round(ch/Q);
  c.style.width=cw+'px';c.style.height=ch+'px';c.style.setProperty('--cd',(cw-W)+'px');
  const dpr=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(cw*dpr*.8);c.height=Math.round(ch*dpr*.8);
  /* seeded gradient noise (smooth, no grid blocks) */
@@ -1762,6 +1776,8 @@ function renderSet(){
  $('#plevel').innerHTML=LEVELS.map(([id,t])=>`<button data-l="${id}" aria-pressed="${S.level===id}">${{high:'Higher',avg:'Average',deep:'Deeper'}[id]}</button>`).join('');
  $('#pcalm').setAttribute('aria-checked',isCalm());
  const th=S.theme||'light';$('#ptheme').innerHTML=THEMES.map(([id,t])=>`<button data-theme="${id}" aria-pressed="${th===id}">${t}</button>`).join('');
+ const pl=S.pal==='blue'?'blue':'sun';$('#ppal').innerHTML=PALS.map(([id,t])=>`<button data-pal="${id}" aria-pressed="${pl===id}">${t}</button>`).join('');
+ $('#ppals').textContent=pl==='blue'?'A cool, calm blue':'Warm morning orange';
  $('#pthemes').textContent={system:'Follows your phone’s light or dark setting',light:'Always light',dark:'Always dark'}[th];
  $('#ptunes').textContent=S.tune?noteName(S.tune.st)+' · fine-tunes itself as you hum':'Not set yet · helps the glide follow you';$('#ptuneb').textContent=S.tune?'Retune':'Tune';
  renderInstall();renderRem();renderDay();renderWake();renderFull();chkN()}
@@ -1853,6 +1869,7 @@ $('#precs').addEventListener('click',async e=>{const p=e.target.closest('[data-p
  if(d&&await ask('Delete this recording?','It will be removed from this device.','Delete','Cancel')){const id=+d.dataset.d;if(playing===id){player.pause();playing=null;pbtn=null}await rdb.del(id);recs=recs.filter(x=>x.id!==id);if(S.va&&S.va[id]){delete S.va[id];saveLocal()}renderRecs()}});
 $('#t-set').addEventListener('click',()=>show('set'));$('#setback').addEventListener('click',()=>show('home'));
 $('#plevel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=b.dataset.l;save();renderSet()});
+$('#ppal').addEventListener('click',e=>{const b=e.target.closest('button[data-pal]');if(!b)return;S.pal=b.dataset.pal==='blue'?'blue':'sun';save();applyTheme();renderSet()});
 $('#ptheme').addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;S.theme=b.dataset.theme;save();applyTheme();renderSet()});
 $('#pcalm').addEventListener('click',()=>{S.calm=!isCalm();if(!S.calm&&mq.matches)S.calm=false;save();applyCalm();renderSet()});
 $('#preset').addEventListener('click',async()=>{if(await ask('Reset all progress?','Your streak, routine history and training time will be cleared. Recordings stay until you delete them.','Reset progress','Cancel')){S.days={};save();refresh()}});
